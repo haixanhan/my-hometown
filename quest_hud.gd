@@ -1,6 +1,7 @@
 extends Panel
 
 const BREAD_QUEST_ID: String = "deliver_bread"
+const COMPLETION_DISPLAY_SECONDS: float = 2.0
 
 @onready var header_label: Label = $HeaderLabel
 @onready var quest_title: Label = $QuestTitle
@@ -11,11 +12,11 @@ var waiting_to_hide: bool = false
 
 
 func _ready() -> void:
+	z_index = 1
 	hide()
 
-	QuestManager.quest_updated.connect(
-		_on_quest_updated
-	)
+	if not QuestManager.quest_updated.is_connected(_on_quest_updated):
+		QuestManager.quest_updated.connect(_on_quest_updated)
 
 	refresh_quest_display()
 
@@ -55,11 +56,10 @@ func show_active_quest() -> void:
 	quest_title.text = QuestManager.get_quest_title(
 		BREAD_QUEST_ID
 	)
-	quest_objective.text = QuestManager.get_quest_objective(
-		BREAD_QUEST_ID
-	)
+	quest_objective.text = "Mang bánh mì đến cho khách ở cuối đường."
 
 	waiting_to_hide = false
+	completion_timer = 0.0
 	show()
 
 
@@ -71,6 +71,7 @@ func show_ready_to_complete() -> void:
 	quest_objective.text = "Quay lại gặp Cô Lan."
 
 	waiting_to_hide = false
+	completion_timer = 0.0
 	show()
 
 
@@ -79,9 +80,9 @@ func show_completed_quest() -> void:
 	quest_title.text = QuestManager.get_quest_title(
 		BREAD_QUEST_ID
 	)
-	quest_objective.text = "Đã nhận 20.000 đồng."
+	quest_objective.text = "Hoàn thành: Giao bánh mì"
 
-	completion_timer = 2.0
+	completion_timer = COMPLETION_DISPLAY_SECONDS
 	waiting_to_hide = true
 
 	show()

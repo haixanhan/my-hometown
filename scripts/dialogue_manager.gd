@@ -22,6 +22,7 @@ var current_speaker: String = ""
 
 
 func _ready() -> void:
+	dialogue_box.z_index = 10
 	dialogue_box.hide()
 
 	dialogue_active = false
