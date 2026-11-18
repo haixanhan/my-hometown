@@ -1,11 +1,14 @@
 extends Area2D
 
 const BREAD_QUEST_ID: String = "deliver_bread"
+const BREAD_ITEM_ID: String = "banh_mi"
 
 var player_nearby: bool = false
 var can_interact: bool = true
 
 @onready var dialogue_manager: CanvasLayer = get_node("../UI")
+@onready var interaction_manager: Node = \
+	get_node("../UI/InteractionManager")
 
 
 func _ready() -> void:
@@ -51,7 +54,8 @@ func start_first_conversation() -> void:
 	var lines: Array[String] = [
 		"Chào cháu, hôm nay cô đông khách quá.",
 		"Cháu giúp cô giao bánh mì cho khách ở cuối đường nhé?",
-		"Khách mặc áo màu xanh và đang đứng gần công viên."
+		"Khách mặc áo màu xanh và đang đứng gần công viên.",
+		"Cô gửi cháu 1 ổ bánh mì để giao nhé (banh_mi x1)."
 	]
 
 	dialogue_manager.start_dialogue(
@@ -60,6 +64,7 @@ func start_first_conversation() -> void:
 	)
 
 	QuestManager.start_quest(BREAD_QUEST_ID)
+	InventoryManager.add_item(BREAD_ITEM_ID, 1)
 
 
 func start_active_quest_conversation() -> void:
@@ -117,9 +122,10 @@ func format_money(amount: int) -> String:
 func _on_body_entered(body: Node2D) -> void:
 	if body.name == "Player":
 		player_nearby = true
-		print("Nhấn E để nói chuyện với Cô Lan")
+		interaction_manager.register_npc(self)
 
 
 func _on_body_exited(body: Node2D) -> void:
 	if body.name == "Player":
 		player_nearby = false
+		interaction_manager.unregister_npc(self)

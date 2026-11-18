@@ -1,11 +1,14 @@
 extends Area2D
 
 const BREAD_QUEST_ID: String = "deliver_bread"
+const BREAD_ITEM_ID: String = "banh_mi"
 
 var player_nearby: bool = false
 var can_interact: bool = true
 
 @onready var dialogue_manager: CanvasLayer = get_node("../UI")
+@onready var interaction_manager: Node = \
+	get_node("../UI/InteractionManager")
 
 
 func _ready() -> void:
@@ -60,6 +63,30 @@ func show_no_quest_dialogue() -> void:
 
 
 func deliver_bread() -> void:
+	if not InventoryManager.has_item(BREAD_ITEM_ID, 1):
+		var missing_item_lines: Array[String] = [
+			"Chú chưa nhận được bánh mì.",
+			"Cháu lấy bánh mì ở Cô Lan rồi quay lại giúp chú nhé."
+		]
+
+		dialogue_manager.start_dialogue(
+			"Khách hàng",
+			missing_item_lines
+		)
+		return
+
+	if not InventoryManager.remove_item(BREAD_ITEM_ID, 1):
+		var missing_item_lines: Array[String] = [
+			"Chú chưa nhận được bánh mì.",
+			"Cháu lấy bánh mì ở Cô Lan rồi quay lại giúp chú nhé."
+		]
+
+		dialogue_manager.start_dialogue(
+			"Khách hàng",
+			missing_item_lines
+		)
+		return
+
 	var lines: Array[String] = [
 		"Đây là bánh mì Cô Lan gửi à?",
 		"Cảm ơn cháu nhé.",
@@ -103,9 +130,10 @@ func show_completed_dialogue() -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if body.name == "Player":
 		player_nearby = true
-		print("Nhấn E để nói chuyện với khách hàng")
+		interaction_manager.register_npc(self)
 
 
 func _on_body_exited(body: Node2D) -> void:
 	if body.name == "Player":
 		player_nearby = false
+		interaction_manager.unregister_npc(self)
