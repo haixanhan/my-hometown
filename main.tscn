@@ -2,7 +2,6 @@
 
 [ext_resource type="Texture2D" uid="uid://dmro8fex3lm3e" path="res://assets/tiles/grass.png" id="1_1bvp3"]
 [ext_resource type="Script" uid="uid://bnymucqxf85f5" path="res://player.gd" id="1_ig7tw"]
-[ext_resource type="Texture2D" uid="uid://bykg6ufrqw51u" path="res://icon.svg" id="2_0xm2m"]
 [ext_resource type="Texture2D" uid="uid://dia82m4ajsb5e" path="res://assets/tiles/road.png" id="2_lquwl"]
 [ext_resource type="Script" uid="uid://e5hghcewa4qq" path="res://scripts/npc_co_lan.gd" id="3_lquwl"]
 [ext_resource type="Script" uid="uid://bb6xgihl07tt5" path="res://npc_khach_hang.gd" id="5_272bh"]
@@ -12,6 +11,9 @@
 [ext_resource type="StyleBox" path="res://assets/ui/dialogue_panel_style.tres" id="10_dialogue_panel_style"]
 [ext_resource type="StyleBox" path="res://assets/ui/dialogue_nameplate_style.tres" id="11_dialogue_nameplate_style"]
 [ext_resource type="Theme" path="res://ui/themes/main_theme.tres" id="12_main_theme"]
+[ext_resource type="SpriteFrames" path="res://assets/characters/player/player_frames.tres" id="13_player_frames"]
+[ext_resource type="SpriteFrames" path="res://assets/characters/co_lan/co_lan_frames.tres" id="14_co_lan_frames"]
+[ext_resource type="SpriteFrames" path="res://assets/characters/khach_hang/khach_hang_frames.tres" id="15_khach_hang_frames"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_7mycd"]
 texture = ExtResource("1_1bvp3")
@@ -82,11 +84,12 @@ shape = SubResource("RectangleShape2D_eytcd")
 position = Vector2(233, 74)
 script = ExtResource("3_lquwl")
 
-[node name="Sprite2D" type="Sprite2D" parent="NPC_CoLan" unique_id=718981758]
-modulate = Color(0, 1, 0, 1)
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="NPC_CoLan" unique_id=718981758]
 position = Vector2(178, 141)
-scale = Vector2(0.188, 0.188)
-texture = ExtResource("2_0xm2m")
+sprite_frames = ExtResource("14_co_lan_frames")
+animation = &"idle_down"
+autoplay = &"idle_down"
+texture_filter = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="NPC_CoLan" unique_id=1469538693]
 position = Vector2(178, 141)
@@ -96,10 +99,11 @@ shape = SubResource("CircleShape2D_eytcd")
 position = Vector2(500, 160)
 script = ExtResource("5_272bh")
 
-[node name="Sprite2D" type="Sprite2D" parent="NPC_KhachHang" unique_id=214409305]
-modulate = Color(0.64338887, 0.5750555, 0.98783535, 1)
-scale = Vector2(0.188, 0.188)
-texture = ExtResource("2_0xm2m")
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="NPC_KhachHang" unique_id=214409305]
+sprite_frames = ExtResource("15_khach_hang_frames")
+animation = &"idle_down"
+autoplay = &"idle_down"
+texture_filter = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="NPC_KhachHang" unique_id=1672124015]
 shape = SubResource("CircleShape2D_eytcd")
@@ -112,9 +116,10 @@ script = ExtResource("1_ig7tw")
 position = Vector2(0, 6)
 shape = SubResource("RectangleShape2D_ig7tw")
 
-[node name="Sprite2D" type="Sprite2D" parent="Player" unique_id=685048984]
-scale = Vector2(0.188, 0.188)
-texture = ExtResource("2_0xm2m")
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Player" unique_id=685048984]
+sprite_frames = ExtResource("13_player_frames")
+animation = &"idle_down"
+texture_filter = 1
 
 [node name="Camera2D" type="Camera2D" parent="Player" unique_id=683632663]
 
@@ -135,41 +140,31 @@ theme = ExtResource("12_main_theme")
 
 [node name="QuestHUD" type="Panel" parent="UI/ScreenUI" unique_id=332611516]
 layout_mode = 0
-offset_left = 12.0
-offset_top = 12.0
-offset_right = 262.0
-offset_bottom = 104.0
+offset_left = 3.0
+offset_top = 13.0
+offset_right = 223.0
+offset_bottom = 85.0
 script = ExtResource("8_5vw27")
-
-[node name="HeaderLabel" type="Label" parent="UI/ScreenUI/QuestHUD" unique_id=1602250537]
-layout_mode = 0
-offset_left = 12.0
-offset_top = 8.0
-offset_right = 238.0
-offset_bottom = 31.0
-theme_override_font_sizes/font_size = 13
-text = "NHIỆM VỤ"
-vertical_alignment = 1
 
 [node name="QuestTitle" type="Label" parent="UI/ScreenUI/QuestHUD" unique_id=1237770488]
 layout_mode = 0
 offset_left = 12.0
-offset_top = 29.0
-offset_right = 238.0
-offset_bottom = 52.0
+offset_top = 8.0
+offset_right = 208.0
+offset_bottom = 26.0
 theme_override_font_sizes/font_size = 14
 text = "Giao bánh mì"
 vertical_alignment = 1
 
 [node name="QuestObjective" type="Label" parent="UI/ScreenUI/QuestHUD" unique_id=1762447600]
-custom_minimum_size = Vector2(226, 32)
+custom_minimum_size = Vector2(196, 34)
 layout_mode = 0
 offset_left = 12.0
-offset_top = 52.0
-offset_right = 238.0
-offset_bottom = 87.0
+offset_top = 30.0
+offset_right = 208.0
+offset_bottom = 64.0
 theme_override_font_sizes/font_size = 11
-text = "Mang bánh mì đến cho khách ở cuối đường."
+text = ""
 autowrap_mode = 3
 
 [node name="InteractionPrompt" type="Label" parent="UI/ScreenUI"]
