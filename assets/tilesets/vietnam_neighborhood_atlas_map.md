@@ -1,0 +1,142 @@
+# Vietnam Neighborhood Atlas Map
+
+Tile coordinates are `(column, row)`; each cell is 32x32 pixels.
+Both atlases are 8 columns by 8 rows. Cells are listed row-major.
+
+## Ground atlas
+
+- Ground atlas cell (0, 0): grass base. No collision.
+- Ground atlas cell (1, 0): grass variation. No collision.
+- Ground atlas cell (2, 0): compact dirt. No collision.
+- Ground atlas cell (3, 0): compact dirt variation. No collision.
+- Ground atlas cell (4, 0): concrete ground. No collision.
+- Ground atlas cell (5, 0): concrete variation. No collision.
+- Ground atlas cell (6, 0): tiled shop floor. No collision.
+- Ground atlas cell (7, 0): tiled shop floor variation. No collision.
+- Ground atlas cell (0, 1): asphalt road. No collision.
+- Ground atlas cell (1, 1): asphalt road variation. No collision.
+- Ground atlas cell (2, 1): asphalt road center. No collision.
+- Ground atlas cell (3, 1): road edge top. No collision.
+- Ground atlas cell (4, 1): road edge bottom. No collision.
+- Ground atlas cell (5, 1): concrete sidewalk. No collision.
+- Ground atlas cell (6, 1): sidewalk variation. No collision.
+- Ground atlas cell (7, 1): sidewalk curb. No collision.
+- Ground atlas cell (0, 2): drainage gutter. No collision.
+- Ground atlas cell (1, 2): simple white road marking. No collision.
+- Ground atlas cell (2, 2): simple yellow road marking. No collision.
+- Ground atlas cell (3, 2): pedestrian crossing fragment A. No collision.
+- Ground atlas cell (4, 2): pedestrian crossing fragment B. No collision.
+- Ground atlas cell (5, 2): pedestrian crossing fragment C. No collision.
+- Ground atlas cell (6, 2): pedestrian crossing fragment D. No collision.
+- Ground atlas cell (7, 2): manhole cover. No collision.
+- Ground atlas cell (0, 3): grass clump A. No collision.
+- Ground atlas cell (1, 3): grass clump B. No collision.
+- Ground atlas cell (2, 3): gravel dirt. No collision.
+- Ground atlas cell (3, 3): leafy dirt. No collision.
+- Ground atlas cell (4, 3): square concrete. No collision.
+- Ground atlas cell (5, 3): patched concrete. No collision.
+- Ground atlas cell (6, 3): shop tile pattern A. No collision.
+- Ground atlas cell (7, 3): shop tile pattern B. No collision.
+- Ground atlas cell (0, 4): light asphalt. No collision.
+- Ground atlas cell (1, 4): dark asphalt. No collision.
+- Ground atlas cell (2, 4): road edge left. No collision.
+- Ground atlas cell (3, 4): road edge right. No collision.
+- Ground atlas cell (4, 4): road shoulder. No collision.
+- Ground atlas cell (5, 4): sidewalk corner. No collision.
+- Ground atlas cell (6, 4): cracked sidewalk. No collision.
+- Ground atlas cell (7, 4): tile border. No collision.
+- Ground atlas cell (0, 5): gutter segment A. No collision.
+- Ground atlas cell (1, 5): gutter segment B. No collision.
+- Ground atlas cell (2, 5): short white marking. No collision.
+- Ground atlas cell (3, 5): long white marking. No collision.
+- Ground atlas cell (4, 5): short yellow marking. No collision.
+- Ground atlas cell (5, 5): crossing stripe horizontal. No collision.
+- Ground atlas cell (6, 5): crossing stripe vertical. No collision.
+- Ground atlas cell (7, 5): manhole variation. No collision.
+- Ground atlas cell (0, 6): soft grass shadow. No collision.
+- Ground atlas cell (1, 6): sparse grass. No collision.
+- Ground atlas cell (2, 6): wheel-marked dirt. No collision.
+- Ground atlas cell (3, 6): grass-edged dirt. No collision.
+- Ground atlas cell (4, 6): light concrete. No collision.
+- Ground atlas cell (5, 6): dark concrete. No collision.
+- Ground atlas cell (6, 6): light shop tiles. No collision.
+- Ground atlas cell (7, 6): dark shop tiles. No collision.
+- Ground atlas cell (0, 7): grass corner. No collision.
+- Ground atlas cell (1, 7): grass upper border. No collision.
+- Ground atlas cell (2, 7): grass lower border. No collision.
+- Ground atlas cell (3, 7): dirt corner. No collision.
+- Ground atlas cell (4, 7): concrete corner. No collision.
+- Ground atlas cell (5, 7): sidewalk corner variation. No collision.
+- Ground atlas cell (6, 7): asphalt shoulder variation. No collision.
+- Ground atlas cell (7, 7): shop tile border variation. No collision.
+
+## Objects atlas
+
+- Objects atlas cell (0, 0): pale yellow plaster wall; collision: solid prop.
+- Objects atlas cell (1, 0): faded blue wall; collision: solid prop.
+- Objects atlas cell (2, 0): grey concrete wall; collision: solid prop.
+- Objects atlas cell (3, 0): red-brown brick wall; collision: solid prop.
+- Objects atlas cell (4, 0): corrugated metal roof; no collision.
+- Objects atlas cell (5, 0): blue corrugated metal roof; no collision.
+- Objects atlas cell (6, 0): flat rooftop edge left; collision: solid prop.
+- Objects atlas cell (7, 0): flat rooftop edge right; collision: solid prop.
+- Objects atlas cell (0, 1): tube-house lower facade A; collision: solid prop.
+- Objects atlas cell (1, 1): tube-house lower facade B; collision: solid prop.
+- Objects atlas cell (2, 1): tube-house upper facade A; collision: solid prop.
+- Objects atlas cell (3, 1): tube-house upper facade B; collision: solid prop.
+- Objects atlas cell (4, 1): shuttered upper window; collision: solid prop.
+- Objects atlas cell (5, 1): window with shade; no collision.
+- Objects atlas cell (6, 1): narrow balcony; collision: solid prop.
+- Objects atlas cell (7, 1): facade vent block; no collision.
+- Objects atlas cell (0, 2): rolling metal shop door; collision: solid prop.
+- Objects atlas cell (1, 2): glass shop door; no collision.
+- Objects atlas cell (2, 2): door frame left; collision: solid prop.
+- Objects atlas cell (3, 2): door frame right; collision: solid prop.
+- Objects atlas cell (4, 2): shop counter; collision: solid prop.
+- Objects atlas cell (5, 2): striped street-food awning; no collision.
+- Objects atlas cell (6, 2): plain street-food awning; no collision.
+- Objects atlas cell (7, 2): bakery shopfront window; collision: solid prop.
+- Objects atlas cell (0, 3): blue plastic chair; no collision.
+- Objects atlas cell (1, 3): red plastic stool; no collision.
+- Objects atlas cell (2, 3): small stainless-steel table; collision: solid prop.
+- Objects atlas cell (3, 3): tea thermos; no collision.
+- Objects atlas cell (4, 3): bread display cart; collision: solid prop.
+- Objects atlas cell (5, 3): parked motorbike side-facing; collision: solid prop.
+- Objects atlas cell (6, 3): parked motorbike front-facing; collision: solid prop.
+- Objects atlas cell (7, 3): outdoor air-conditioning unit; collision: solid prop.
+- Objects atlas cell (0, 4): electric meter box; no collision.
+- Objects atlas cell (1, 4): utility pole; collision: solid prop.
+- Objects atlas cell (2, 4): overhead cable junction; no collision.
+- Objects atlas cell (3, 4): street lamp; collision: solid prop.
+- Objects atlas cell (4, 4): red plastic crate; collision: solid prop.
+- Objects atlas cell (5, 4): bottled-drink crate; collision: solid prop.
+- Objects atlas cell (6, 4): trash bin; collision: solid prop.
+- Objects atlas cell (7, 4): neighborhood signboard blank; no collision.
+- Objects atlas cell (0, 5): small potted plant; no collision.
+- Objects atlas cell (1, 5): street tree; collision: solid prop.
+- Objects atlas cell (2, 5): young street tree; collision: solid prop.
+- Objects atlas cell (3, 5): tree shadow or base; no collision.
+- Objects atlas cell (4, 5): shrub; no collision.
+- Objects atlas cell (5, 5): banana plant; no collision.
+- Objects atlas cell (6, 5): small flower planter; no collision.
+- Objects atlas cell (7, 5): compact shop counter; collision: solid prop.
+- Objects atlas cell (0, 6): yellow tube-house facade variation; collision: solid prop.
+- Objects atlas cell (1, 6): blue tube-house facade variation; collision: solid prop.
+- Objects atlas cell (2, 6): brick tube-house facade variation; collision: solid prop.
+- Objects atlas cell (3, 6): partially open rolling door; collision: solid prop.
+- Objects atlas cell (4, 6): open glass shop door; collision: solid prop.
+- Objects atlas cell (5, 6): corrugated roof edge; no collision.
+- Objects atlas cell (6, 6): blue roof edge; no collision.
+- Objects atlas cell (7, 6): projecting window sill; collision: solid prop.
+- Objects atlas cell (0, 7): blue chair variation; no collision.
+- Objects atlas cell (1, 7): red stool variation; no collision.
+- Objects atlas cell (2, 7): steel table variation; no collision.
+- Objects atlas cell (3, 7): motorbike side variation; collision: solid prop.
+- Objects atlas cell (4, 7): motorbike front variation; collision: solid prop.
+- Objects atlas cell (5, 7): potted plant variation; no collision.
+- Objects atlas cell (6, 7): street tree canopy variation; no collision.
+- Objects atlas cell (7, 7): blank signboard variation; no collision.
+
+### Collision guidance
+
+Ground, road paint, gutters, manholes, foliage canopy, low plants, and tree shadow/base tiles do not receive collision. Solid wall and facade tiles, door frames, counters, table, cart, motorbikes, AC unit, utility pole, lamp, crates, bin, and tree trunks use compact collision shapes near their footprint. For tree tiles, do not make the canopy solid; use a trunk-sized rectangle. Collision configuration is applied in a new TileSet through the Godot Editor, not embedded in the PNG.

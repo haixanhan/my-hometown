@@ -1,0 +1,86 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/vietnam_neighborhood_test.gd" id="1_map_builder"]
+[ext_resource type="TileSet" path="res://assets/tilesets/vietnam_neighborhood_tileset.tres" id="2_tileset"]
+[ext_resource type="Script" path="res://scripts/vietnam_neighborhood_test_player.gd" id="3_test_player"]
+[ext_resource type="SpriteFrames" path="res://assets/characters/player/player_frames.tres" id="4_player_frames"]
+[ext_resource type="SpriteFrames" path="res://assets/characters/co_lan/co_lan_frames.tres" id="5_co_lan_frames"]
+[ext_resource type="SpriteFrames" path="res://assets/characters/khach_hang/khach_hang_frames.tres" id="6_customer_frames"]
+
+[sub_resource type="RectangleShape2D" id="TestPlayerCollision"]
+size = Vector2(12, 10)
+
+[node name="VietnamNeighborhoodTest" type="Node2D"]
+script = ExtResource("1_map_builder")
+
+[node name="Ground" type="TileMapLayer" parent="."]
+texture_filter = 1
+collision_enabled = false
+tile_set = ExtResource("2_tileset")
+
+[node name="Roads" type="TileMapLayer" parent="."]
+texture_filter = 1
+collision_enabled = false
+tile_set = ExtResource("2_tileset")
+
+[node name="Buildings" type="TileMapLayer" parent="."]
+texture_filter = 1
+tile_set = ExtResource("2_tileset")
+
+[node name="WorldSort" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Props" type="TileMapLayer" parent="WorldSort"]
+texture_filter = 1
+y_sort_enabled = true
+tile_set = ExtResource("2_tileset")
+
+[node name="CoLanPlaceholder" type="AnimatedSprite2D" parent="WorldSort"]
+texture_filter = 1
+offset = Vector2(0, -16)
+sprite_frames = ExtResource("5_co_lan_frames")
+animation = &"idle_down"
+autoplay = &"idle_down"
+
+[node name="CustomerPlaceholder" type="AnimatedSprite2D" parent="WorldSort"]
+texture_filter = 1
+offset = Vector2(0, -16)
+sprite_frames = ExtResource("6_customer_frames")
+animation = &"idle_down"
+autoplay = &"idle_down"
+
+[node name="TestPlayer" type="CharacterBody2D" parent="WorldSort"]
+position = Vector2(320, 304)
+script = ExtResource("3_test_player")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WorldSort/TestPlayer"]
+position = Vector2(0, -5)
+shape = SubResource("TestPlayerCollision")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="WorldSort/TestPlayer"]
+texture_filter = 1
+offset = Vector2(0, -16)
+sprite_frames = ExtResource("4_player_frames")
+animation = &"idle_down"
+
+[node name="Camera2D" type="Camera2D" parent="WorldSort/TestPlayer"]
+enabled = true
+limit_left = 0
+limit_top = 0
+limit_right = 640
+limit_bottom = 352
+
+[node name="Foreground" type="TileMapLayer" parent="."]
+texture_filter = 1
+collision_enabled = false
+z_index = 1
+tile_set = ExtResource("2_tileset")
+
+[node name="PlayerSpawn" type="Marker2D" parent="."]
+position = Vector2(320, 304)
+
+[node name="CoLanSpawn" type="Marker2D" parent="."]
+position = Vector2(112, 192)
+
+[node name="CustomerSpawn" type="Marker2D" parent="."]
+position = Vector2(528, 192)
