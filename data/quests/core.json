@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "quests": [
+    {
+      "id": "deliver_bread",
+      "title": "Giao bánh mì",
+      "description": "Mang bánh mì của Cô Lan đến cho khách ở cuối đường.",
+      "active_objective": "Mang bánh mì đến cho khách ở cuối đường.",
+      "ready_objective": "Quay lại gặp Cô Lan.",
+      "reward_money": 20000
+    },
+    {
+      "id": "find_lost_cat",
+      "title": "Tìm mèo lạc",
+      "description": "Tìm và bắt mèo của Bác Tư trong Công viên.",
+      "progress_order": ["not_found", "following", "returned"],
+      "objectives": {
+        "not_found": "Đuổi theo mèo trong Công viên. Áp sát rồi nhấn E để bắt.",
+        "following": "Đưa mèo về gặp Bác Tư.",
+        "returned": "Nói chuyện với Bác Tư."
+      },
+      "ready_objective": "Nói chuyện với Bác Tư.",
+      "reward_money": 15000,
+      "reputation_reward": 5,
+      "reputation_region": "neighborhood"
+    },
+    {
+      "id": "buy_fish_sauce",
+      "title": "Mua nước mắm",
+      "description": "Mua nước mắm ở tiệm Cô Hoa rồi mang về cho Bà Sáu.",
+      "progress_order": ["need_fish_sauce", "has_fish_sauce", "returned"],
+      "objectives": {
+        "need_fish_sauce": "Mua nước mắm ở tiệm Cô Hoa.",
+        "has_fish_sauce": "Mang nước mắm về cho Bà Sáu.",
+        "returned": "Nói chuyện với Bà Sáu."
+      },
+      "ready_objective": "Nhận thưởng từ Bà Sáu.",
+      "advance_money": 25000,
+      "reward_money": 10000
+    }
+  ]
+}

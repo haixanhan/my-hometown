@@ -1,0 +1,92 @@
+[gd_resource type="SpriteFrames" load_steps=18 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/characters/cast/neighborhood_cast.png" id="1_atlas"]
+
+[sub_resource type="AtlasTexture" id="0_0"]
+atlas = ExtResource("1_atlas")
+region = Rect2(0, 1600, 40, 40)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="0_1"]
+atlas = ExtResource("1_atlas")
+region = Rect2(40, 1600, 40, 40)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="1_0"]
+atlas = ExtResource("1_atlas")
+region = Rect2(0, 1640, 40, 40)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="1_1"]
+atlas = ExtResource("1_atlas")
+region = Rect2(40, 1640, 40, 40)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="2_0"]
+atlas = ExtResource("1_atlas")
+region = Rect2(0, 1680, 40, 40)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="2_1"]
+atlas = ExtResource("1_atlas")
+region = Rect2(40, 1680, 40, 40)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="3_0"]
+atlas = ExtResource("1_atlas")
+region = Rect2(0, 1720, 40, 40)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="3_1"]
+atlas = ExtResource("1_atlas")
+region = Rect2(40, 1720, 40, 40)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="4_0"]
+atlas = ExtResource("1_atlas")
+region = Rect2(0, 1760, 40, 40)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="4_1"]
+atlas = ExtResource("1_atlas")
+region = Rect2(40, 1760, 40, 40)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="4_2"]
+atlas = ExtResource("1_atlas")
+region = Rect2(80, 1760, 40, 40)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="4_3"]
+atlas = ExtResource("1_atlas")
+region = Rect2(120, 1760, 40, 40)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="4_4"]
+atlas = ExtResource("1_atlas")
+region = Rect2(160, 1760, 40, 40)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="4_5"]
+atlas = ExtResource("1_atlas")
+region = Rect2(200, 1760, 40, 40)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="4_6"]
+atlas = ExtResource("1_atlas")
+region = Rect2(240, 1760, 40, 40)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="4_7"]
+atlas = ExtResource("1_atlas")
+region = Rect2(280, 1760, 40, 40)
+filter_clip = true
+
+[resource]
+animations = [
+{"frames": [{"duration": 2.5, "texture": SubResource("0_0")}, {"duration": 0.16, "texture": SubResource("0_1")}], "loop": true, "name": &"idle_down", "speed": 1.0},
+{"frames": [{"duration": 2.5, "texture": SubResource("1_0")}, {"duration": 0.16, "texture": SubResource("1_1")}], "loop": true, "name": &"idle_left", "speed": 1.0},
+{"frames": [{"duration": 2.5, "texture": SubResource("2_0")}, {"duration": 0.16, "texture": SubResource("2_1")}], "loop": true, "name": &"idle_right", "speed": 1.0},
+{"frames": [{"duration": 2.5, "texture": SubResource("3_0")}, {"duration": 0.16, "texture": SubResource("3_1")}], "loop": true, "name": &"idle_up", "speed": 1.0},
+{"frames": [{"duration": 1.7, "texture": SubResource("4_0")}, {"duration": 1, "texture": SubResource("4_1")}, {"duration": 1, "texture": SubResource("4_2")}, {"duration": 1, "texture": SubResource("4_3")}, {"duration": 1, "texture": SubResource("4_4")}, {"duration": 1, "texture": SubResource("4_5")}, {"duration": 1, "texture": SubResource("4_6")}, {"duration": 1.6, "texture": SubResource("4_7")}], "loop": false, "name": &"work", "speed": 5.5}
+]

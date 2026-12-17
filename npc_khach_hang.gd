@@ -23,12 +23,19 @@ func _process(_delta: float) -> void:
 	if not player_nearby:
 		return
 
-	if dialogue_manager.dialogue_active:
+	if dialogue_manager.dialogue_active or _gameplay_input_locked():
 		return
 
-	if Input.is_action_just_pressed("interact") and can_interact:
+	if Input.is_action_just_pressed("interact") and can_interact and interaction_manager.can_interact_with(self):
 		can_interact = false
 		start_conversation()
+
+
+func _gameplay_input_locked() -> bool:
+	return (
+		interaction_manager != null
+		and bool(interaction_manager.call("is_gameplay_input_locked"))
+	)
 
 
 func start_conversation() -> void:
@@ -65,8 +72,8 @@ func show_no_quest_dialogue() -> void:
 func deliver_bread() -> void:
 	if not InventoryManager.has_item(BREAD_ITEM_ID, 1):
 		var missing_item_lines: Array[String] = [
-			"Chú chưa nhận được bánh mì.",
-			"Cháu lấy bánh mì ở Cô Lan rồi quay lại giúp chú nhé."
+			"Cháu chưa mang bánh mì đến à?",
+			"Quay lại gặp Cô Lan kiểm tra giúp chú nhé."
 		]
 
 		dialogue_manager.start_dialogue(
@@ -77,8 +84,8 @@ func deliver_bread() -> void:
 
 	if not InventoryManager.remove_item(BREAD_ITEM_ID, 1):
 		var missing_item_lines: Array[String] = [
-			"Chú chưa nhận được bánh mì.",
-			"Cháu lấy bánh mì ở Cô Lan rồi quay lại giúp chú nhé."
+			"Cháu chưa mang bánh mì đến à?",
+			"Quay lại gặp Cô Lan kiểm tra giúp chú nhé."
 		]
 
 		dialogue_manager.start_dialogue(
@@ -88,8 +95,7 @@ func deliver_bread() -> void:
 		return
 
 	var lines: Array[String] = [
-		"Đây là bánh mì Cô Lan gửi à?",
-		"Cảm ơn cháu nhé.",
+		"Chú nhận được bánh mì rồi. Cảm ơn cháu nhé.",
 		"Cháu quay lại báo với Cô Lan giúp chú."
 	]
 

@@ -1,14 +1,28 @@
 extends Node
 
-@onready var interaction_prompt: Label = \
+const MAP_DATA = preload("res://scripts/world_map_data.gd")
+const FACING_WEIGHT := 12.0
+const QUEST_WEIGHT := 14.0
+
+@onready var interaction_prompt: PanelContainer = \
 	get_node("../ScreenUI/InteractionPrompt")
+@onready var prompt_text: Label = \
+	get_node_or_null("../ScreenUI/InteractionPrompt/PromptContents/PromptText") as Label
 
 var nearby_npcs: Array[Area2D] = []
 var dialogue_open: bool = false
+var gameplay_input_locked: bool = false
+var prompt_rest_position: Vector2
+var prompt_tween: Tween
+var _player: CharacterBody2D
+var _shown_target: Area2D
 
 
 func _ready() -> void:
 	interaction_prompt.hide()
+	set_physics_process(false)
+	prompt_rest_position = interaction_prompt.position
+	interaction_prompt.resized.connect(_center_prompt)
 
 	var dialogue_manager: Node = get_parent()
 	if not dialogue_manager.is_connected(
@@ -30,31 +44,196 @@ func _ready() -> void:
 		)
 
 
+func configure_player(player: CharacterBody2D) -> void:
+	_player = player
+	refresh_prompt()
+
+
+func _physics_process(_delta: float) -> void:
+	_refresh_target()
+
+
 func register_npc(npc: Area2D) -> void:
 	if not nearby_npcs.has(npc):
 		nearby_npcs.append(npc)
 
-	_refresh_prompt()
+	refresh_prompt()
 
 
 func unregister_npc(npc: Area2D) -> void:
+	_set_npc_hint(npc, false)
 	nearby_npcs.erase(npc)
-	_refresh_prompt()
+	refresh_prompt()
 
 
-func _refresh_prompt() -> void:
+func clear_registered_npcs() -> void:
+	for npc: Area2D in nearby_npcs:
+		_set_npc_hint(npc, false)
+	nearby_npcs.clear()
+	refresh_prompt()
+
+
+func set_gameplay_input_locked(is_locked: bool) -> void:
+	if gameplay_input_locked == is_locked:
+		return
+
+	gameplay_input_locked = is_locked
+	refresh_prompt()
+
+
+func is_gameplay_input_locked() -> bool:
+	return gameplay_input_locked
+
+
+func get_prompt_target() -> Area2D:
+	var chosen: Area2D
+	var best: float = INF
+	var origin: Vector2 = _player.global_position + Vector2(0, 5) if is_instance_valid(_player) else Vector2.ZERO
+	var facing: Vector2 = MAP_DATA.facing_direction(_player.last_facing) if is_instance_valid(_player) else Vector2.ZERO
+	for index in range(nearby_npcs.size() - 1, -1, -1):
+		var candidate: Area2D = nearby_npcs[index]
+		if not is_instance_valid(candidate) or not candidate.is_visible_in_tree():
+			continue
+		var door: bool = candidate.is_in_group("interior_door")
+		if not is_instance_valid(_player):
+			if door:
+				return candidate
+			if chosen == null:
+				chosen = candidate
+			continue
+		var anchor: Vector2 = _anchor(candidate)
+		var offset: Vector2 = anchor - origin
+		var score: float = offset.length() - facing.dot(offset.normalized()) * FACING_WEIGHT
+		if door:
+			score -= 1000.0
+		elif candidate.has_method("is_quest_interaction") and candidate.call("is_quest_interaction"):
+			score -= QUEST_WEIGHT
+		if score < best and _has_clear_path(candidate, origin, anchor):
+			best = score
+			chosen = candidate
+	return chosen
+
+
+func can_interact_with(target: Area2D) -> bool:
+	return target != null and not gameplay_input_locked and not dialogue_open and get_prompt_target() == target
+
+
+func _anchor(candidate: Area2D) -> Vector2:
+	for child: Node in candidate.get_children():
+		if child is CollisionShape2D and not child.disabled:
+			return child.global_position
+	return candidate.global_position
+
+
+func _has_clear_path(candidate: Area2D, origin: Vector2, anchor: Vector2) -> bool:
+	var distance: float = origin.distance_to(anchor)
+	if distance <= 5.0:
+		return true
+	var exclusions: Array[RID] = [_player.get_rid()]
+	for child: Node in candidate.get_children():
+		if child is PhysicsBody2D:
+			exclusions.append(child.get_rid())
+	var ray := PhysicsRayQueryParameters2D.create(origin, anchor.move_toward(origin, 4.0), 1, exclusions)
+	return _player.get_world_2d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+func refresh_prompt() -> void:
 	for index in range(nearby_npcs.size() - 1, -1, -1):
 		if not is_instance_valid(nearby_npcs[index]):
 			nearby_npcs.remove_at(index)
 
-	interaction_prompt.visible = not dialogue_open and not nearby_npcs.is_empty()
+	var ready: bool = not gameplay_input_locked and not dialogue_open
+	set_physics_process(ready and is_instance_valid(_player) and not nearby_npcs.is_empty())
+	_refresh_target()
+
+
+func _refresh_target() -> void:
+	var target: Area2D
+	if not gameplay_input_locked and not dialogue_open:
+		target = get_prompt_target()
+	if target != _shown_target:
+		_set_npc_hint(_shown_target, false)
+		_shown_target = target
+		_set_npc_hint(target, true)
+	if target != null:
+		_show_prompt(target)
+	else:
+		_hide_prompt()
+
+
+func _set_npc_hint(npc: Area2D, active: bool) -> void:
+	if not is_instance_valid(npc):
+		return
+	if npc.has_method("set_interaction_hint"):
+		npc.call("set_interaction_hint", active)
+	var sprite: AnimatedSprite2D = npc.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+	if sprite != null and sprite.has_method("set_interaction_hint"):
+		sprite.call("set_interaction_hint", active)
+
+
+func _show_prompt(target: Area2D) -> void:
+	if interaction_prompt.visible:
+		_update_prompt_text(target)
+		return
+
+	if prompt_tween != null and prompt_tween.is_running():
+		prompt_tween.kill()
+
+	_update_prompt_text(target)
+	interaction_prompt.position.y = prompt_rest_position.y
+	interaction_prompt.show()
+	_center_prompt()
+	prompt_tween = create_tween()
+	prompt_tween.tween_property(
+		interaction_prompt,
+		"position:y",
+		prompt_rest_position.y - 2.0,
+		0.12
+	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	prompt_tween.tween_property(
+		interaction_prompt,
+		"position:y",
+		prompt_rest_position.y,
+		0.12
+	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+
+
+func _hide_prompt() -> void:
+	if prompt_tween != null and prompt_tween.is_running():
+		prompt_tween.kill()
+
+	interaction_prompt.position = prompt_rest_position
+	interaction_prompt.hide()
+
+
+func _update_prompt_text(target: Area2D) -> void:
+	if prompt_text == null:
+		return
+
+	var text: String = "Nói chuyện"
+	if target.has_method("get_interaction_prompt"):
+		text = str(target.call("get_interaction_prompt"))
+	if prompt_text.text != text or (prompt_text.clip_text and prompt_text.custom_minimum_size.x == 0.0):
+		prompt_text.text = text
+		if prompt_text.clip_text:
+			var font: Font = prompt_text.get_theme_font("font")
+			var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				prompt_text.get_theme_font_size("font_size")).x
+			prompt_text.custom_minimum_size.x = minf(ceilf(width), 280.0)
+		interaction_prompt.reset_size()
+		_center_prompt()
+
+
+func _center_prompt() -> void:
+	var screen: Control = interaction_prompt.get_parent() as Control
+	interaction_prompt.position.x = roundf((screen.size.x - interaction_prompt.size.x) * 0.5)
 
 
 func _on_dialogue_started() -> void:
 	dialogue_open = true
-	interaction_prompt.hide()
+	refresh_prompt()
 
 
 func _on_dialogue_closed() -> void:
 	dialogue_open = false
-	_refresh_prompt()
+	refresh_prompt()

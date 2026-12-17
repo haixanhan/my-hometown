@@ -1,0 +1,27 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/interior_room.gd" id="1_room"]
+[ext_resource type="Texture2D" path="res://assets/interiors/co_hoa_shop.png" id="2_art"]
+
+[node name="CoHoaShop" type="Node2D"]
+script = ExtResource("1_room")
+floor_area = Rect2(20, 48, 408, 184)
+furniture = Array[Rect2]([Rect2(32, 49, 160, 44), Rect2(34, 115, 46, 49), Rect2(119, 119, 68, 39), Rect2(306, 98, 96, 42), Rect2(392, 148, 32, 46)])
+
+[node name="Backdrop" type="Sprite2D" parent="."]
+texture_filter = 1
+z_index = -4
+texture = ExtResource("2_art")
+centered = false
+
+[node name="Entrance" type="Marker2D" parent="."]
+position = Vector2(224, 192)
+
+[node name="Companion" type="Marker2D" parent="."]
+position = Vector2(200, 198)
+
+[node name="Exit" type="Marker2D" parent="."]
+position = Vector2(224, 224)
+
+[node name="Keeper" type="Marker2D" parent="."]
+position = Vector2(294, 118)

@@ -78,6 +78,25 @@ CHARACTERS: tuple[CharacterSpec, ...] = (
 		},
 		"none",
 	),
+	CharacterSpec(
+		"Co Hoa",
+		"assets/characters/co_hoa/co_hoa_placeholder.png",
+		{
+			"outline": "#46332F",
+			"skin": "#D5A17E",
+			"skin_shadow": "#A8725C",
+			"hair": "#3C2E2B",
+			"hair_highlight": "#6B4A3C",
+			"cloth": "#4F8580",
+			"cloth_shadow": "#37645F",
+			"accent": "#B96C4A",
+			"accent_shadow": "#794536",
+			"pants": "#46515C",
+			"pants_shadow": "#303B45",
+			"shoes": "#30363A",
+		},
+		"apron",
+	),
 )
 
 DIRECTIONS: tuple[str, ...] = ("down", "left", "right", "up")

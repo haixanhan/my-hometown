@@ -8,8 +8,6 @@
 [ext_resource type="Script" uid="uid://butnv8jbs7ohp" path="res://scripts/dialogue_manager.gd" id="6_7mycd"]
 [ext_resource type="Script" uid="uid://cab5jke4r6epo" path="res://quest_hud.gd" id="8_5vw27"]
 [ext_resource type="Script" path="res://scripts/interaction_manager.gd" id="9_interaction_manager"]
-[ext_resource type="StyleBox" path="res://assets/ui/dialogue_panel_style.tres" id="10_dialogue_panel_style"]
-[ext_resource type="StyleBox" path="res://assets/ui/dialogue_nameplate_style.tres" id="11_dialogue_nameplate_style"]
 [ext_resource type="Theme" path="res://ui/themes/main_theme.tres" id="12_main_theme"]
 [ext_resource type="SpriteFrames" path="res://assets/characters/player/player_frames.tres" id="13_player_frames"]
 [ext_resource type="SpriteFrames" path="res://assets/characters/co_lan/co_lan_frames.tres" id="14_co_lan_frames"]
@@ -131,19 +129,19 @@ layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 9.0
-offset_top = -1.0
-offset_right = -3.0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
 grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("12_main_theme")
 
 [node name="QuestHUD" type="Panel" parent="UI/ScreenUI" unique_id=332611516]
 layout_mode = 0
-offset_left = 3.0
-offset_top = 13.0
-offset_right = 223.0
-offset_bottom = 85.0
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 232.0
+offset_bottom = 84.0
 script = ExtResource("8_5vw27")
 
 [node name="QuestTitle" type="Label" parent="UI/ScreenUI/QuestHUD" unique_id=1237770488]
@@ -167,78 +165,86 @@ theme_override_font_sizes/font_size = 11
 text = ""
 autowrap_mode = 3
 
-[node name="InteractionPrompt" type="Label" parent="UI/ScreenUI"]
+[node name="InteractionPrompt" type="PanelContainer" parent="UI/ScreenUI"]
 visible = false
 layout_mode = 0
-offset_left = 205.0
-offset_top = 222.0
-offset_right = 435.0
-offset_bottom = 248.0
-theme_override_font_sizes/font_size = 12
-text = "Nhấn E để nói chuyện"
-horizontal_alignment = 1
-vertical_alignment = 1
+offset_left = 232.0
+offset_top = 212.0
+offset_right = 408.0
+offset_bottom = 244.0
 z_index = 5
 
+[node name="PromptContents" type="HBoxContainer" parent="UI/ScreenUI/InteractionPrompt"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="KeyLabel" type="Label" parent="UI/ScreenUI/InteractionPrompt/PromptContents"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92549, 0.721569, 0.372549, 1)
+theme_override_font_sizes/font_size = 12
+text = "[E]"
+
+[node name="PromptText" type="Label" parent="UI/ScreenUI/InteractionPrompt/PromptContents"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Nói chuyện"
+
 [node name="DialogueBox" type="Panel" parent="UI/ScreenUI" unique_id=1881485885]
-layout_mode = 0
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = 248.0
-offset_right = 624.0
-offset_bottom = 344.0
-offset_transform_enabled = true
-theme_override_styles/panel = ExtResource("10_dialogue_panel_style")
+offset_top = -112.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 2
+theme_type_variation = &"DialoguePanel"
 
 [node name="InteractionManager" type="Node" parent="UI"]
 script = ExtResource("9_interaction_manager")
 
 [node name="SpeakerNameplate" type="PanelContainer" parent="UI/ScreenUI/DialogueBox"]
+custom_minimum_size = Vector2(110, 28)
 layout_mode = 0
-offset_left = 14.0
-offset_top = 8.0
-offset_right = 190.0
-offset_bottom = 36.0
-theme_override_styles/panel = ExtResource("11_dialogue_nameplate_style")
+offset_left = 12.0
+offset_top = -12.0
+offset_right = 122.0
+offset_bottom = 16.0
+theme_type_variation = &"DialogueNameplate"
 
 [node name="SpeakerName" type="Label" parent="UI/ScreenUI/DialogueBox/SpeakerNameplate" unique_id=1139121165]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.11, 0.16, 0.15, 1)
-theme_override_font_sizes/font_size = 14
-text = "Cô Lan"
+theme_override_colors/font_color = Color(0.92549, 0.721569, 0.372549, 1)
+theme_override_font_sizes/font_size = 16
+text = ""
+horizontal_alignment = 0
 vertical_alignment = 1
+autowrap_mode = 0
 
 [node name="DialogueText" type="Label" parent="UI/ScreenUI/DialogueBox" unique_id=1134704854]
-custom_minimum_size = Vector2(576, 36)
+custom_minimum_size = Vector2(576, 42)
 layout_mode = 0
 offset_left = 16.0
-offset_top = 42.0
+offset_top = 30.0
 offset_right = 592.0
-offset_bottom = 78.0
-theme_override_colors/font_color = Color(0.94, 0.9, 0.79, 1)
+offset_bottom = 72.0
+theme_override_colors/font_color = Color(1, 0.956863, 0.839216, 1)
 theme_override_font_sizes/font_size = 14
 text = "Chào cháu, hôm nay giúp cô giao bánh mì nhé?"
 autowrap_mode = 3
+horizontal_alignment = 0
+vertical_alignment = 0
 
 [node name="ContinueHint" type="Label" parent="UI/ScreenUI/DialogueBox" unique_id=1046345001]
 layout_mode = 0
 offset_left = 450.0
-offset_top = 78.0
-offset_right = 564.0
-offset_bottom = 94.0
-theme_override_colors/font_color = Color(0.72, 0.75, 0.68, 1)
-theme_override_font_sizes/font_size = 9
-text = "E: tiếp"
-horizontal_alignment = 2
-vertical_alignment = 1
-
-[node name="ContinueIndicator" type="Label" parent="UI/ScreenUI/DialogueBox"]
-layout_mode = 0
-offset_left = 570.0
-offset_top = 78.0
+offset_top = 73.0
 offset_right = 592.0
-offset_bottom = 94.0
-theme_override_colors/font_color = Color(0.91, 0.83, 0.66, 1)
-theme_override_font_sizes/font_size = 9
-text = "▼"
-horizontal_alignment = 1
+offset_bottom = 88.0
+theme_override_colors/font_color = Color(0.733333, 0.823529, 0.784314, 1)
+theme_override_font_sizes/font_size = 10
+text = "E  Tiếp tục"
+horizontal_alignment = 2
 vertical_alignment = 1

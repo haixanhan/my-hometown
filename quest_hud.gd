@@ -1,6 +1,5 @@
 extends Panel
 
-const BREAD_QUEST_ID: String = "deliver_bread"
 const SLIDE_IN_DURATION: float = 0.2
 const COMPLETION_HOLD_DURATION: float = 2.0
 const COMPLETION_FADE_DURATION: float = 0.25
@@ -13,10 +12,11 @@ var display_tween: Tween
 var objective_tween: Tween
 var rest_position: Vector2
 var objective_default_color: Color
+var _game_minute: int
 
 
 func _ready() -> void:
-	z_index = 1
+	z_index = 10
 	rest_position = position
 	objective_default_color = quest_objective.get_theme_color("font_color")
 	quest_title.text = ""
@@ -30,50 +30,30 @@ func _ready() -> void:
 
 
 func refresh_quest_display() -> void:
-	var status: int = QuestManager.get_quest_status(
-		BREAD_QUEST_ID
-	)
+	var latest_quest_id: String = QuestManager.get_latest_active_quest_id()
+	if latest_quest_id.is_empty():
+		_hide_quest()
+		return
 
-	match status:
-		QuestManager.QuestStatus.NOT_STARTED:
-			_hide_quest()
-
-		QuestManager.QuestStatus.ACTIVE:
-			show_active_quest()
-
-		QuestManager.QuestStatus.READY_TO_COMPLETE:
-			show_ready_to_complete()
-
-		QuestManager.QuestStatus.COMPLETED:
-			show_completed_quest()
+	show_ongoing_quest(latest_quest_id)
 
 
-func show_active_quest() -> void:
-	quest_title.text = QuestManager.get_quest_title(
-		BREAD_QUEST_ID
-	)
-	_set_objective_text(
-		QuestManager.get_quest_objective(BREAD_QUEST_ID)
-	)
+func show_ongoing_quest(quest_id: String) -> void:
+	quest_title.text = QuestManager.get_quest_title(quest_id)
+	_set_objective_text(QuestManager.get_quest_objective(quest_id, _game_minute))
 
 	_show_with_slide_if_hidden()
 
 
-func show_ready_to_complete() -> void:
-	quest_title.text = QuestManager.get_quest_title(
-		BREAD_QUEST_ID
-	)
-	_set_objective_text(
-		QuestManager.get_quest_objective(BREAD_QUEST_ID)
-	)
-
-	_show_with_slide_if_hidden()
+func update_game_minute(now: int) -> void:
+	_game_minute = now
+	var id: String = QuestManager.get_latest_active_quest_id()
+	if visible and id == "q11" and quest_title.text == QuestManager.get_quest_title(id):
+		quest_objective.text = QuestManager.get_quest_objective(id, now)
 
 
-func show_completed_quest() -> void:
-	quest_title.text = QuestManager.get_quest_title(
-		BREAD_QUEST_ID
-	)
+func show_completed_quest(quest_id: String) -> void:
+	quest_title.text = QuestManager.get_quest_title(quest_id)
 	_set_objective_text("HOÀN THÀNH")
 
 	_kill_display_tween()
@@ -116,7 +96,7 @@ func _highlight_objective() -> void:
 		_set_objective_color,
 		OBJECTIVE_HIGHLIGHT_COLOR,
 		objective_default_color,
-		0.45
+		0.42
 	)
 
 
@@ -160,6 +140,7 @@ func _hide_after_completion() -> void:
 	position = rest_position
 	modulate.a = 1.0
 	hide()
+	refresh_quest_display()
 
 
 func _kill_display_tween() -> void:
@@ -169,9 +150,10 @@ func _kill_display_tween() -> void:
 
 func _on_quest_updated(
 	quest_id: String,
-	_new_status: int
+	new_status: int
 ) -> void:
-	if quest_id != BREAD_QUEST_ID:
+	if new_status == QuestManager.QuestStatus.COMPLETED:
+		show_completed_quest(quest_id)
 		return
 
 	refresh_quest_display()

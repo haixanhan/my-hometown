@@ -7,7 +7,7 @@ signal dialogue_started
 signal dialogue_closed
 
 @export var typewriter_enabled: bool = true
-@export_range(1.0, 120.0, 1.0) var typewriter_speed: float = 42.0
+@export_range(1.0, 120.0, 1.0) var typewriter_speed: float = 45.0
 
 @onready var dialogue_box: Panel = \
 	$ScreenUI/DialogueBox
@@ -20,9 +20,8 @@ signal dialogue_closed
 
 @onready var continue_hint: Label = \
 	$ScreenUI/DialogueBox/ContinueHint
-
-@onready var continue_indicator: Label = \
-	$ScreenUI/DialogueBox/ContinueIndicator
+@onready var interaction_manager: Node = \
+	get_node_or_null("InteractionManager")
 
 
 var dialogue_active: bool = false
@@ -33,15 +32,17 @@ var dialogue_lines: Array[String] = []
 var current_line_index: int = 0
 var current_speaker: String = ""
 var dialogue_box_base_position: Vector2
+var continue_hint_base_position: Vector2
 var typing_progress: float = 0.0
-var indicator_blink_time: float = 0.0
 var dialogue_tween: Tween
+var hint_tween: Tween
 
 
 func _ready() -> void:
-	dialogue_box.z_index = 10
+	dialogue_box.z_index = 40
 	dialogue_box.hide()
 	dialogue_box_base_position = dialogue_box.position
+	continue_hint_base_position = continue_hint.position
 
 	dialogue_active = false
 	can_advance = false
@@ -51,13 +52,9 @@ func _process(delta: float) -> void:
 	if not dialogue_active:
 		return
 
-	indicator_blink_time += delta
-	var blink_amount: float = (
-		sin(indicator_blink_time * TAU / 1.2) + 1.0
-	) * 0.5
-	continue_indicator.modulate.a = lerp(0.55, 1.0, blink_amount)
-
 	if closing_dialogue:
+		return
+	if _gameplay_input_locked():
 		return
 
 	# Sau khi NPC mở hội thoại, người chơi phải thả E.
@@ -88,6 +85,8 @@ func start_dialogue(
 	speaker: String,
 	lines: Array[String]
 ) -> void:
+	if _gameplay_input_locked():
+		return
 	if dialogue_active:
 		return
 
@@ -101,15 +100,21 @@ func start_dialogue(
 	dialogue_active = true
 	can_advance = false
 	closing_dialogue = false
-	indicator_blink_time = 0.0
-	continue_indicator.modulate.a = 1.0
 	dialogue_started.emit()
 
 	speaker_name.text = current_speaker
 	dialogue_box.show()
 	_play_open_animation()
+	_start_continue_hint_animation()
 
 	display_current_line()
+
+
+func _gameplay_input_locked() -> bool:
+	return (
+		interaction_manager != null
+		and bool(interaction_manager.call("is_gameplay_input_locked"))
+	)
 
 
 func display_current_line() -> void:
@@ -133,16 +138,16 @@ func display_current_line() -> void:
 	)
 
 	if current_line_index == dialogue_lines.size() - 1:
-		continue_hint.text = "E: đóng"
+		continue_hint.text = "E  Đóng"
 	else:
-		continue_hint.text = "E: tiếp"
+		continue_hint.text = "E  Tiếp tục"
 
 
 func _play_open_animation() -> void:
 	if dialogue_tween != null and dialogue_tween.is_running():
 		dialogue_tween.kill()
 
-	dialogue_box.position = dialogue_box_base_position + Vector2(0.0, 8.0)
+	dialogue_box.position = dialogue_box_base_position + Vector2(0.0, 6.0)
 	dialogue_box.modulate.a = 0.0
 
 	dialogue_tween = create_tween()
@@ -161,6 +166,30 @@ func _play_open_animation() -> void:
 	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
+func _start_continue_hint_animation() -> void:
+	_stop_continue_hint_animation()
+	hint_tween = create_tween().set_loops()
+	hint_tween.tween_property(
+		continue_hint,
+		"position:y",
+		continue_hint_base_position.y - 2.0,
+		0.3
+	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	hint_tween.tween_property(
+		continue_hint,
+		"position:y",
+		continue_hint_base_position.y,
+		0.3
+	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _stop_continue_hint_animation() -> void:
+	if hint_tween != null and hint_tween.is_running():
+		hint_tween.kill()
+
+	continue_hint.position = continue_hint_base_position
+
+
 func show_next_line() -> void:
 	current_line_index += 1
 
@@ -177,6 +206,8 @@ func close_dialogue() -> void:
 	closing_dialogue = true
 	can_advance = false
 
+	_stop_continue_hint_animation()
+
 	if dialogue_tween != null and dialogue_tween.is_running():
 		dialogue_tween.kill()
 
@@ -191,7 +222,7 @@ func close_dialogue() -> void:
 	dialogue_tween.tween_property(
 		dialogue_box,
 		"position",
-		dialogue_box_base_position + Vector2(0.0, 6.0),
+		dialogue_box_base_position + Vector2(0.0, 4.0),
 		CLOSE_DURATION
 	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	dialogue_tween.set_parallel(false)
@@ -202,6 +233,7 @@ func _finish_close_dialogue() -> void:
 	dialogue_box.hide()
 	dialogue_box.position = dialogue_box_base_position
 	dialogue_box.modulate.a = 1.0
+	continue_hint.position = continue_hint_base_position
 
 	dialogue_active = false
 	closing_dialogue = false

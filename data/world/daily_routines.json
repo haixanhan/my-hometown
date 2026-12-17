@@ -1,0 +1,39 @@
+{
+  "shop_hours": [[420, 720], [810, 1080]],
+  "npcs": {
+    "NPC_CoLan": {
+      "route": [[0, 12], [36, 12]],
+      "rain_shelter": true,
+      "periods": [[0, "rest", 1], [330, "work", 0], [690, "rest", 1], [825, "work", 0], [1170, "rest", 1]]
+    },
+    "NPC_KhachHang": {
+      "route": [[0, 47], [280, 47], [280, 22]],
+      "rain_shelter": true,
+      "periods": [[0, "rest", 0], [428, "rest", 1], [660, "work", 0], [1005, "rest", 1], [1190, "rest", 0]]
+    },
+    "NPC_BacTu": {
+      "periods": [[0, "rest", 0], [360, "work", 0], [690, "rest", 0], [855, "work", 0], [1170, "rest", 0]]
+    },
+    "NPC_CoHoa": {
+      "periods": [[0, "rest", 0], [360, "work", 0], [720, "rest", 0], [810, "work", 0], [1080, "work", 0], [1110, "rest", 0]]
+    },
+    "NPC_BaSau": {
+      "route": [[0, 42], [-26, 47]],
+      "rain_shelter": true,
+      "periods": [[0, "rest", 0], [375, "work", 0], [730, "rest", 1], [835, "work", 0], [1035, "rest", 1], [1170, "rest", 0]]
+    },
+    "NPC_CoMai": {
+      "periods": [[0, "rest", 0], [345, "work", 0], [725, "rest", 0], [820, "work", 0], [1080, "rest", 0]]
+    },
+    "NPC_ChuBay": {
+      "route": [[0, 23], [-35, 23]],
+      "rain_shelter": true,
+      "periods": [[0, "rest", 1], [315, "work", 0], [705, "rest", 1], [815, "work", 0], [1065, "rest", 1]]
+    },
+    "NPC_CoHanh": {
+      "route": [[42, 8]],
+      "rain_shelter": true,
+      "periods": [[0, "rest", 1], [375, "work", 0], [735, "rest", 1], [805, "work", 0], [1095, "rest", 1]]
+    }
+  }
+}

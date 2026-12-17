@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "sites": [
+    {
+      "id": "san_tra_da", "region": "neighborhood", "position": [420, 584], "kind": "rest",
+      "title": "Ghế sân chung",
+      "note": "Hàng xóm kê ghế quanh bàn trà. Chừa khoảng sân lát gạch để trẻ con vẽ phấn và chơi ô ăn quan."
+    },
+    {
+      "id": "ban_tra_da", "region": "neighborhood", "position": [454, 573], "kind": "shop",
+      "title": "Bàn trà đá",
+      "note": "Bình trà đặt cạnh rổ ly. Người ghé sân có thể mua một ly rồi ngồi nghỉ ở ghế bên cạnh."
+    },
+    {
+      "id": "loi_tat_hoa_giay", "region": "neighborhood", "position": [1104, 995], "kind": "sign",
+      "title": "Lối tắt Hẻm Hoa Giấy",
+      "note": "Theo dải gạch qua khe hàng rào ở cuối hẻm. Lối đi bộ dẫn thẳng sang Trung tâm, tới gần Quảng trường Bưu điện."
+    },
+    {
+      "id": "chau_cay_trong_hem", "region": "neighborhood", "position": [1075, 914], "kind": "lookout",
+      "title": "Dãy chậu hoa giấy",
+      "note": "Người trong hẻm góp mỗi nhà một chậu. Chậu lớn được đặt sát tường để xe đạp có thể qua và trẻ con có chỗ đi bộ."
+    },
+    {
+      "id": "trai_cay_miet_vuon", "region": "cho", "position": [485, 243], "kind": "sign",
+      "title": "Sạp trái cây miệt vườn",
+      "note": "Mái bạt màu cam đánh dấu dãy trái cây. Kiện hàng từ Bờ sông được đưa vào từ mái bốc dỡ phía bắc, rồi chia ra từng sạp."
+    },
+    {
+      "id": "ro_rau_thom", "region": "cho", "position": [249, 289], "kind": "lookout",
+      "title": "Rổ rau thơm",
+      "note": "Cô Mai để rổ rau thơm sát mép sạp để tiện gói. Rau canh được xếp riêng ở phía trong để người mua dễ chọn."
+    },
+    {
+      "id": "san_hoa_sen", "region": "truong_hoc", "position": [872, 614], "kind": "sign",
+      "title": "Sân chờ Hoa Sen",
+      "note": "Xe đạp xếp ở rìa sân. Những ô phấn gần cổng là chỗ học sinh hay chơi trong lúc chờ người nhà."
+    },
+    {
+      "id": "ho_hoa_su", "region": "cong_vien", "position": [494, 400], "kind": "lookout",
+      "title": "Đài phun Hoa Sứ",
+      "note": "Nhìn từ lối đá, có thể thấy mặt nước gợn từng vòng dưới đài phun. Các chậu hoa ở hai mép chừa khoảng trống để người đi bộ vòng quanh."
+    },
+    {
+      "id": "quang_truong_caphe", "region": "trung_tam", "position": [950, 557], "kind": "sign",
+      "title": "Góc cà phê Bưu điện",
+      "note": "Hai dãy ghế nép sát mép quảng trường để chừa lối giữa. Từ đây đi lên phía bắc sẽ gặp lối nhỏ về Hẻm Hoa Giấy."
+    },
+    {
+      "id": "ben_xe_gui_hang", "region": "ben_xe", "position": [1095, 372], "kind": "sign",
+      "title": "Quầy gửi hàng Bến xe",
+      "note": "Các kiện được để ở rìa lối đi trước khi bốc lên xe. Dải xi măng hướng bắc dẫn người đi bộ về chợ."
+    },
+    {
+      "id": "choi_bau_sen", "region": "canh_dong", "position": [744, 568], "kind": "sign",
+      "title": "Chòi nông cụ Bàu Sen",
+      "note": "Liềm và rổ để cạnh chòi, cách mép ruộng một đoạn. Sau mưa, người làm đồng dùng lối đất nện để không làm dập mạ."
+    },
+    {
+      "id": "vuon_chuoi", "region": "ngoai_o", "position": [983, 625], "kind": "lookout",
+      "title": "Vườn chuối xóm ngoài",
+      "note": "Lối đất chạy giữa hàng chuối và những mảnh vườn thấp. Dọc bờ rào còn những chậu rau thơm dành cho bữa cơm nhà."
+    },
+    {
+      "id": "cau_go", "region": "bo_song", "position": [1112, 493], "kind": "lookout",
+      "title": "Cầu gỗ ngắm sông",
+      "note": "Từ sàn gỗ nhìn được mép bờ kè và các bụi lau. Những vệt nước cũ trên ván cho biết mực sông dâng đến đâu sau mưa."
+    }
+  ]
+}

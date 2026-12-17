@@ -1,0 +1,25 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/market_vendor.gd" id="1_vendor"]
+[ext_resource type="SpriteFrames" path="res://assets/characters/cast/co_mai_frames.tres" id="2_frames"]
+
+[ext_resource type="Script" path="res://scripts/npc_performance.gd" id="3_performance"]
+
+[sub_resource type="CircleShape2D" id="VendorInteractionRadius"]
+radius = 32.0
+
+[node name="MarketVendor" type="Area2D" groups=["npc", "area_npc"]]
+y_sort_origin = 16
+script = ExtResource("1_vendor")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+texture_filter = 1
+sprite_frames = ExtResource("2_frames")
+animation = &"idle_down"
+autoplay = &"idle_down"
+script = ExtResource("3_performance")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+visible = false
+debug_color = Color(0, 0, 0, 0)
+shape = SubResource("VendorInteractionRadius")

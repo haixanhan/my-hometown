@@ -1,60 +1,31 @@
 # Character Palette
 
-Original prototype sprites for a present-day Vietnamese neighborhood life RPG.
-Each character uses a compact, named palette with hard pixel edges and a
-transparent background. Outlines use dark color rather than pure black.
+The gameplay cast uses the same 1 px dark silhouette, warm highlights, and
+compact material colors as the ambient dog, cat, bird, and scooter sprites.
+The shared outline is `#29353B`. Shadows and skin tones vary across the cast.
 
-## Player
+| Character | Top | Accent | Identifier and work pose |
+| --- | --- | --- | --- |
+| Player | `#EBDBC0` | `#A7544C` | Cream shirt, shoulder bag, four-direction walk |
+| Cô Lan | `#DFB36E` | `#985447` | Hair bun, bakery apron, arranges bánh mì in a tray |
+| Cô Hoa | `#78A697` | `#BD7956` | Short bob, terracotta apron, handles shop bottles and wipes the counter |
+| Bà Sáu | `#987B9D` | `#D1B390` | Gray bun, lilac blouse, sweeps the pavement |
+| Bác Tư | `#BCA983` | `#755949` | Tan cap and gray mustache, sits and fans himself |
+| Khách hàng | `#568980` | `#9BC1AA` | Green shirt from Cô Lan's clue, checks his watch |
+| Cô Mai | `#98AA66` | `#D4B471` | Brimmed hat, sorts vegetables |
+| Chú Bảy | `#6994A6` | `#729C9A` | Blue-green cap and apron, handles fish |
+| Cô Hạnh | `#C47A77` | `#D8B789` | Tied-back hair, rose blouse, wipes with a cloth |
 
-| Name | Hex | Use |
-| --- | --- | --- |
-| outline | `#263245` | Silhouette and facial details |
-| skin | `#D99C78` | Face and hands |
-| skin_shadow | `#A96E58` | Small skin shadow pixels |
-| hair | `#49382F` | Hair |
-| hair_highlight | `#73523E` | Hair highlight |
-| cloth | `#FFF1D6` | Light shirt |
-| cloth_shadow | `#D7C9A7` | Shirt detail |
-| accent | `#A95049` | Shoulder bag |
-| accent_shadow | `#7C3A39` | Bag outline |
-| pants | `#33435B` | Dark trousers |
-| pants_shadow | `#233044` | Trouser shadow |
-| shoes | `#342F3A` | Shoes |
+`tools/generate_neighborhood_cast.py` generates the shared atlas and each
+`SpriteFrames` resource from 40×40 pixel cells. The player has a six-frame
+walk in each direction. Each NPC has a separate eight-frame work animation
+and two idle frames in all four directions. Older prototype sprites remain
+in use by the legacy scenes.
 
-## Cô Lan
+## Market visitors
 
-| Name | Hex | Use |
-| --- | --- | --- |
-| outline | `#46332F` | Silhouette and facial details |
-| skin | `#D5A17E` | Face and hands |
-| skin_shadow | `#A8725C` | Small skin shadow pixels |
-| hair | `#3C2E2B` | Hair |
-| hair_highlight | `#6B4A3C` | Hair highlight |
-| cloth | `#E7BE62` | Everyday shirt |
-| cloth_shadow | `#B88D47` | Shirt detail |
-| accent | `#A44F43` | Practical apron |
-| accent_shadow | `#773B38` | Apron outline |
-| pants | `#684A3E` | Trousers |
-| pants_shadow | `#493732` | Trouser shadow |
-| shoes | `#392F31` | Shoes |
-
-## Khách hàng
-
-| Name | Hex | Use |
-| --- | --- | --- |
-| outline | `#263844` | Silhouette and facial details |
-| skin | `#D7A587` | Face and hands |
-| skin_shadow | `#A97660` | Small skin shadow pixels |
-| hair | `#3A302E` | Hair |
-| hair_highlight | `#5D4A3F` | Hair highlight |
-| cloth | `#357F82` | Teal everyday top |
-| cloth_shadow | `#235D65` | Top detail |
-| accent | `#67A2A0` | Collar and shirt detail |
-| accent_shadow | `#3C7777` | Shirt outline detail |
-| pants | `#46515C` | Dark trousers |
-| pants_shadow | `#303B45` | Trouser shadow |
-| shoes | `#30363A` | Shoes |
-
-The generator in `tools/generate_character_sprites.py` draws on integer pixel
-coordinates with no filtering or gradients. Each sheet is four 32×32 frames
-wide by four frames high, ordered down, left, right, and up.
+The three visitors have tops in clay pink `#D39A81`, olive `#8F9A62`,
+and lavender `#8D839F`. Their shoulder bag, cap, and ponytail distinguish
+their silhouettes. `tools/generate_atmosphere_assets.py` draws their
+40×40 pixel frames into `cast/market_visitors.png` using the same
+outline, directional poses, and six-frame walk as the main cast.

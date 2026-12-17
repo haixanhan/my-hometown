@@ -1,0 +1,583 @@
+extends Node2D
+
+const SLICE = preload("res://scripts/quest_slice.gd")
+const POINT = preload("res://scripts/quest_scene_point.gd")
+const EXPLORATION = preload("res://scripts/town_exploration.gd")
+const PANEL = preload("res://scripts/ui/life_panel.gd")
+const LIFE = preload("res://scripts/life_state.gd")
+const ITEMS = preload("res://scripts/item_database.gd")
+const WEEKEND := {"weekday": 6, "hours": [480, 720]}
+const WHITE_CAT := {"hours": [1140, 300]}
+const STATUS_TEXT := ["Có thể nhận", "Đang làm", "Chờ trả", "Hoàn thành"]
+
+var _quests: SLICE
+var _points: Dictionary[String, POINT] = {}
+var _player: CharacterBody2D
+var _area: Node
+var _clock: Node
+var _life: Node
+var _interaction: Node
+var _dialogue: Node
+var _hud: Node
+var _panel: PANEL
+var _view: String = ""
+var _selected: String = ""
+var _feedback: String = ""
+var _exploration: EXPLORATION
+var _visit_delay: float = 0.0
+var _wallet_visible := false
+var _rain_offer := false
+
+
+func configure(game: Node2D, life: Node) -> void:
+	_quests = QuestManager.slice
+	_player = game.player
+	_area = game.area_manager
+	_clock = game.world_clock
+	_life = life
+	_interaction = game.interaction_manager
+	_dialogue = _interaction.get_parent()
+	_hud = game.quest_hud
+	y_sort_enabled = true
+	for id: String in _quests.points:
+		var entry: Array = _quests.points[id]
+		var point := POINT.new()
+		point.position = _area.region_origin(entry[0]) + Vector2(entry[1][0], entry[1][1])
+		point.configure(id, entry, _player, _interaction)
+		add_child(point)
+		_points[id] = point
+		if entry[3] in ["visit", "produce", "festival"]:
+			_area.add_activity_landmark("quest_" + id, entry[2], entry[0], point.global_position)
+	_panel = PANEL.new()
+	_panel.name = "QuestPanel"
+	_panel.quest_mode = true
+	game.screen_ui.add_child(_panel)
+	_panel.dismissed.connect(_close)
+	_quests.changed.connect(_on_quest_changed)
+	_clock.minute_changed.connect(_on_minute)
+	_dialogue.dialogue_started.connect(_on_dialogue_started)
+	_dialogue.dialogue_closed.connect(_on_dialogue_closed)
+	InventoryManager.inventory_changed.connect(_quests.check_inventory, CONNECT_DEFERRED)
+	_area.get_node("Interiors").room_changed.connect(_on_room_changed)
+	_area.set_quest_marker_provider(_tracked_marker)
+	_exploration = EXPLORATION.new()
+	_exploration.name = "TownExploration"
+	add_child(_exploration)
+	_exploration.configure(game, life)
+	_hud.update_game_minute(_now())
+	_refresh_points()
+	_quests.check_inventory()
+
+
+func _exit_tree() -> void:
+	if _quests != null and InventoryManager.inventory_changed.is_connected(_quests.check_inventory):
+		InventoryManager.inventory_changed.disconnect(_quests.check_inventory)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _panel == null:
+		return
+	if not _view.is_empty() and event.is_action_pressed("ui_cancel"):
+		_close()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var key: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
+		if key in [KEY_J, KEY_K]:
+			var next: String = "journal" if key == KEY_J else "collection"
+			if _view == next or (_view == "quest" and next == "journal"):
+				_close()
+			elif not _view.is_empty() or _can_input():
+				_open(next)
+			get_viewport().set_input_as_handled()
+			return
+	if event.is_action_pressed("interact") and _can_input():
+		var target: Area2D = _interaction.get_prompt_target()
+		var discovery: String = _exploration.site_id(target)
+		if not discovery.is_empty():
+			_open("exploration", discovery)
+			var notice: String = _exploration.discover(discovery)
+			if not notice.is_empty():
+				_panel.notify(notice)
+			get_viewport().set_input_as_handled()
+			return
+		var point := target as POINT
+		if point != null and point.actionable and _near(point.id):
+			_open("point", point.id)
+			get_viewport().set_input_as_handled()
+
+
+func _can_input() -> bool:
+	return not _interaction.is_gameplay_input_locked() and not _interaction.dialogue_open
+
+
+func _open(view: String, id: String = "") -> void:
+	_view = view
+	_selected = id
+	_feedback = ""
+	_interaction.set_gameplay_input_locked(true)
+	_clock.set_activity_open(true)
+	_render()
+
+
+func _close() -> void:
+	_panel.close()
+	_view = ""
+	_selected = ""
+	_feedback = ""
+	_clock.set_activity_open(false)
+	_interaction.set_gameplay_input_locked(false)
+
+
+func _render() -> void:
+	match _view:
+		"journal": _render_journal()
+		"quest": _render_quest(_selected)
+		"collection": _render_collection()
+		"note": _panel.display("Sổ tay khu phố", _feedback)
+		"point": _render_point(_selected)
+		"exploration": _render_exploration(_selected)
+		"discovery": _render_discovery(_selected)
+
+
+func _render_journal() -> void:
+	var complete: int = 0
+	var sections: Array[Array] = [[], [], [], [], [], []]
+	for id: String in _quests.definitions:
+		var quest: Dictionary = _quests.definitions[id]
+		var status: int = _quests.status(id)
+		if status == SLICE.Status.COMPLETE:
+			sections[5].append(id)
+			complete += 1
+		elif status == SLICE.Status.READY:
+			sections[0].append(id)
+		elif status == SLICE.Status.ACTIVE:
+			sections[1].append(id)
+		elif not _quests.start_requirement(id, _now()).is_empty():
+			sections[4].append(id)
+		elif _near(quest["offer"]):
+			sections[2].append(id)
+		else:
+			sections[3].append(id)
+	_panel.display("Nhật ký nhiệm vụ", "%d/%d hoàn thành · Danh tiếng Khu phố %d · Chợ %d\nĐến gần người giao rồi nhấn J để nhận hoặc trả nhiệm vụ." % [
+		complete, _quests.definitions.size(), QuestManager.get_earned_reputation("neighborhood"), QuestManager.get_earned_reputation("cho")
+	])
+	for section: Array in sections:
+		for id: String in section:
+			var prefix: String = "◆ " if id == _quests.tracked else ""
+			var title: String = "%s%s · %s" % [prefix, _quests.definitions[id]["title"], _status_text(id)]
+			_panel.add_action(title, _open.bind("quest", id))
+
+
+func _status_text(id: String) -> String:
+	if _quests.was_late(id):
+		return "Đã quá hạn"
+	var status: int = _quests.status(id)
+	if status == SLICE.Status.NOT_STARTED:
+		if not _quests.start_requirement(id, _now()).is_empty():
+			return "Có điều kiện"
+		if not _near(_quests.definitions[id]["offer"]):
+			return "Đến điểm giao việc"
+	return STATUS_TEXT[status]
+
+
+func _render_quest(id: String) -> void:
+	var quest: Dictionary = _quests.definitions[id]
+	var status: int = _quests.status(id)
+	var description: String = quest["description"]
+	if status == SLICE.Status.COMPLETE:
+		description = quest["thanks"]
+		var decision: Dictionary = _quests.decision(id, "return_wallet")
+		if not decision.is_empty():
+			description += "\n" + String(decision["result"])
+	elif status == SLICE.Status.NOT_STARTED:
+		var reason: String = _quests.start_requirement(id, _now())
+		description += "\nGiao việc · " + _target_title(quest["offer"])
+		if not reason.is_empty():
+			description += "\n" + reason
+	else:
+		var count: Vector2i = _quests.progress(id)
+		description = "%s · %d/%d mục tiêu" % [STATUS_TEXT[status], count.x, count.y]
+		if status == SLICE.Status.READY and not String(quest["finish"]).is_empty():
+			description += "\nTrở lại " + _target_title(quest["finish"]) + " để nhận thưởng."
+		elif status == SLICE.Status.ACTIVE and _quests.remaining(id, _now()) > 0:
+			description += "\nCòn %d phút trong game." % _quests.remaining(id, _now())
+	var feedback: String = "\n" + _feedback if not _feedback.is_empty() else ""
+	_panel.display(quest["title"], description + feedback)
+	_panel.add_action("← Danh sách nhiệm vụ", _open.bind("journal"))
+	if status != SLICE.Status.COMPLETE:
+		_panel.add_action("Bỏ ghim" if _quests.tracked == id else "Theo dõi trên bản đồ", _toggle_track.bind(id))
+	if status == SLICE.Status.NOT_STARTED:
+		var can_start: bool = _near(quest["offer"]) and _quests.start_requirement(id, _now()).is_empty()
+		_panel.add_action("Nhận lại" if _quests.was_late(id) else "Nhận nhiệm vụ", _start.bind(id), can_start)
+		if quest.has("hours") and _near(quest["offer"]) and not can_start:
+			_panel.add_action("Chờ đến 07:00 sáng mai", _wait_until.bind(420, 0))
+	elif status == SLICE.Status.READY:
+		var finish: String = quest["finish"]
+		_panel.add_action("Nhận thưởng", _claim.bind(id), finish.is_empty() or _near(finish))
+	elif status == SLICE.Status.ACTIVE:
+		for step: Dictionary in _quests.pending_steps(id):
+			_panel.add_action(step["label"] + "  ↗", _guide.bind(step["target"]))
+			if step["target"] == "white" and _close_to_point("white") and not SLICE.is_scheduled(WHITE_CAT, _now()):
+				_panel.add_action("Chờ đến 19:00 tại đầu hẻm", _wait_until.bind(1140, 0))
+			if step["target"] == "alley_gate":
+				_panel.add_action("Xem lại hai manh mối", _show_alley_notes)
+
+
+func _render_collection() -> void:
+	var entries: Array[Dictionary] = []
+	for id: String in ["q07", "q08", "q12"]:
+		for group: Array in _quests.definitions[id]["stages"]:
+			for step: Dictionary in group:
+				if _quests.has_done(id, step["id"]):
+					entries.append(step)
+	var discoveries: PackedStringArray = _exploration.discovered()
+	_panel.display("Sổ tay khu phố", "%d/%d dấu tích thị trấn · %d/9 ghi chép nhiệm vụ\nĐọc biển, quan sát hoặc ghé các điểm sinh hoạt bằng E." % [
+		discoveries.size(), _exploration.total(), entries.size(),
+	])
+	for id: String in discoveries:
+		_panel.add_action(_exploration.entry(id)["title"], _open.bind("discovery", id))
+	for entry: Dictionary in entries:
+		_panel.add_action(_target_title(entry["target"]), _show_note.bind(entry["note"]))
+
+
+func _show_note(note: String) -> void:
+	_view = "note"
+	_feedback = note
+	_render()
+	_panel.add_action("← Sổ tay", _open.bind("collection"))
+
+
+func _show_alley_notes() -> void:
+	_view = "note"
+	_feedback = "Dấu phấn vẽ một chiếc lá. Sơ đồ dặn gạt chốt trùng với hình vẽ."
+	_render()
+	_panel.add_action("← Bí mật con hẻm", _open.bind("quest", "q14"))
+
+
+func _render_discovery(id: String) -> void:
+	var entry: Dictionary = _exploration.entry(id)
+	_panel.display(entry["title"], entry["note"])
+	_panel.add_action("← Sổ tay", _open.bind("collection"))
+	_panel.add_action("Đặt mốc trên bản đồ", _guide_discovery.bind(id))
+
+
+func _render_exploration(id: String) -> void:
+	var entry: Dictionary = _exploration.entry(id)
+	var content: String = entry["note"]
+	if not _feedback.is_empty():
+		content += "\n" + _feedback
+	_panel.display(entry["title"], content)
+	match entry["kind"]:
+		"rest":
+			_panel.add_action("Nghỉ 10 phút · Hồi tối đa 20 NL", _rest_at_bench.bind(id), _exploration.rest_available())
+		"shop":
+			_panel.add_action("Mua trà đá · " + WalletManager.format_vnd(_exploration.tea_price()), _buy_exploration_tea.bind(id))
+
+
+func _rest_at_bench(id: String) -> void:
+	if _view == "exploration" and _selected == id:
+		_feedback = _exploration.rest(id)
+		_render()
+
+
+func _buy_exploration_tea(id: String) -> void:
+	if _view == "exploration" and _selected == id:
+		_feedback = _exploration.buy_tea(id)
+		_render()
+
+
+func _guide_discovery(id: String) -> void:
+	if _area.set_activity_waypoint(_exploration.site_position(id)):
+		_close()
+		SaveManager.save_game()
+
+
+func _render_point(point_id: String) -> void:
+	var detail: String = "Chọn việc muốn làm."
+	match point_id:
+		"herbs": detail = "Rau được hái từ sáng nay. Cô Mai để rau thơm và rau nấu canh riêng."
+		"alley_gate":
+			detail = "Cửa đã mở, có thể đi qua." if _quests.has_done("q14", "open_gate") else "Trên cửa có ba chốt khắc hình khác nhau."
+		"market_desk": detail = "Bàn thông tin có một cuốn sổ ghi những món thất lạc."
+		"weekend_stall": detail = "Phiên chợ ngày 6 mỗi tuần · 08:00–12:00."
+	if not _feedback.is_empty():
+		detail += "\n" + _feedback
+	_panel.display(_points[point_id].title, detail)
+	_add_related_actions(point_id)
+	if point_id == "herbs":
+		_add_product("rau_canh", maxi(3500, 5000 - 250 * _life.affinity("NPC_CoMai")))
+	elif point_id == "weekend_stall" and _market_prepared():
+		if SLICE.is_scheduled(WEEKEND, _now()):
+			var price: int = 5500 if QuestManager.get_earned_reputation("cho") >= 18 else 6500
+			_add_product("banh_bao", price)
+			_add_product("rau_canh", 3500)
+		else:
+			_panel.add_action("Chờ đến phiên chợ tiếp theo", _wait_until.bind(480, 6))
+
+
+func _add_related_actions(point_id: String) -> void:
+	for id: String in _quests.definitions:
+		var quest: Dictionary = _quests.definitions[id]
+		match _quests.status(id):
+			SLICE.Status.NOT_STARTED:
+				if quest["offer"] == point_id and _quests.start_requirement(id, _now()).is_empty():
+					_panel.add_action("Nhận · " + String(quest["title"]), _start.bind(id))
+			SLICE.Status.ACTIVE:
+				for step: Dictionary in _quests.pending_steps(id):
+					if step["target"] == point_id and step["type"] not in ["visit", "bring"]:
+						_add_step(id, step)
+			SLICE.Status.READY:
+				if quest["finish"] == point_id:
+					_panel.add_action("Nhận thưởng · " + String(quest["title"]), _claim.bind(id))
+
+
+func _add_step(id: String, step: Dictionary) -> void:
+	if not SLICE.is_scheduled(step, _now()):
+		return
+	match step["type"]:
+		"game", "choice":
+			_panel.add_action(step["label"], _open_step.bind(id, step))
+		"buy":
+			_panel.add_action("%s · %s" % [step["label"], WalletManager.format_vnd(int(step["price"]))], _finish_step.bind(id, step, -1))
+		_:
+			_panel.add_action(step["label"], _finish_step.bind(id, step, -1))
+
+
+func _open_step(id: String, step: Dictionary) -> void:
+	var text: String = step["detail"]
+	if not _feedback.is_empty():
+		text += "\n" + _feedback
+	_panel.display(step["label"], text)
+	var options: Array = step["options"]
+	for index: int in range(options.size()):
+		var option: Variant = options[index]
+		var label: String = option["label"] if option is Dictionary else option
+		_panel.add_action(label, _finish_step.bind(id, step, index))
+	_panel.add_action("← Quay lại", _open.bind("point", step["target"]))
+
+
+func _add_product(id: String, price: int) -> void:
+	var item: Dictionary = ITEMS.get_definition(id)
+	_panel.add_action("Mua %s · %s" % [item["display_name"], WalletManager.format_vnd(price)], _buy.bind(id, price))
+
+
+func _buy(id: String, price: int) -> void:
+	if _view != "point" or not _near(_selected):
+		return
+	if _selected == "weekend_stall" and not SLICE.is_scheduled(WEEKEND, _now()):
+		return
+	var error: String = _quests.buy(id, price)
+	_feedback = error if not error.is_empty() else "Đã thêm %s vào túi." % ITEMS.get_definition(id)["display_name"]
+	_render()
+
+
+func _start(id: String) -> void:
+	if not _near(_quests.definitions[id]["offer"]):
+		return
+	_feedback = _quests.start(id, _now())
+	if _feedback.is_empty():
+		_panel.notify("Đã nhận · " + QuestManager.get_quest_title(id))
+		_open("quest", id)
+	else:
+		_render()
+
+
+func _claim(id: String) -> void:
+	var quest: Dictionary = _quests.definitions[id]
+	var finish: String = quest["finish"]
+	if not finish.is_empty() and not _near(finish):
+		return
+	_feedback = _quests.claim(id)
+	if _feedback.is_empty():
+		_panel.notify("Hoàn thành · " + quest["title"])
+		_open("quest", id)
+	else:
+		_render()
+
+
+func _finish_step(id: String, step: Dictionary, option: int) -> void:
+	if not _near(step["target"]):
+		return
+	_feedback = _quests.advance(id, step["id"], _now(), option)
+	if _feedback.is_empty():
+		_feedback = step.get("note", "Đã ghi nhận mục tiêu.")
+		if step["type"] == "choice":
+			_open("quest", id)
+			return
+	elif option >= 0:
+		_open_step(id, step)
+		return
+	_render()
+
+
+func _toggle_track(id: String) -> void:
+	_quests.track("" if _quests.tracked == id else id)
+	_render()
+
+
+func _guide(target: String) -> void:
+	var position: Vector2 = _target_position(target)
+	if position.is_finite() and _area.set_activity_waypoint(position):
+		_close()
+		_panel.notify("Đã đặt mốc · " + _target_title(target))
+		SaveManager.save_game()
+
+
+func _target_position(target: String) -> Vector2:
+	return _points[target].global_position if _points.has(target) else _area.npc_map_position(target)
+
+
+func _target_title(target: String) -> String:
+	return _points[target].title if _points.has(target) else LIFE.NEIGHBORS.get(target, target)
+
+
+func _near(target: String) -> bool:
+	if _points.has(target):
+		return _close_to_point(target)
+	for npc: Area2D in _interaction.nearby_npcs:
+		if is_instance_valid(npc) and String(npc.name) == target and npc.overlaps_body(_player):
+			return true
+	return false
+
+
+func _close_to_point(id: String) -> bool:
+	return not _area.is_player_indoors() and _points[id].overlaps_body(_player)
+
+
+func _tracked_marker() -> Dictionary:
+	var id: String = _quests.tracked
+	if id.is_empty():
+		return {}
+	var target: String
+	match _quests.status(id):
+		SLICE.Status.NOT_STARTED:
+			if not _quests.start_requirement(id, _now()).is_empty():
+				return {}
+			target = _quests.definitions[id]["offer"]
+		SLICE.Status.ACTIVE:
+			target = _quests.pending_steps(id).front()["target"]
+		SLICE.Status.READY:
+			target = _quests.definitions[id]["finish"]
+	var position: Vector2 = _target_position(target)
+	return {"id": id, "position": position} if position.is_finite() else {}
+
+
+func _wait_until(minute: int, weekday: int) -> void:
+	var day: int = _clock.get_day()
+	if weekday > 0:
+		var skip: int = posmod(weekday - 1 - posmod(day - 1, 7), 7)
+		day += 7 if skip == 0 and _clock.get_minutes() >= minute else skip
+	elif _clock.get_minutes() >= minute:
+		day += 1
+	_clock.restore_day(day)
+	_clock.restore_minutes(minute)
+	_feedback = "Đã đến giờ."
+	_render()
+	SaveManager.save_game()
+
+
+func _on_minute(_minute: int) -> void:
+	_quests.tick(_now(), _area.quest_rain_active(), not _area.is_player_indoors())
+	_hud.update_game_minute(_now())
+	_refresh_points()
+
+
+func _on_room_changed(_id: String, _room: Node2D) -> void:
+	_refresh_points()
+
+
+func _now() -> int:
+	return (_clock.get_day() - 1) * SLICE.MINUTES_PER_DAY + _clock.get_minutes()
+
+
+func _on_quest_changed(id: String) -> void:
+	_refresh_points()
+	if not id.is_empty() and _quests.was_late(id):
+		_panel.notify("Đã hết hạn · " + QuestManager.get_quest_title(id))
+
+
+func _on_dialogue_started() -> void:
+	var npc: Variant = LIFE.NEIGHBORS.find_key(_dialogue.current_speaker)
+	for id: String in ["q05", "q15"]:
+		if _quests.status(id) == SLICE.Status.ACTIVE:
+			for step: Dictionary in _quests.pending_steps(id):
+				if step["type"] == "talk" and step["target"] == npc and step.has("line"):
+					_dialogue.dialogue_lines.append(step["line"])
+
+
+func _on_dialogue_closed() -> void:
+	if _dialogue.current_line_index < _dialogue.dialogue_lines.size():
+		return
+	var npc: Variant = LIFE.NEIGHBORS.find_key(_dialogue.current_speaker)
+	if npc == null:
+		return
+	for id: String in ["q05", "q15"]:
+		if _quests.status(id) == SLICE.Status.ACTIVE:
+			for step: Dictionary in _quests.pending_steps(id):
+				if step["type"] == "talk" and step["target"] == npc:
+					if _quests.advance(id, step["id"], _now()).is_empty():
+						_panel.notify(step["label"])
+
+
+func _physics_process(delta: float) -> void:
+	_visit_delay -= delta
+	if _visit_delay > 0.0 or _quests == null:
+		return
+	_visit_delay = 0.2
+	if _area.is_player_indoors() or not _can_input() or _quests.status("q08") != SLICE.Status.ACTIVE:
+		return
+	for step: Dictionary in _quests.pending_steps("q08"):
+		if _player.global_position.distance_squared_to(_points[step["target"]].global_position) <= 34.0 * 34.0:
+			if _quests.advance("q08", step["id"], _now()).is_empty():
+				_panel.notify("Đã ghi vào sổ tay · " + _target_title(step["target"]))
+
+
+func _market_prepared() -> bool:
+	return _quests.has_done("q15", "prep_mai") and _quests.has_done("q15", "prep_bay") and _quests.has_done("q15", "prep_hanh")
+
+
+func _refresh_points() -> void:
+	var now: int = _now()
+	var outdoors: bool = not _area.is_player_indoors()
+	var active: Dictionary = {}
+	for id: String in _quests.definitions:
+		var quest: Dictionary = _quests.definitions[id]
+		match _quests.status(id):
+			SLICE.Status.NOT_STARTED:
+				if _points.has(quest["offer"]) and _quests.start_requirement(id, now).is_empty():
+					active[quest["offer"]] = true
+			SLICE.Status.ACTIVE:
+				for step: Dictionary in _quests.pending_steps(id):
+					if step["type"] not in ["visit", "bring", "talk"] and SLICE.is_scheduled(step, now):
+						active[step["target"]] = true
+			SLICE.Status.READY:
+				active[quest["finish"]] = true
+	var wallet_visible: bool = active.has("wallet")
+	var rain_offer: bool = _quests.status("q09") == SLICE.Status.NOT_STARTED and active.has("rain_awning")
+	var at_market: bool = outdoors and _area.get_current_area_id() == "cho"
+	if at_market:
+		if wallet_visible and not _wallet_visible:
+			_panel.notify("Có một chiếc ví rơi trên lối chợ. Xem mục Chiếc ví thất lạc trong J.")
+		elif rain_offer and not _rain_offer:
+			_panel.notify("Mưa ở chợ · Ghé mái hiên giúp cất ghế.")
+	_wallet_visible = at_market and wallet_visible
+	_rain_offer = at_market and rain_offer
+	var prepared: bool = _market_prepared()
+	for id: String in _points:
+		var point: POINT = _points[id]
+		var shown: bool = outdoors
+		var alternate := false
+		match point.kind:
+			"wallet": shown = outdoors and wallet_visible
+			"cat":
+				if id == "white":
+					shown = outdoors and SLICE.is_scheduled(WHITE_CAT, now)
+			"chair": shown = outdoors and not _quests.has_done("q09", id)
+			"awning": alternate = _quests.progress("q09").x > 0
+			"gate": alternate = _quests.has_done("q14", "open_gate")
+			"festival": alternate = prepared
+			"clue": shown = outdoors and _quests.status("q14") > SLICE.Status.NOT_STARTED
+		point.quest_relevant = active.has(id)
+		var service: bool = id == "herbs" or (id == "weekend_stall" and prepared)
+		point.present(shown, shown and (point.quest_relevant or service), alternate, true)

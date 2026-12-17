@@ -23,12 +23,19 @@ func _process(_delta: float) -> void:
 	if not player_nearby:
 		return
 
-	if dialogue_manager.dialogue_active:
+	if dialogue_manager.dialogue_active or _gameplay_input_locked():
 		return
 
-	if Input.is_action_just_pressed("interact") and can_interact:
+	if Input.is_action_just_pressed("interact") and can_interact and interaction_manager.can_interact_with(self):
 		can_interact = false
 		start_conversation()
+
+
+func _gameplay_input_locked() -> bool:
+	return (
+		interaction_manager != null
+		and bool(interaction_manager.call("is_gameplay_input_locked"))
+	)
 
 
 func start_conversation() -> void:
@@ -51,6 +58,13 @@ func start_conversation() -> void:
 
 
 func start_first_conversation() -> void:
+	if not InventoryManager.can_add_item(BREAD_ITEM_ID):
+		var inventory_full_lines: Array[String] = [
+			"Túi đồ của cháu đầy rồi. Dọn bớt đồ rồi quay lại lấy bánh nhé."
+		]
+		dialogue_manager.start_dialogue("Cô Lan", inventory_full_lines)
+		return
+
 	var lines: Array[String] = [
 		"Chào cháu, hôm nay cô đông khách quá.",
 		"Cháu giúp cô giao bánh mì cho khách ở cuối đường nhé?",
@@ -63,8 +77,9 @@ func start_first_conversation() -> void:
 		lines
 	)
 
-	QuestManager.start_quest(BREAD_QUEST_ID)
-	InventoryManager.add_item(BREAD_ITEM_ID, 1)
+	if QuestManager.start_quest(BREAD_QUEST_ID):
+		InventoryManager.add_item(BREAD_ITEM_ID, 1)
+		print("Đã nhận 1 bánh mì.")
 
 
 func start_active_quest_conversation() -> void:
@@ -83,11 +98,16 @@ func start_complete_conversation() -> void:
 	var reward: int = QuestManager.complete_quest(
 		BREAD_QUEST_ID
 	)
+	if reward <= 0:
+		push_warning("Không thể nhận phần thưởng nhiệm vụ: " + BREAD_QUEST_ID)
+		return
+
+	WalletManager.add_money(reward)
 
 	var lines: Array[String] = [
 		"Cháu giao bánh mì xong rồi à?",
 		"Cảm ơn cháu nhiều nhé!",
-		"Cô gửi cháu " + format_money(reward) + " đồng tiền công."
+		"Cô gửi cháu " + WalletManager.format_vnd(reward) + " tiền công."
 	]
 
 	dialogue_manager.start_dialogue(
@@ -106,17 +126,6 @@ func start_finished_conversation() -> void:
 		"Cô Lan",
 		lines
 	)
-
-
-func format_money(amount: int) -> String:
-	var text: String = str(amount)
-	var formatted: String = ""
-
-	while text.length() > 3:
-		formatted = "." + text.right(3) + formatted
-		text = text.left(text.length() - 3)
-
-	return text + formatted
 
 
 func _on_body_entered(body: Node2D) -> void:

@@ -1,0 +1,17 @@
+{
+  "player_house": {
+    "region": "neighborhood",
+    "door": [112, 534],
+    "sign": "Nhà của bạn",
+    "prompt": "Vào nhà",
+    "scene": "res://scenes/interiors/player_house.tscn"
+  },
+  "co_hoa_shop": {
+    "region": "neighborhood",
+    "door": [432, 176],
+    "map_name": "Tạp hóa Cô Hoa",
+    "prompt": "Vào tiệm Cô Hoa",
+    "scene": "res://scenes/interiors/co_hoa_shop.tscn",
+    "keeper": "NPC_CoHoa"
+  }
+}
