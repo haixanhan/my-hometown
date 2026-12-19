@@ -51,11 +51,11 @@ const ITEM_DEFINITIONS: Dictionary = {
 	},
 	"rau_thom": {
 		"display_name": "Bó rau thơm", "description": "Rau thơm mua ở sạp Cô Mai.",
-		"max_stack": 10, "icon_path": "res://assets/items/rau_thom.svg", "price": 4000
+		"max_stack": 10, "icon_path": "res://assets/items/rau_thom.png", "price": 4000
 	},
 	"rau_canh": {
 		"display_name": "Giỏ rau canh", "description": "Giỏ cải và rau nấu canh cho bữa cơm chiều.",
-		"max_stack": 10, "icon_path": "res://assets/items/rau_canh.svg", "price": 5000
+		"max_stack": 10, "icon_path": "res://assets/items/rau_canh.png", "price": 5000
 	},
 	"goi_banh_mi": {
 		"display_name": "Phần bánh giao", "description": "Bánh mì gói dây của Cô Lan.",
@@ -63,15 +63,15 @@ const ITEM_DEFINITIONS: Dictionary = {
 	},
 	"kien_cho": {
 		"display_name": "Kiện hàng chợ", "description": "Kiện niêm phong gửi cho Chú Bảy.",
-		"max_stack": 1, "icon_path": "res://assets/items/kien_cho.svg", "quest_item": true
+		"max_stack": 1, "icon_path": "res://assets/items/kien_cho.png", "quest_item": true
 	},
 	"goi_giao_gap": {
 		"display_name": "Gói hàng giao gấp", "description": "Kiện buộc dây đỏ cần giao trước giờ xe đi.",
-		"max_stack": 1, "icon_path": "res://assets/items/kien_cho.svg", "quest_item": true
+		"max_stack": 1, "icon_path": "res://assets/items/goi_giao_gap.png", "quest_item": true
 	},
 	"vi_that_lac": {
 		"display_name": "Ví thất lạc", "description": "Trong ví có ảnh gia đình và phiếu mua hàng.",
-		"max_stack": 1, "icon_path": "res://assets/items/vi_that_lac.svg", "quest_item": true
+		"max_stack": 1, "icon_path": "res://assets/items/vi_that_lac.png", "quest_item": true
 	},
 	"banh_trung_thu": {
 		"item_id": "banh_trung_thu",

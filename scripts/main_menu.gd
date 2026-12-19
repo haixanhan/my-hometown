@@ -1,169 +1,171 @@
 extends Control
 
-const GAME_SCENE_PATH: String = "res://scenes/neighborhood_gameplay.tscn"
-const TITLE_ENTRANCE_DURATION: float = 0.35
+const GAME_SCENE_PATH := "res://scenes/neighborhood_gameplay.tscn"
+const STARTUP_ERROR := &"world_startup_error"
 
-@onready var title_label: Label = $MenuContent/Title
-@onready var new_game_button: Button = \
-	$MenuContent/MenuPanel/MenuButtons/NewGameButton
-@onready var continue_button: Button = \
-	$MenuContent/MenuPanel/MenuButtons/ContinueButton
-@onready var settings_button: Button = \
-	$MenuContent/MenuPanel/MenuButtons/SettingsButton
-@onready var quit_button: Button = \
-	$MenuContent/MenuPanel/MenuButtons/QuitButton
-@onready var settings_overlay: ColorRect = $SettingsOverlay
-@onready var settings_panel: Panel = $SettingsPanel
-@onready var settings_back_button: Button = $SettingsPanel/BackButton
-@onready var music_volume_slider: HSlider = \
-	$SettingsPanel/MusicVolumeSlider
-@onready var music_volume_value: Label = \
-	$SettingsPanel/MusicVolumeValue
-@onready var sfx_volume_slider: HSlider = \
-	$SettingsPanel/SfxVolumeSlider
-@onready var sfx_volume_value: Label = \
-	$SettingsPanel/SfxVolumeValue
+@onready var menu_content: VBoxContainer = $MenuContent
+@onready var new_game_button: Button = $MenuContent/MenuButtons/NewGameButton
+@onready var continue_button: Button = $MenuContent/MenuButtons/ContinueButton
+@onready var settings_button: Button = $MenuContent/MenuButtons/SettingsButton
+@onready var quit_button: Button = $MenuContent/MenuButtons/QuitButton
+@onready var save_status: Label = $MenuContent/SaveStatus
+@onready var modal_backdrop: ColorRect = $ModalBackdrop
+@onready var settings_panel: PanelContainer = $ModalBackdrop/ModalCenter/SettingsPanel
+@onready var restart_panel: PanelContainer = $ModalBackdrop/ModalCenter/RestartPanel
+@onready var settings_back_button: Button = settings_panel.get_node("Contents/BackButton")
+@onready var music_volume_slider: HSlider = settings_panel.get_node("Contents/Volumes/MusicSlider")
+@onready var music_volume_value: Label = settings_panel.get_node("Contents/Volumes/MusicValue")
+@onready var sfx_volume_slider: HSlider = settings_panel.get_node("Contents/Volumes/SfxSlider")
+@onready var sfx_volume_value: Label = settings_panel.get_node("Contents/Volumes/SfxValue")
+@onready var cancel_button: Button = restart_panel.get_node("Contents/Actions/CancelButton")
+@onready var confirm_button: Button = restart_panel.get_node("Contents/Actions/ConfirmButton")
+@onready var loading: ColorRect = $Loading
 
-var new_game_confirmation: ConfirmationDialog
+var _active_modal: PanelContainer
+var _return_focus: Button
+var _loading_game: bool = false
 
 
 func _ready() -> void:
-	continue_button.disabled = not SaveManager.has_valid_save()
-	if not QuestManager.has_valid_catalog():
-		new_game_button.disabled = true
-		new_game_button.tooltip_text = "Danh mục nhiệm vụ bị thiếu hoặc không hợp lệ."
-		continue_button.tooltip_text = new_game_button.tooltip_text
-	elif not continue_button.disabled and SaveManager.is_using_backup():
-		continue_button.tooltip_text = "Tiếp tục từ bản lưu dự phòng."
-	settings_overlay.hide()
-	settings_panel.hide()
+	if SaveManager.has_save_file() and not SaveManager.has_valid_save():
+		SaveManager.reload_save()
+	_refresh_save_status()
+	new_game_button.pressed.connect(_on_new_game_pressed)
+	continue_button.pressed.connect(_load_game.bind(false))
+	settings_button.pressed.connect(_open_modal.bind(settings_panel, music_volume_slider, settings_button))
+	quit_button.pressed.connect(get_tree().quit)
+	settings_back_button.pressed.connect(_close_modal)
+	cancel_button.pressed.connect(_close_modal)
+	confirm_button.pressed.connect(_load_game.bind(true))
 
-	if not new_game_button.pressed.is_connected(_on_new_game_pressed):
-		new_game_button.pressed.connect(_on_new_game_pressed)
-	if not continue_button.pressed.is_connected(_on_continue_pressed):
-		continue_button.pressed.connect(_on_continue_pressed)
-	if not settings_button.pressed.is_connected(_on_settings_pressed):
-		settings_button.pressed.connect(_on_settings_pressed)
-	if not quit_button.pressed.is_connected(_on_quit_pressed):
-		quit_button.pressed.connect(_on_quit_pressed)
-	if not settings_back_button.pressed.is_connected(_on_settings_back_pressed):
-		settings_back_button.pressed.connect(_on_settings_back_pressed)
-	if not music_volume_slider.value_changed.is_connected(
-		_on_music_volume_changed
-	):
-		music_volume_slider.value_changed.connect(_on_music_volume_changed)
-	if not sfx_volume_slider.value_changed.is_connected(
-		_on_sfx_volume_changed
-	):
-		sfx_volume_slider.value_changed.connect(_on_sfx_volume_changed)
-
-	music_volume_slider.set_value_no_signal(
-		AudioManager.get_music_volume() * 100.0
-	)
-	sfx_volume_slider.set_value_no_signal(
-		AudioManager.get_sfx_volume() * 100.0
-	)
+	music_volume_slider.set_value_no_signal(AudioManager.get_music_volume() * 100.0)
+	sfx_volume_slider.set_value_no_signal(AudioManager.get_sfx_volume() * 100.0)
+	music_volume_slider.value_changed.connect(_on_music_volume_changed)
+	sfx_volume_slider.value_changed.connect(_on_sfx_volume_changed)
 	_update_volume_labels()
+	_focus_main_action()
 
-	_create_new_game_confirmation()
-	if new_game_button.disabled:
-		settings_button.grab_focus()
-	else:
-		new_game_button.grab_focus()
-	_play_title_entrance()
+	if get_tree().has_meta(STARTUP_ERROR):
+		get_tree().remove_meta(STARTUP_ERROR)
+		_show_error("Khu phố chưa mở được. Bạn có thể thử lại.")
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if settings_panel.visible and event.is_action_pressed("ui_cancel"):
-		_close_settings()
+	if _active_modal != null and not _loading_game and event.is_action_pressed("ui_cancel"):
+		_close_modal()
 		get_viewport().set_input_as_handled()
 
 
-func _play_title_entrance() -> void:
-	var title_position: Vector2 = title_label.position
-	title_label.position = title_position + Vector2(0.0, 7.0)
-	title_label.modulate.a = 0.0
+func _refresh_save_status() -> void:
+	var valid_catalog: bool = QuestManager.has_valid_catalog()
+	var has_save: bool = SaveManager.has_valid_save()
+	new_game_button.disabled = not valid_catalog
+	continue_button.disabled = not valid_catalog or not has_save
+	new_game_button.focus_mode = Control.FOCUS_NONE if new_game_button.disabled else Control.FOCUS_ALL
+	continue_button.focus_mode = Control.FOCUS_NONE if continue_button.disabled else Control.FOCUS_ALL
+	new_game_button.theme_type_variation = &"PrimaryButton" if not has_save else &""
+	continue_button.theme_type_variation = &"PrimaryButton"
+	continue_button.tooltip_text = ""
+	save_status.theme_type_variation = &"MutedLabel"
+	save_status.text = ""
+	if not valid_catalog:
+		_show_error("Không đọc được danh mục nhiệm vụ.")
+	elif not has_save:
+		if SaveManager.has_save_file():
+			_show_error("Không đọc được bản lưu hiện tại.")
+		else:
+			save_status.text = "Chưa có bản lưu."
+	elif SaveManager.is_using_backup():
+		save_status.text = "Có thể tiếp tục từ bản lưu dự phòng."
+		continue_button.tooltip_text = save_status.text
 
-	var title_tween: Tween = create_tween()
-	title_tween.set_parallel(true)
-	title_tween.tween_property(
-		title_label,
-		"modulate:a",
-		1.0,
-		TITLE_ENTRANCE_DURATION
-	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	title_tween.tween_property(
-		title_label,
-		"position",
-		title_position,
-		TITLE_ENTRANCE_DURATION
-	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+func _focus_main_action() -> void:
+	if not continue_button.disabled:
+		continue_button.grab_focus()
+	elif not new_game_button.disabled:
+		new_game_button.grab_focus()
+	else:
+		settings_button.grab_focus()
 
 
 func _on_new_game_pressed() -> void:
+	if _loading_game or new_game_button.disabled:
+		return
 	if SaveManager.has_save_file():
-		new_game_confirmation.popup_centered(Vector2i(400, 150))
+		_open_modal(restart_panel, cancel_button, new_game_button)
+	else:
+		_load_game(true)
+
+
+func _open_modal(panel: PanelContainer, initial: Control, opener: Button) -> void:
+	if _active_modal != null or _loading_game:
 		return
+	_active_modal = panel
+	_return_focus = opener
+	menu_content.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	menu_content.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	modal_backdrop.show()
+	panel.show()
+	initial.grab_focus()
 
-	_start_new_game()
 
-
-func _on_new_game_confirmed() -> void:
-	_start_new_game()
-
-
-func _start_new_game() -> void:
-	if not SaveManager.begin_new_game():
-		push_warning("Không thể bắt đầu trò chơi mới vì chưa xóa được file lưu.")
+func _close_modal() -> void:
+	if _active_modal == null:
 		return
+	_active_modal.hide()
+	modal_backdrop.hide()
+	_active_modal = null
+	menu_content.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	menu_content.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+	_return_focus.grab_focus()
+	_return_focus = null
 
-	QuestManager.reset_all_quests()
-	InventoryManager.clear_inventory()
-	WalletManager.reset_wallet()
-	_change_to_gameplay()
 
-
-func _on_continue_pressed() -> void:
-	if not SaveManager.reload_save():
-		continue_button.disabled = true
+func _load_game(start_fresh: bool) -> void:
+	if _loading_game:
 		return
-
-	_change_to_gameplay()
-
-
-func _change_to_gameplay() -> void:
-	var error: Error = get_tree().change_scene_to_file(GAME_SCENE_PATH)
-	if error != OK:
-		push_error("Không thể mở scene gameplay: " + GAME_SCENE_PATH)
-
-
-func _create_new_game_confirmation() -> void:
-	new_game_confirmation = ConfirmationDialog.new()
-	new_game_confirmation.title = "Bắt đầu trò chơi mới"
-	new_game_confirmation.dialog_text = (
-		"Đã có file lưu. Bắt đầu trò chơi mới sẽ xóa dữ liệu hiện tại. "
-		+ "Bạn có chắc chắn muốn tiếp tục không?"
-	)
-	new_game_confirmation.ok_button_text = "Chơi mới"
-	add_child(new_game_confirmation)
-	new_game_confirmation.get_cancel_button().text = "Hủy"
-	new_game_confirmation.confirmed.connect(_on_new_game_confirmed)
-
-
-func _on_settings_pressed() -> void:
-	settings_overlay.show()
-	settings_panel.show()
-	settings_back_button.grab_focus()
-
-
-func _on_settings_back_pressed() -> void:
-	_close_settings()
+	_close_modal()
+	_loading_game = true
+	menu_content.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	menu_content.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	loading.modulate.a = 0.0
+	loading.show()
+	var fade: Tween = create_tween()
+	fade.tween_property(loading, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_SINE)
+	await fade.finished
+	await get_tree().process_frame
+	var game := load(GAME_SCENE_PATH) as PackedScene
+	if game == null:
+		_finish_loading_with_error("Không mở được khu phố. Bạn có thể thử lại.")
+		return
+	if start_fresh:
+		if not SaveManager.begin_new_game():
+			_finish_loading_with_error("Không thể thay thế bản lưu hiện tại.")
+			return
+		QuestManager.reset_all_quests()
+		InventoryManager.clear_inventory()
+		WalletManager.reset_wallet()
+	elif not SaveManager.reload_save():
+		_finish_loading_with_error("Không đọc được bản lưu hiện tại.")
+		return
+	if get_tree().change_scene_to_packed(game) != OK:
+		_finish_loading_with_error("Không mở được khu phố. Bạn có thể thử lại.")
 
 
-func _close_settings() -> void:
-	settings_panel.hide()
-	settings_overlay.hide()
-	settings_button.grab_focus()
+func _finish_loading_with_error(message: String) -> void:
+	_loading_game = false
+	loading.hide()
+	menu_content.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	menu_content.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+	_refresh_save_status()
+	_show_error(message)
+	_focus_main_action()
+
+
+func _show_error(message: String) -> void:
+	save_status.theme_type_variation = &"StatusLabel"
+	save_status.text = message
 
 
 func _on_music_volume_changed(value: float) -> void:
@@ -179,7 +181,3 @@ func _on_sfx_volume_changed(value: float) -> void:
 func _update_volume_labels() -> void:
 	music_volume_value.text = "%d%%" % roundi(music_volume_slider.value)
 	sfx_volume_value.text = "%d%%" % roundi(sfx_volume_slider.value)
-
-
-func _on_quit_pressed() -> void:
-	get_tree().quit()

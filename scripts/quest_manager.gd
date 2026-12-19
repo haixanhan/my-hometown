@@ -5,6 +5,7 @@ signal quest_updated(quest_id: String, new_status: int)
 const CATALOG = preload("res://scripts/quest_catalog.gd")
 const SLICE_CATALOG = preload("res://scripts/quest_slice_catalog.gd")
 const SLICE = preload("res://scripts/quest_slice.gd")
+const MAIN_STORY = preload("res://scripts/main_story_state.gd")
 const LEGACY_PROGRESS := {
 	"deliver_bread": [],
 	"find_lost_cat": ["not_found", "following", "returned"],
@@ -22,6 +23,7 @@ var _definitions: Dictionary = {}
 var _states: Dictionary = {}
 var _quest_update_order: Array[String] = []
 var slice: SLICE
+var story: MAIN_STORY
 
 
 func _ready() -> void:
@@ -43,10 +45,15 @@ func _ready() -> void:
 		return
 	slice = SLICE.new(slice_data)
 	slice.changed.connect(_on_slice_changed)
+	var campaign := MAIN_STORY.new()
+	if not campaign.configure(_definitions, get_quest_status):
+		push_error("Danh mục Một Góc Phố Nhỏ không hợp lệ.")
+		return
+	story = campaign
 
 
 func has_valid_catalog() -> bool:
-	return not _definitions.is_empty() and slice != null
+	return not _definitions.is_empty() and slice != null and story != null
 
 
 func _initial_state(quest_id: String) -> Dictionary:
@@ -158,6 +165,8 @@ func reset_all_quests() -> void:
 	_quest_update_order.clear()
 	if slice != null:
 		slice.restore({})
+	if story != null:
+		story.restore({})
 	for quest_id in reset_quest_ids:
 		quest_updated.emit(quest_id, QuestStatus.NOT_STARTED)
 
@@ -254,6 +263,10 @@ func get_save_data() -> Dictionary:
 		var extra: Dictionary = slice.capture()
 		if not extra.is_empty():
 			data["vertical_slice"] = extra
+	if story != null:
+		var main_story: Dictionary = story.capture()
+		if not main_story.is_empty():
+			data["main_story"] = main_story
 	return data
 
 
@@ -298,7 +311,10 @@ func can_restore_save_data(saved_data: Variant) -> bool:
 		if typeof(quest_id_variant) != TYPE_STRING:
 			return false
 
-	return slice.can_restore(data.get("vertical_slice", {}))
+	return (
+		slice.can_restore(data.get("vertical_slice", {}))
+		and story.can_restore(data.get("main_story", {}), saved_quests)
+	)
 
 
 func restore_save_data(saved_data: Variant) -> bool:
@@ -308,6 +324,7 @@ func restore_save_data(saved_data: Variant) -> bool:
 
 	var data: Dictionary = saved_data
 	slice.restore(data.get("vertical_slice", {}))
+	story.restore(data.get("main_story", {}))
 	var saved_quests: Dictionary = data["quests"]
 	for id: String in _definitions:
 		var state: Dictionary = _initial_state(id)
@@ -344,6 +361,8 @@ func _record_quest_update(quest_id: String) -> void:
 
 
 func get_quest_title(quest_id: String) -> String:
+	if story != null and story.titles.has(quest_id):
+		return story.titles[quest_id]
 	if slice != null and slice.definitions.has(quest_id):
 		return slice.definitions[quest_id]["title"]
 	if not _definitions.has(quest_id):

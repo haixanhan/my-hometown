@@ -35,7 +35,7 @@ size = Vector2(16, 12)
 radius = 32.0
 
 [sub_resource type="CircleShape2D" id="BacTuReturnRadius"]
-radius = 56.0
+radius = 72.0
 
 [sub_resource type="CircleShape2D" id="CoHoaInteractionRadius"]
 radius = 32.0
@@ -307,11 +307,20 @@ layout_mode = 2
 theme_override_constants/separation = 7
 mouse_filter = 2
 
-[node name="KeyLabel" type="Label" parent="UI/ScreenUI/InteractionPrompt/PromptContents"]
+[node name="Keycap" type="PanelContainer" parent="UI/ScreenUI/InteractionPrompt/PromptContents"]
+custom_minimum_size = Vector2(16, 15)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.99, 0.82, 0.53, 1)
-theme_override_font_sizes/font_size = 11
-text = "[E]"
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"Keycap"
+
+[node name="KeyLabel" type="Label" parent="UI/ScreenUI/InteractionPrompt/PromptContents/Keycap"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.09, 0.17, 0.17, 1)
+theme_override_font_sizes/font_size = 10
+text = "E"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="PromptText" type="Label" parent="UI/ScreenUI/InteractionPrompt/PromptContents"]
 layout_mode = 2
@@ -319,6 +328,7 @@ theme_override_font_sizes/font_size = 12
 text = "Nói chuyện"
 clip_text = true
 text_overrun_behavior = 3
+vertical_alignment = 1
 
 [node name="WalletHUD" type="Panel" parent="UI/ScreenUI"]
 layout_mode = 0
@@ -397,9 +407,18 @@ text_overrun_behavior = 3
 
 [node name="Hotbar" type="Control" parent="UI/ScreenUI"]
 custom_minimum_size = Vector2(308, 36)
-layout_mode = 0
-offset_right = 308.0
-offset_bottom = 36.0
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -154.0
+offset_top = -44.0
+offset_right = 154.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 0
 z_index = 15
 mouse_filter = 2
 
@@ -436,91 +455,113 @@ anchor_bottom = 1.0
 color = Color(0.035, 0.066, 0.074, 0.68)
 
 [node name="WindowPanel" type="Panel" parent="UI/ScreenUI/InventoryWindow"]
-layout_mode = 0
-offset_left = 110.0
-offset_top = 55.0
-offset_right = 530.0
-offset_bottom = 305.0
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -166.0
+offset_top = -135.0
+offset_right = 166.0
+offset_bottom = 135.0
+grow_horizontal = 2
+grow_vertical = 2
 
 [node name="HeaderRow" type="HBoxContainer" parent="UI/ScreenUI/InventoryWindow/WindowPanel"]
 layout_mode = 0
-offset_left = 12.0
-offset_top = 8.0
-offset_right = 408.0
-offset_bottom = 30.0
+offset_left = 14.0
+offset_top = 10.0
+offset_right = 318.0
+offset_bottom = 34.0
 theme_override_constants/separation = 8
 
 [node name="TitleLabel" type="Label" parent="UI/ScreenUI/InventoryWindow/WindowPanel/HeaderRow"]
-custom_minimum_size = Vector2(220, 22)
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "TÚI ĐỒ"
-vertical_alignment = 1
+theme_type_variation = &"Heading"
+text = "Túi đồ"
 
 [node name="WalletSummary" type="Label" parent="UI/ScreenUI/InventoryWindow/WindowPanel/HeaderRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
+theme_type_variation = &"StatusLabel"
 text = "0 đ"
 horizontal_alignment = 2
 vertical_alignment = 1
 
+[node name="SpaceSummary" type="Label" parent="UI/ScreenUI/InventoryWindow/WindowPanel"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 34.0
+offset_right = 318.0
+offset_bottom = 50.0
+theme_type_variation = &"MutedLabel"
+
 [node name="ItemGrid" type="GridContainer" parent="UI/ScreenUI/InventoryWindow/WindowPanel"]
 custom_minimum_size = Vector2(304, 100)
 layout_mode = 0
-offset_left = 12.0
-offset_top = 40.0
-offset_right = 316.0
-offset_bottom = 140.0
+offset_left = 14.0
+offset_top = 58.0
+offset_right = 318.0
+offset_bottom = 158.0
 theme_override_constants/h_separation = 2
 theme_override_constants/v_separation = 2
 columns = 9
 
 [node name="ItemDetailsPanel" type="Panel" parent="UI/ScreenUI/InventoryWindow/WindowPanel"]
 layout_mode = 0
-offset_left = 12.0
-offset_top = 148.0
-offset_right = 408.0
-offset_bottom = 216.0
+offset_left = 14.0
+offset_top = 166.0
+offset_right = 318.0
+offset_bottom = 226.0
+theme_type_variation = &"InsetPanel"
 
 [node name="ItemNameLabel" type="Label" parent="UI/ScreenUI/InventoryWindow/WindowPanel/ItemDetailsPanel"]
 layout_mode = 0
-offset_left = 8.0
-offset_top = 4.0
-offset_right = 380.0
-offset_bottom = 22.0
-theme_override_font_sizes/font_size = 13
-text = "Ô trống"
+offset_left = 9.0
+offset_top = 5.0
+offset_right = 257.0
+offset_bottom = 23.0
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 14
 
 [node name="ItemDescriptionLabel" type="Label" parent="UI/ScreenUI/InventoryWindow/WindowPanel/ItemDetailsPanel"]
 layout_mode = 0
-offset_left = 8.0
-offset_top = 23.0
-offset_right = 380.0
-offset_bottom = 47.0
-theme_override_font_sizes/font_size = 11
-text = ""
+offset_left = 9.0
+offset_top = 24.0
+offset_right = 295.0
+offset_bottom = 55.0
+theme_type_variation = &"MutedLabel"
 autowrap_mode = 3
 
 [node name="SelectedQuantityLabel" type="Label" parent="UI/ScreenUI/InventoryWindow/WindowPanel/ItemDetailsPanel"]
 layout_mode = 0
-offset_left = 8.0
-offset_top = 48.0
-offset_right = 380.0
-offset_bottom = 64.0
-theme_override_font_sizes/font_size = 10
-text = "Số lượng: 0"
-
-[node name="CloseHint" type="Label" parent="UI/ScreenUI/InventoryWindow/WindowPanel"]
-layout_mode = 0
-offset_left = 12.0
-offset_top = 224.0
-offset_right = 408.0
-offset_bottom = 242.0
-theme_override_colors/font_color = Color(0.733333, 0.823529, 0.784314, 1)
-theme_override_font_sizes/font_size = 10
-text = "I / Esc: Đóng"
+offset_left = 260.0
+offset_top = 5.0
+offset_right = 295.0
+offset_bottom = 23.0
+theme_type_variation = &"StatusLabel"
 horizontal_alignment = 2
+
+[node name="ControlHint" type="Label" parent="UI/ScreenUI/InventoryWindow/WindowPanel"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 234.0
+offset_right = 208.0
+offset_bottom = 259.0
+theme_type_variation = &"MutedLabel"
+text = "1–9  Chọn nhanh  ·  F  Dùng món"
+vertical_alignment = 1
+
+[node name="CloseButton" type="Button" parent="UI/ScreenUI/InventoryWindow/WindowPanel"]
+layout_mode = 0
+offset_left = 220.0
+offset_top = 234.0
+offset_right = 318.0
+offset_bottom = 259.0
+theme_type_variation = &"CompactButton"
+text = "Đóng  ·  Esc"
+
 
 [node name="ShopWindow" type="Control" parent="UI/ScreenUI"]
 visible = false
@@ -538,55 +579,63 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = -112.0
+offset_top = -100.0
 offset_right = -16.0
 offset_bottom = -16.0
 grow_horizontal = 2
 theme_type_variation = &"DialoguePanel"
+offset_transform_enabled = true
 
 [node name="SpeakerNameplate" type="PanelContainer" parent="UI/ScreenUI/DialogueBox"]
-custom_minimum_size = Vector2(110, 28)
+custom_minimum_size = Vector2(80, 26)
 layout_mode = 0
 offset_left = 12.0
 offset_top = -12.0
-offset_right = 122.0
-offset_bottom = 16.0
+offset_right = 92.0
+offset_bottom = 14.0
 theme_type_variation = &"DialogueNameplate"
 
 [node name="SpeakerName" type="Label" parent="UI/ScreenUI/DialogueBox/SpeakerNameplate"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.92549, 0.721569, 0.372549, 1)
-theme_override_font_sizes/font_size = 16
-text = ""
-horizontal_alignment = 0
-vertical_alignment = 1
-autowrap_mode = 0
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(0.98, 0.8, 0.51, 1)
+theme_override_font_sizes/font_size = 15
 
 [node name="DialogueText" type="Label" parent="UI/ScreenUI/DialogueBox"]
-custom_minimum_size = Vector2(576, 42)
-layout_mode = 0
+layout_mode = 1
+anchor_right = 1.0
 offset_left = 16.0
-offset_top = 30.0
-offset_right = 592.0
-offset_bottom = 72.0
-theme_override_colors/font_color = Color(1, 0.956863, 0.839216, 1)
-theme_override_font_sizes/font_size = 14
-text = "Chào cháu, hôm nay giúp cô giao bánh mì nhé?"
+offset_top = 24.0
+offset_right = -16.0
+offset_bottom = 48.0
+theme_override_constants/line_spacing = 2
 autowrap_mode = 3
-horizontal_alignment = 0
-vertical_alignment = 0
+visible_characters_behavior = 1
+
+[node name="LineCounter" type="Label" parent="UI/ScreenUI/DialogueBox"]
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -24.0
+offset_right = 90.0
+offset_bottom = -7.0
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 11
 
 [node name="ContinueHint" type="Label" parent="UI/ScreenUI/DialogueBox"]
-layout_mode = 0
-offset_left = 450.0
-offset_top = 73.0
-offset_right = 592.0
-offset_bottom = 88.0
-theme_override_colors/font_color = Color(0.733333, 0.823529, 0.784314, 1)
-theme_override_font_sizes/font_size = 10
-text = "E  Tiếp tục"
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -176.0
+offset_top = -24.0
+offset_right = -16.0
+offset_bottom = -7.0
+theme_type_variation = &"StatusLabel"
 horizontal_alignment = 2
-vertical_alignment = 1
+
 
 [node name="InteractionManager" type="Node" parent="UI"]
 script = ExtResource("11_interaction_manager")

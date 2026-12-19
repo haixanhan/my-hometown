@@ -23,23 +23,36 @@ def draw_house(wall, roof, trim, use):
 	draw = ImageDraw.Draw(image)
 	rect = draw.rectangle
 	line = draw.line
-	rect((1, 25, 94, 95), shade(wall, -45))
+	draw.polygon([(0, 30), (3, 26), (94, 26), (95, 92), (91, 95), (2, 95)],
+				 fill="#59594d")
 	rect((3, 27, 91, 91), wall)
 	rect((4, 27, 90, 34), shade(wall, -28))
 	rect((4, 61, 90, 65), shade(wall, -24))
 	rect((4, 66, 90, 67), shade(wall, 13))
-	rect((4, 92, 90, 95), "#77716a")
+	rect((3, 90, 92, 95), "#82796a")
+	line((4, 92, 90, 92), "#baae8c")
+	line((2, 95, 94, 95), "#535b51")
 	for x in (7, 85):
 		rect((x, 33, x + 3, 91), shade(wall, 14))
 	for x, y in ((13, 39), (77, 57), (17, 79), (79, 72), (70, 41)):
 		line((x, y, x + 4, y), shade(wall, -20))
 
-	draw.polygon([(7, 1), (86, 1), (95, 27), (0, 27)], fill=roof)
-	if use in ("shutter", "grocery"):
+	if use == "grocery":
+		draw.polygon([(0, 24), (5, 9), (89, 9), (95, 24), (92, 29), (2, 29)], fill=roof)
+		for x in range(7, 91, 5):
+			line((x, 10, max(1, min(94, x + (x - 48) // 8)), 25), shade(roof, 25))
+		rect((3, 3, 92, 10), shade(wall, -15))
+		line((4, 3, 91, 3), shade(wall, 18))
+		line((5, 9, 90, 9), shade(roof, -17))
+	elif use == "shutter":
+		draw.polygon([(5, 4), (91, 4), (95, 27), (0, 27)], fill=roof)
 		for x in range(8, 89, 4):
-			line((x, 2, x + (x - 48) // 6, 26), shade(roof, -25))
-			line((x + 1, 2, x + (x - 48) // 6 + 1, 26), shade(roof, 22))
+			line((x, 5, x + (x - 48) // 9, 26), shade(roof, -25))
+			line((x + 1, 5, x + (x - 48) // 9 + 1, 26), shade(roof, 22))
+		line((6, 4, 90, 4), shade(roof, 35))
 	else:
+		start, end = (6, 81) if use == "bread" else (9, 86)
+		draw.polygon([(start, 1), (end, 1), (95, 27), (0, 27)], fill=roof)
 		for y in range(4, 27, 5):
 			inset = max(1, (25 - y) // 3)
 			line((inset, y, 95 - inset, y), shade(roof, -35))
@@ -47,7 +60,15 @@ def draw_house(wall, roof, trim, use):
 				line((x, y - 3, x, y - 1), shade(roof, -23))
 				line((x + 1, y - 3, x + 2, y - 3), shade(roof, 28))
 	rect((3, 27, 92, 29), shade(roof, -48))
-	line((8, 1, 85, 1), shade(roof, 32), width=2)
+	if use not in ("grocery", "shutter"):
+		line((10, 1, 81, 1), shade(roof, 32), width=2)
+	if use == "bread":
+		rect((69, 8, 82, 16), "#7a6859", outline="#5a5447")
+		draw.polygon([(67, 8), (71, 5), (81, 5), (84, 8)], fill="#b28b72")
+		line((73, 12, 80, 12), "#c3a48a")
+	elif use == "home":
+		rect((78, 9, 87, 19), "#717a76", outline="#444e4b")
+		line((80, 11, 80, 17), "#979d8d")
 	for x in (20, 53):
 		rect((x, 37, x + 22, 55), shade(trim, -40))
 		rect((x + 4, 39, x + 18, 52), "#354b48")
@@ -60,12 +81,17 @@ def draw_house(wall, roof, trim, use):
 	for x in range(17, 83, 5):
 		line((x, 56, x, 61), "#5b665d")
 	rect((14, 62, 84, 64), shade(wall, 15))
+	for x, y, length in ((8, 33, 8), (87, 37, 13), (11, 69, 7), (83, 76, 8)):
+		line((x, y, x, y + length), shade(wall, -14))
+		draw.point((x + 1, y + length + 1), fill=shade(wall, -22))
 	if use == "shutter":
 		rect((18, 69, 79, 92), shade(trim, -39))
 		rect((21, 72, 76, 91), trim)
 		for y in range(74, 91, 3):
 			line((22, y, 75, y), shade(trim, 27))
 		rect((46, 86, 51, 88), shade(trim, -28))
+		line((21, 91, 76, 91), "#554d48", width=2)
+		draw.line((78, 69, 86, 72, 86, 90), fill="#82736a")
 	elif use == "home":
 		rect((25, 69, 70, 91), shade(trim, -34))
 		for x in range(27, 70, 6):
@@ -73,6 +99,11 @@ def draw_house(wall, roof, trim, use):
 			line((x + 4, 70, x, 83, x + 4, 90), trim)
 		rect((75, 74, 80, 80), "#e7dcd0")
 		rect((76, 75, 79, 76), "#52797e")
+		line((8, 87, 24, 87), shade(wall, -24))
+		line((70, 87, 89, 87), shade(wall, -24))
+		draw.rectangle((10, 54, 25, 61), fill="#a86c54", outline="#66594b")
+		for x in (12, 17, 22):
+			draw.polygon([(x - 2, 55), (x, 50), (x + 3, 51), (x + 2, 55)], fill="#738452")
 	else:
 		rect((16, 70, 80, 91), "#303e36")
 		for x in range(20, 79, 8):
@@ -90,6 +121,17 @@ def draw_house(wall, roof, trim, use):
 			draw.polygon([(x + 2, 70), (x + 9, 70), (x + 7, 77), (x, 77)],
 						 fill=trim if x % 16 == 4 else "#eadac2")
 		line((12, 78, 82, 78), shade(trim, -24))
+		line((14, 79, 14, 89), "#696657")
+		line((80, 79, 80, 89), "#535b50")
+		if use == "bread":
+			for x in (23, 37, 51, 65):
+				draw.polygon([(x - 2, 88), (x + 5, 86), (x + 10, 87), (x + 4, 90)],
+							 fill="#bf8953", outline="#7e5c43")
+				draw.point((x + 4, 87), fill="#ebc889")
+		else:
+			for x, color in ((24, "#a3ae6a"), (74, "#c68b62")):
+				rect((x - 3, 85, x + 2, 91), "#674e3c")
+				line((x - 3, 86, x + 2, 86), color)
 	# Potted foliage tucked into the ends of the frontage.
 	for x in (10, 84):
 		rect((x - 2, 88, x + 3, 92), "#a86443")

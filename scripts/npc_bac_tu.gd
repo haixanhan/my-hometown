@@ -76,6 +76,10 @@ func _gameplay_input_locked() -> bool:
 	)
 
 
+func is_quest_interaction() -> bool:
+	return QuestManager.get_quest_status(LOST_CAT_QUEST_ID) == QuestManager.QuestStatus.READY_TO_COMPLETE
+
+
 func start_conversation() -> void:
 	var quest_status: int = QuestManager.get_quest_status(
 		LOST_CAT_QUEST_ID

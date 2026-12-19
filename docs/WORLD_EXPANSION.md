@@ -48,6 +48,11 @@ Nền, đường và thân nhà vẽ dưới nhân vật ở cả tọa độ Y 
 đồ. Mái hiên tiếp tục nằm ở lớp tiền cảnh. Bài kiểm thử mở rộng đi
 bộ từ Khu phố sang Ngoại ô, kiểm tra thứ tự vẽ, qua cầu hai chiều,
 thử va chạm nước và kiểm tra cả hai loài gia súc.
+Mười hai bộ kiểm thử đạt trên Godot 4.7.2. Công cụ biên dịch xác nhận
+gói 15 chunk khớp dữ liệu nguồn.
+
+Ảnh chụp trong Godot ở 640×360 gồm [cầu gỗ và gốc đa](images/ngoai-o-cau-go.png),
+[bãi cỏ có bò](images/ngoai-o-bai-co.png) và [bờ ruộng có trâu](images/ngoai-o-bo-ruong.png).
 
 ## Cách chơi và kiểm tra
 

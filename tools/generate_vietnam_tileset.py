@@ -296,13 +296,13 @@ def draw_ground_tile(name: str) -> Image.Image:
 	rng = seeded_random(name)
 
 	if "grass" in name:
-		draw_ground_texture(draw, name, "grass", ("grass_mid", "grass_moss"), 21)
+		draw_ground_texture(draw, name, "grass", ("grass_mid", "grass_moss"), 16)
 		dense = any(word in name for word in ("clump", "variation", "leafy"))
-		for _ in range(6 if dense else 4):
+		for index in range(5 if dense else 3):
 			x, y = rng.randint(4, 27), rng.randint(5, 27)
-			line(draw, [(x - 2, y), (x + 2, y)], "grass_moss", 2)
-			line(draw, [(x - 1, y - 2), (x, y), (x + 2, y - 1)], "leaf")
-			line(draw, [(x, y - 3), (x, y - 1)], "grass_light" if dense else "grass_mid")
+			line(draw, [(x - 2, y), (x + 2, y)], "grass_moss")
+			line(draw, [(x - 1 - index % 2, y - 2), (x, y), (x + 2, y - 1)], "grass_moss")
+			line(draw, [(x + index % 2, y - 3), (x, y - 1)], "grass_light" if dense else "grass_mid")
 		if "clump" in name:
 			for x, y in ((8, 8), (20, 22)):
 				draw.point((x, y), fill=color("flower_warm"))
@@ -316,11 +316,9 @@ def draw_ground_tile(name: str) -> Image.Image:
 			base = "asphalt_dark"
 		draw_ground_texture(draw, name, base, ("asphalt_light", "asphalt_dark"), 15)
 		if "variation" in name or "shoulder" in name:
-			draw.polygon([(4, 18), (8, 15), (17, 16), (24, 20), (23, 26),
-						  (13, 27), (6, 24)], fill=color("asphalt_patch"))
-			line(draw, [(6, 24), (13, 27), (23, 26)], "asphalt_dark")
-			for point in ((9, 18), (17, 21), (20, 24)):
-				draw.point(point, fill=color("asphalt_light"))
+			x, y = rng.randint(6, 13), rng.randint(9, 22)
+			line(draw, [(x, y), (x + 5, y + 1), (x + 9, y - 1),
+						(x + 14, y)], "asphalt_patch")
 	elif "concrete" in name or "sidewalk" in name or "curb" in name:
 		draw_ground_texture(draw, name, "concrete", ("concrete_light", "stone"), 13)
 		if "sidewalk" in name or "square concrete" in name or "curb" in name:
@@ -650,13 +648,20 @@ def draw_motorbike(
 def leaf_crown(draw: ImageDraw.ImageDraw, groups: tuple, seed: str) -> None:
 	rng = seeded_random(seed)
 	for x, y, rx, ry, base in groups:
-		draw.ellipse((x - rx, y - ry, x + rx, y + ry), fill=color(base),
-					 outline=color("leaf"))
+		points = [
+			(x - rx, y + ry // 4), (x - rx + 1, y - ry // 2),
+			(x - rx // 2, y - ry + 1), (x - rx // 4, y - ry),
+			(x + rx // 5, y - ry + 1), (x + rx // 2, y - ry + 2),
+			(x + rx - 1, y - ry // 3), (x + rx, y + ry // 4),
+			(x + rx // 2, y + ry - 1), (x + rx // 5, y + ry),
+			(x - rx // 3, y + ry - 1), (x - rx + 2, y + ry // 2),
+		]
+		draw.polygon(points, fill=color(base), outline=color("leaf"))
 		for _ in range(max(4, rx)):
 			dx = rng.randrange(-rx + 1, rx)
 			dy = rng.randrange(-ry + 1, ry)
 			if (dx / rx) ** 2 + (dy / ry) ** 2 < 0.67:
-				shade = "grass_mid" if dx + dy < 0 else "grass_dark"
+				shade = "grass_light" if dx + dy < -rx // 2 else "grass_mid" if dy < 0 else "grass_dark"
 				line(draw, [(x + dx, y + dy), (x + dx + 1, y + dy)], shade)
 
 
@@ -1598,20 +1603,21 @@ def write_tree_atlas(path: Path) -> None:
 			line(draw, [(29, 42), (31, 38), (31, 30)], "stone_light")
 			line(draw, [(34, 31), (38, 27), (43, 25)], "dirt_dark", 2)
 			if style == 0:
-				groups = ((15, 24, 10, 7, "green"), (47, 24, 11, 8, "green"),
-						  (35, 22, 13, 9, "green"), (21, 17, 11, 9, "grass_moss"),
-						  (41, 15, 12, 9, "grass_moss"), (31, 12, 11, 9, "grass_mid"),
-						  (22, 14, 6, 5, "grass_light"))
+				groups = ((12, 25, 8, 5, "green"), (48, 23, 11, 7, "green"),
+						  (32, 26, 15, 7, "green"), (18, 18, 11, 6, "grass_moss"),
+						  (43, 17, 12, 7, "grass_moss"), (31, 12, 13, 6, "grass_mid"),
+						  (19, 14, 6, 4, "grass_mid"))
 			else:
-				groups = ((16, 22, 9, 8, "green"), (48, 25, 8, 8, "leaf"),
-						  (35, 26, 15, 9, "grass_moss"), (38, 15, 12, 11, "grass_moss"),
-						  (24, 13, 11, 8, "grass_mid"), (22, 14, 6, 5, "grass_light"))
+				groups = ((15, 25, 9, 6, "green"), (47, 27, 9, 6, "leaf"),
+						  (32, 28, 15, 7, "grass_moss"), (42, 18, 11, 9, "grass_moss"),
+						  (26, 17, 10, 9, "grass_mid"), (31, 9, 7, 6, "grass_light"))
 			leaf_crown(draw, tuple((x + bend, y, rx, ry, shade)
 								   for x, y, rx, ry, shade in groups), f"shade-tree-{style}")
 			if style == 1:
-				for x, y in ((19, 16), (28, 11), (41, 14), (47, 24), (30, 26)):
-					draw.ellipse((x + bend - 1, y - 1, x + bend + 2, y + 1),
-								 fill=color("flower_warm"))
+				for x, y in ((19, 23), (28, 14), (39, 15), (46, 23), (30, 26)):
+					draw.polygon([(x + bend - 2, y), (x + bend, y - 2), (x + bend + 2, y),
+								  (x + bend, y + 2)], fill=color("flower_warm"))
+					draw.point((x + bend - 1, y - 1), fill=color("plaster_light"))
 			atlas.paste(tree, (frame * 64, style * 64))
 	atlas.save(path)
 

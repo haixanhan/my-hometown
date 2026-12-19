@@ -178,11 +178,20 @@ z_index = 5
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="KeyLabel" type="Label" parent="UI/ScreenUI/InteractionPrompt/PromptContents"]
+[node name="Keycap" type="PanelContainer" parent="UI/ScreenUI/InteractionPrompt/PromptContents"]
+custom_minimum_size = Vector2(16, 15)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.92549, 0.721569, 0.372549, 1)
-theme_override_font_sizes/font_size = 12
-text = "[E]"
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"Keycap"
+
+[node name="KeyLabel" type="Label" parent="UI/ScreenUI/InteractionPrompt/PromptContents/Keycap"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.09, 0.17, 0.17, 1)
+theme_override_font_sizes/font_size = 10
+text = "E"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="PromptText" type="Label" parent="UI/ScreenUI/InteractionPrompt/PromptContents"]
 layout_mode = 2
@@ -201,6 +210,7 @@ offset_right = -16.0
 offset_bottom = -16.0
 grow_horizontal = 2
 theme_type_variation = &"DialoguePanel"
+offset_transform_enabled = true
 
 [node name="InteractionManager" type="Node" parent="UI"]
 script = ExtResource("9_interaction_manager")
@@ -224,27 +234,36 @@ vertical_alignment = 1
 autowrap_mode = 0
 
 [node name="DialogueText" type="Label" parent="UI/ScreenUI/DialogueBox" unique_id=1134704854]
-custom_minimum_size = Vector2(576, 42)
-layout_mode = 0
+layout_mode = 1
+anchor_right = 1.0
 offset_left = 16.0
-offset_top = 30.0
-offset_right = 592.0
-offset_bottom = 72.0
-theme_override_colors/font_color = Color(1, 0.956863, 0.839216, 1)
-theme_override_font_sizes/font_size = 14
-text = "Chào cháu, hôm nay giúp cô giao bánh mì nhé?"
+offset_top = 24.0
+offset_right = -16.0
+offset_bottom = 48.0
+theme_override_constants/line_spacing = 2
 autowrap_mode = 3
-horizontal_alignment = 0
-vertical_alignment = 0
+visible_characters_behavior = 1
+
+[node name="LineCounter" type="Label" parent="UI/ScreenUI/DialogueBox"]
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -24.0
+offset_right = 90.0
+offset_bottom = -7.0
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 11
 
 [node name="ContinueHint" type="Label" parent="UI/ScreenUI/DialogueBox" unique_id=1046345001]
-layout_mode = 0
-offset_left = 450.0
-offset_top = 73.0
-offset_right = 592.0
-offset_bottom = 88.0
-theme_override_colors/font_color = Color(0.733333, 0.823529, 0.784314, 1)
-theme_override_font_sizes/font_size = 10
-text = "E  Tiếp tục"
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -176.0
+offset_top = -24.0
+offset_right = -16.0
+offset_bottom = -7.0
+theme_type_variation = &"StatusLabel"
 horizontal_alignment = 2
-vertical_alignment = 1

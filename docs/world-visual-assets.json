@@ -1,0 +1,499 @@
+{
+  "schema_version": 1,
+  "art_direction_brief": "docs/ART_DIRECTION.md",
+  "assets": [
+    {
+      "id": "vietnam_world_dressing",
+      "path": "assets/tilesets/vietnam_world_dressing.png",
+      "change": "created",
+      "status": "integrated",
+      "role": "tilesets",
+      "technical": {
+        "dimensions": "480x336",
+        "alpha": true,
+        "filtering": "nearest"
+      },
+      "visual_locks": [
+        "native pixel grid",
+        "existing object scale",
+        "preserved gameplay footprint"
+      ],
+      "source": {
+        "kind": "authored-procedural-pixel-art",
+        "url_or_tool": "tools/generate_world_visuals.py",
+        "creator": "MyHomeTown project",
+        "license": "Project-authored. No third-party textures or source images."
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "scope": "representative visible tiles; not every atlas cell"
+      }
+    },
+    {
+      "id": "world_terrain_tone",
+      "path": "assets/tilesets/world_terrain_tone.png",
+      "change": "created",
+      "status": "integrated",
+      "role": "tilesets",
+      "technical": {
+        "dimensions": "128x128",
+        "alpha": false,
+        "filtering": "nearest"
+      },
+      "visual_locks": [
+        "native pixel grid",
+        "existing object scale",
+        "preserved gameplay footprint"
+      ],
+      "source": {
+        "kind": "authored-procedural-pixel-art",
+        "url_or_tool": "tools/generate_world_visuals.py",
+        "creator": "MyHomeTown project",
+        "license": "Project-authored. No third-party textures or source images."
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "scope": "representative visible tiles; not every atlas cell"
+      }
+    },
+    {
+      "id": "vietnam_neighborhood_ground",
+      "path": "assets/tilesets/vietnam_neighborhood_ground.png",
+      "change": "updated",
+      "status": "integrated",
+      "role": "tilesets",
+      "technical": {
+        "dimensions": "256x256",
+        "alpha": false,
+        "filtering": "nearest"
+      },
+      "visual_locks": [
+        "native pixel grid",
+        "existing object scale",
+        "preserved gameplay footprint"
+      ],
+      "source": {
+        "kind": "authored-procedural-pixel-art",
+        "url_or_tool": "tools/generate_vietnam_tileset.py",
+        "creator": "MyHomeTown project",
+        "license": "Project-authored. No third-party textures or source images."
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "scope": "representative visible tiles; not every atlas cell"
+      }
+    },
+    {
+      "id": "vietnam_neighborhood_objects",
+      "path": "assets/tilesets/vietnam_neighborhood_objects.png",
+      "change": "updated",
+      "status": "integrated",
+      "role": "tilesets",
+      "technical": {
+        "dimensions": "256x256",
+        "alpha": true,
+        "filtering": "nearest"
+      },
+      "visual_locks": [
+        "native pixel grid",
+        "existing object scale",
+        "preserved gameplay footprint"
+      ],
+      "source": {
+        "kind": "authored-procedural-pixel-art",
+        "url_or_tool": "tools/generate_vietnam_tileset.py",
+        "creator": "MyHomeTown project",
+        "license": "Project-authored. No third-party textures or source images."
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "scope": "representative visible tiles; not every atlas cell"
+      }
+    },
+    {
+      "id": "vietnam_shade_trees",
+      "path": "assets/tilesets/vietnam_shade_trees.png",
+      "change": "updated",
+      "status": "integrated",
+      "role": "tilesets",
+      "technical": {
+        "dimensions": "256x128",
+        "alpha": true,
+        "filtering": "nearest"
+      },
+      "visual_locks": [
+        "native pixel grid",
+        "existing object scale",
+        "preserved gameplay footprint"
+      ],
+      "source": {
+        "kind": "authored-procedural-pixel-art",
+        "url_or_tool": "tools/generate_vietnam_tileset.py",
+        "creator": "MyHomeTown project",
+        "license": "Project-authored. No third-party textures or source images."
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "scope": "representative visible tiles; not every atlas cell"
+      }
+    },
+    {
+      "id": "vietnam_block_details",
+      "path": "assets/tilesets/vietnam_block_details.png",
+      "change": "updated",
+      "status": "integrated",
+      "role": "tilesets",
+      "technical": {
+        "dimensions": "256x96",
+        "alpha": true,
+        "filtering": "nearest"
+      },
+      "visual_locks": [
+        "native pixel grid",
+        "existing object scale",
+        "preserved gameplay footprint"
+      ],
+      "source": {
+        "kind": "authored-procedural-pixel-art",
+        "url_or_tool": "tools/generate_block_details.py",
+        "creator": "MyHomeTown project",
+        "license": "Project-authored. No third-party textures or source images."
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "scope": "representative visible tiles; not every atlas cell"
+      }
+    },
+    {
+      "id": "vietnam_connected_streets",
+      "path": "assets/tilesets/vietnam_connected_streets.png",
+      "change": "updated",
+      "status": "integrated",
+      "role": "tilesets",
+      "technical": {
+        "dimensions": "256x192",
+        "alpha": false,
+        "filtering": "nearest"
+      },
+      "visual_locks": [
+        "native pixel grid",
+        "existing object scale",
+        "preserved gameplay footprint"
+      ],
+      "source": {
+        "kind": "authored-procedural-pixel-art",
+        "url_or_tool": "tools/generate_street_network.py",
+        "creator": "MyHomeTown project",
+        "license": "Project-authored. No third-party textures or source images."
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "scope": "representative visible tiles; not every atlas cell"
+      }
+    },
+    {
+      "id": "vietnam_street_details",
+      "path": "assets/tilesets/vietnam_street_details.png",
+      "change": "updated",
+      "status": "integrated",
+      "role": "tilesets",
+      "technical": {
+        "dimensions": "288x384",
+        "alpha": true,
+        "filtering": "nearest"
+      },
+      "visual_locks": [
+        "native pixel grid",
+        "existing object scale",
+        "preserved gameplay footprint"
+      ],
+      "source": {
+        "kind": "authored-procedural-pixel-art",
+        "url_or_tool": "tools/generate_street_details.py",
+        "creator": "MyHomeTown project",
+        "license": "Project-authored. No third-party textures or source images."
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "scope": "representative visible tiles; not every atlas cell"
+      }
+    },
+    {
+      "id": "vietnam_townscape",
+      "path": "assets/tilesets/vietnam_townscape.png",
+      "change": "updated",
+      "status": "integrated",
+      "role": "tilesets",
+      "technical": {
+        "dimensions": "384x288",
+        "alpha": true,
+        "filtering": "nearest"
+      },
+      "visual_locks": [
+        "native pixel grid",
+        "existing object scale",
+        "preserved gameplay footprint"
+      ],
+      "source": {
+        "kind": "authored-procedural-pixel-art",
+        "url_or_tool": "tools/generate_townscape.py",
+        "creator": "MyHomeTown project",
+        "license": "Project-authored. No third-party textures or source images."
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "scope": "representative visible tiles; not every atlas cell"
+      }
+    },
+    {
+      "id": "vietnam_town_expansion",
+      "path": "assets/tilesets/vietnam_town_expansion.png",
+      "change": "updated",
+      "status": "integrated",
+      "role": "tilesets",
+      "technical": {
+        "dimensions": "256x384",
+        "alpha": true,
+        "filtering": "nearest"
+      },
+      "visual_locks": [
+        "native pixel grid",
+        "existing object scale",
+        "preserved gameplay footprint"
+      ],
+      "source": {
+        "kind": "authored-procedural-pixel-art",
+        "url_or_tool": "tools/generate_expansion_tiles.py",
+        "creator": "MyHomeTown project",
+        "license": "Project-authored. No third-party textures or source images."
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "scope": "representative visible tiles; not every atlas cell"
+      }
+    },
+    {
+      "id": "player_house",
+      "path": "assets/interiors/player_house.png",
+      "change": "updated",
+      "status": "integrated",
+      "role": "interiors",
+      "technical": {
+        "dimensions": "384x240",
+        "alpha": false,
+        "filtering": "nearest"
+      },
+      "visual_locks": [
+        "native pixel grid",
+        "existing object scale",
+        "preserved gameplay footprint"
+      ],
+      "source": {
+        "kind": "authored-procedural-pixel-art",
+        "url_or_tool": "tools/generate_interiors.py",
+        "creator": "MyHomeTown project",
+        "license": "Project-authored. No third-party textures or source images."
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "scope": "all listed rooms or items"
+      }
+    },
+    {
+      "id": "co_hoa_shop",
+      "path": "assets/interiors/co_hoa_shop.png",
+      "change": "updated",
+      "status": "integrated",
+      "role": "interiors",
+      "technical": {
+        "dimensions": "448x256",
+        "alpha": false,
+        "filtering": "nearest"
+      },
+      "visual_locks": [
+        "native pixel grid",
+        "existing object scale",
+        "preserved gameplay footprint"
+      ],
+      "source": {
+        "kind": "authored-procedural-pixel-art",
+        "url_or_tool": "tools/generate_interiors.py",
+        "creator": "MyHomeTown project",
+        "license": "Project-authored. No third-party textures or source images."
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "scope": "all listed rooms or items"
+      }
+    },
+    {
+      "id": "rau_thom",
+      "path": "assets/items/rau_thom.png",
+      "change": "created",
+      "status": "integrated",
+      "role": "items",
+      "technical": {
+        "dimensions": "24x24",
+        "alpha": true,
+        "filtering": "nearest"
+      },
+      "visual_locks": [
+        "native pixel grid",
+        "existing object scale",
+        "preserved gameplay footprint"
+      ],
+      "source": {
+        "kind": "authored-procedural-pixel-art",
+        "url_or_tool": "tools/generate_life_items.py",
+        "creator": "MyHomeTown project",
+        "license": "Project-authored. No third-party textures or source images."
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "scope": "all listed rooms or items"
+      }
+    },
+    {
+      "id": "rau_canh",
+      "path": "assets/items/rau_canh.png",
+      "change": "created",
+      "status": "integrated",
+      "role": "items",
+      "technical": {
+        "dimensions": "24x24",
+        "alpha": true,
+        "filtering": "nearest"
+      },
+      "visual_locks": [
+        "native pixel grid",
+        "existing object scale",
+        "preserved gameplay footprint"
+      ],
+      "source": {
+        "kind": "authored-procedural-pixel-art",
+        "url_or_tool": "tools/generate_life_items.py",
+        "creator": "MyHomeTown project",
+        "license": "Project-authored. No third-party textures or source images."
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "scope": "all listed rooms or items"
+      }
+    },
+    {
+      "id": "kien_cho",
+      "path": "assets/items/kien_cho.png",
+      "change": "created",
+      "status": "integrated",
+      "role": "items",
+      "technical": {
+        "dimensions": "24x24",
+        "alpha": true,
+        "filtering": "nearest"
+      },
+      "visual_locks": [
+        "native pixel grid",
+        "existing object scale",
+        "preserved gameplay footprint"
+      ],
+      "source": {
+        "kind": "authored-procedural-pixel-art",
+        "url_or_tool": "tools/generate_life_items.py",
+        "creator": "MyHomeTown project",
+        "license": "Project-authored. No third-party textures or source images."
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "scope": "all listed rooms or items"
+      }
+    },
+    {
+      "id": "goi_giao_gap",
+      "path": "assets/items/goi_giao_gap.png",
+      "change": "created",
+      "status": "integrated",
+      "role": "items",
+      "technical": {
+        "dimensions": "24x24",
+        "alpha": true,
+        "filtering": "nearest"
+      },
+      "visual_locks": [
+        "native pixel grid",
+        "existing object scale",
+        "preserved gameplay footprint"
+      ],
+      "source": {
+        "kind": "authored-procedural-pixel-art",
+        "url_or_tool": "tools/generate_life_items.py",
+        "creator": "MyHomeTown project",
+        "license": "Project-authored. No third-party textures or source images."
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "scope": "all listed rooms or items"
+      }
+    },
+    {
+      "id": "vi_that_lac",
+      "path": "assets/items/vi_that_lac.png",
+      "change": "created",
+      "status": "integrated",
+      "role": "items",
+      "technical": {
+        "dimensions": "24x24",
+        "alpha": true,
+        "filtering": "nearest"
+      },
+      "visual_locks": [
+        "native pixel grid",
+        "existing object scale",
+        "preserved gameplay footprint"
+      ],
+      "source": {
+        "kind": "authored-procedural-pixel-art",
+        "url_or_tool": "tools/generate_life_items.py",
+        "creator": "MyHomeTown project",
+        "license": "Project-authored. No third-party textures or source images."
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "scope": "all listed rooms or items"
+      }
+    }
+  ]
+}

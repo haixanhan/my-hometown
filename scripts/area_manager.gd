@@ -2,6 +2,7 @@ extends Node
 
 const AREA_MAP_BUILDER = preload("res://scripts/area_map_builder.gd")
 const TOWNSCAPE_ART = preload("res://scripts/townscape_art.gd")
+const OUTDOOR_DRESSING = preload("res://scripts/outdoor_dressing.gd")
 const AREA_STREET_DETAILS = preload("res://scripts/area_street_details.gd")
 const STREET_LIFE = preload("res://scripts/street_life.gd")
 const STREET_WEATHER = preload("res://scripts/street_weather.gd")
@@ -133,6 +134,11 @@ func initialize_world() -> bool:
 	_create_perimeter_collisions()
 	if not _activate_catalog(catalog.index):
 		return false
+	var dressing := OUTDOOR_DRESSING.new()
+	dressing.name = "OutdoorDressing"
+	_ground.get_parent().add_child(dressing)
+	_ground.get_parent().move_child(dressing, _roads.get_index() + 1)
+	dressing.configure(_world, _ground, _roads)
 
 	set_camera_bounds(outdoor_bounds())
 	_interiors = INTERIOR_MANAGER.new()
@@ -279,6 +285,10 @@ func region_origin(region: String) -> Vector2:
 	return _world.pixel_origin(region)
 
 
+func region_title(region: String) -> String:
+	return _region_names.get(region, region)
+
+
 func outdoor_bounds() -> Rect2:
 	return _world.pixel_bounds()
 
@@ -349,6 +359,10 @@ func set_activity_waypoint(position: Vector2) -> bool:
 
 func set_quest_marker_provider(provider: Callable) -> void:
 	_map_data.quest_marker_provider = provider
+
+
+func refresh_activity_markers() -> void:
+	_map_data.changed.emit()
 
 
 func npc_map_position(id: String) -> Vector2:

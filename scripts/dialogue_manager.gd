@@ -2,6 +2,7 @@ extends CanvasLayer
 
 const OPEN_DURATION: float = 0.18
 const CLOSE_DURATION: float = 0.12
+const MIN_BOX_HEIGHT: float = 84.0
 
 signal dialogue_started
 signal dialogue_closed
@@ -20,6 +21,7 @@ signal dialogue_closed
 
 @onready var continue_hint: Label = \
 	$ScreenUI/DialogueBox/ContinueHint
+@onready var line_counter: Label = $ScreenUI/DialogueBox/LineCounter
 @onready var interaction_manager: Node = \
 	get_node_or_null("InteractionManager")
 
@@ -31,18 +33,15 @@ var closing_dialogue: bool = false
 var dialogue_lines: Array[String] = []
 var current_line_index: int = 0
 var current_speaker: String = ""
-var dialogue_box_base_position: Vector2
-var continue_hint_base_position: Vector2
 var typing_progress: float = 0.0
 var dialogue_tween: Tween
-var hint_tween: Tween
 
 
 func _ready() -> void:
 	dialogue_box.z_index = 40
 	dialogue_box.hide()
-	dialogue_box_base_position = dialogue_box.position
-	continue_hint_base_position = continue_hint.position
+	if interaction_manager != null:
+		interaction_manager.input_device_changed.connect(_on_input_device_changed)
 
 	dialogue_active = false
 	can_advance = false
@@ -68,6 +67,7 @@ func _process(delta: float) -> void:
 			dialogue_text.visible_characters = \
 				dialogue_text.get_total_character_count()
 			typing_progress = float(dialogue_text.visible_characters)
+			_refresh_continue_hint()
 			return
 
 		show_next_line()
@@ -75,10 +75,13 @@ func _process(delta: float) -> void:
 
 	if typewriter_enabled:
 		typing_progress += delta * typewriter_speed
+		var previous: int = dialogue_text.visible_characters
 		dialogue_text.visible_characters = mini(
 			int(typing_progress),
 			dialogue_text.get_total_character_count()
 		)
+		if previous != dialogue_text.visible_characters and dialogue_text.visible_ratio >= 1.0:
+			_refresh_continue_hint()
 
 
 func start_dialogue(
@@ -104,10 +107,8 @@ func start_dialogue(
 
 	speaker_name.text = current_speaker
 	dialogue_box.show()
-	_play_open_animation()
-	_start_continue_hint_animation()
-
 	display_current_line()
+	_play_open_animation()
 
 
 func _gameplay_input_locked() -> bool:
@@ -123,6 +124,9 @@ func display_current_line() -> void:
 		return
 
 	dialogue_text.text = dialogue_lines[current_line_index]
+	var rows: int = dialogue_text.get_line_count()
+	var text_height: float = rows * (dialogue_text.get_line_height() + 2.0)
+	dialogue_box.offset_top = dialogue_box.offset_bottom - maxf(MIN_BOX_HEIGHT, 52.0 + text_height)
 	typing_progress = 0.0
 	if typewriter_enabled:
 		dialogue_text.visible_characters = 0
@@ -130,24 +134,31 @@ func display_current_line() -> void:
 		dialogue_text.visible_characters = \
 			dialogue_text.get_total_character_count()
 
-	print(
-		"Dialogue line: ",
-		current_line_index + 1,
-		"/",
-		dialogue_lines.size()
-	)
+	line_counter.text = "%d / %d" % [current_line_index + 1, dialogue_lines.size()]
+	line_counter.visible = dialogue_lines.size() > 1
+	_refresh_continue_hint()
 
-	if current_line_index == dialogue_lines.size() - 1:
-		continue_hint.text = "E  Đóng"
+
+func _refresh_continue_hint() -> void:
+	var key: String = "A" if interaction_manager != null and interaction_manager.using_gamepad else "E"
+	if dialogue_text.visible_ratio < 1.0:
+		continue_hint.text = key + "  ·  Hiện hết"
+	elif current_line_index == dialogue_lines.size() - 1:
+		continue_hint.text = key + "  ·  Đóng"
 	else:
-		continue_hint.text = "E  Tiếp tục"
+		continue_hint.text = key + "  ·  Tiếp tục"
+
+
+func _on_input_device_changed(_gamepad: bool) -> void:
+	if dialogue_active:
+		_refresh_continue_hint()
 
 
 func _play_open_animation() -> void:
 	if dialogue_tween != null and dialogue_tween.is_running():
 		dialogue_tween.kill()
 
-	dialogue_box.position = dialogue_box_base_position + Vector2(0.0, 6.0)
+	dialogue_box.offset_transform_position = Vector2(0.0, 4.0)
 	dialogue_box.modulate.a = 0.0
 
 	dialogue_tween = create_tween()
@@ -160,34 +171,10 @@ func _play_open_animation() -> void:
 	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	dialogue_tween.tween_property(
 		dialogue_box,
-		"position",
-		dialogue_box_base_position,
+		"offset_transform_position",
+		Vector2.ZERO,
 		OPEN_DURATION
 	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-
-
-func _start_continue_hint_animation() -> void:
-	_stop_continue_hint_animation()
-	hint_tween = create_tween().set_loops()
-	hint_tween.tween_property(
-		continue_hint,
-		"position:y",
-		continue_hint_base_position.y - 2.0,
-		0.3
-	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	hint_tween.tween_property(
-		continue_hint,
-		"position:y",
-		continue_hint_base_position.y,
-		0.3
-	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-
-
-func _stop_continue_hint_animation() -> void:
-	if hint_tween != null and hint_tween.is_running():
-		hint_tween.kill()
-
-	continue_hint.position = continue_hint_base_position
 
 
 func show_next_line() -> void:
@@ -206,8 +193,6 @@ func close_dialogue() -> void:
 	closing_dialogue = true
 	can_advance = false
 
-	_stop_continue_hint_animation()
-
 	if dialogue_tween != null and dialogue_tween.is_running():
 		dialogue_tween.kill()
 
@@ -221,8 +206,8 @@ func close_dialogue() -> void:
 	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	dialogue_tween.tween_property(
 		dialogue_box,
-		"position",
-		dialogue_box_base_position + Vector2(0.0, 4.0),
+		"offset_transform_position",
+		Vector2(0.0, 3.0),
 		CLOSE_DURATION
 	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	dialogue_tween.set_parallel(false)
@@ -231,9 +216,8 @@ func close_dialogue() -> void:
 
 func _finish_close_dialogue() -> void:
 	dialogue_box.hide()
-	dialogue_box.position = dialogue_box_base_position
+	dialogue_box.offset_transform_position = Vector2.ZERO
 	dialogue_box.modulate.a = 1.0
-	continue_hint.position = continue_hint_base_position
 
 	dialogue_active = false
 	closing_dialogue = false
@@ -243,5 +227,3 @@ func _finish_close_dialogue() -> void:
 	dialogue_lines.clear()
 	current_line_index = 0
 	current_speaker = ""
-
-	print("Đã đóng hội thoại")

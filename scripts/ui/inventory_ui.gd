@@ -2,8 +2,6 @@ extends Control
 
 const SLOT_SCENE_PATH: String = "res://scenes/ui/inventory_slot.tscn"
 const HOTBAR_SLOT_COUNT: int = 9
-const HOTBAR_BOTTOM_MARGIN: float = 8.0
-const DIALOGUE_GAP: float = 8.0
 const ITEM_DATABASE = preload("res://scripts/item_database.gd")
 
 @onready var hotbar: Control = get_node_or_null("Hotbar") as Control
@@ -21,7 +19,8 @@ const ITEM_DATABASE = preload("res://scripts/item_database.gd")
 	get_node_or_null("InventoryWindow/WindowPanel/ItemDetailsPanel/SelectedQuantityLabel") as Label
 @onready var wallet_summary: Label = \
 	get_node_or_null("InventoryWindow/WindowPanel/HeaderRow/WalletSummary") as Label
-@onready var dialogue_box: Control = get_node_or_null("DialogueBox") as Control
+@onready var space_summary: Label = $InventoryWindow/WindowPanel/SpaceSummary
+@onready var close_button: Button = $InventoryWindow/WindowPanel/CloseButton
 @onready var dialogue_manager: Node = get_parent()
 @onready var interaction_manager: Node = \
 	get_node_or_null("../InteractionManager")
@@ -51,8 +50,6 @@ func _ready() -> void:
 		push_error("InventoryUI is missing InventoryWindow.")
 	if item_grid == null:
 		push_error("InventoryUI is missing InventoryWindow ItemGrid.")
-	if dialogue_box == null:
-		push_warning("InventoryUI cannot find DialogueBox.")
 	if interaction_manager == null:
 		push_warning("InventoryUI cannot find InteractionManager.")
 
@@ -76,6 +73,7 @@ func _ready() -> void:
 		return
 
 	_create_slots()
+	close_button.pressed.connect(close_inventory)
 	inventory_window.hide()
 	_inventory_open = false
 
@@ -117,7 +115,8 @@ func _ready() -> void:
 			_on_dialogue_closed
 		)
 
-	_position_hotbar()
+	if interaction_manager != null:
+		interaction_manager.gameplay_input_lock_changed.connect(_on_gameplay_input_lock_changed)
 
 
 func _input(event: InputEvent) -> void:
@@ -213,6 +212,7 @@ func open_inventory() -> void:
 	inventory_window.show()
 	_set_gameplay_input_locked(true)
 	_refresh_selected_item_details()
+	_inventory_slots[_selected_inventory_index].grab_focus()
 
 
 func close_inventory() -> void:
@@ -234,6 +234,8 @@ func select_hotbar_slot(slot_index: int) -> void:
 	_selected_inventory_index = slot_index
 	_update_slot_selection()
 	_refresh_selected_item_details()
+	if _inventory_open:
+		_inventory_slots[slot_index].grab_focus()
 
 
 func _create_slots() -> void:
@@ -248,7 +250,7 @@ func _create_slots() -> void:
 		hotbar_slot.set_slot_data("", 0, str(index + 1), "")
 		_hotbar_slots.append(hotbar_slot)
 
-	item_grid.columns = 9
+	item_grid.columns = HOTBAR_SLOT_COUNT
 	for index in range(InventoryManager.INVENTORY_SLOT_COUNT):
 		var inventory_slot: InventorySlot = \
 			_slot_scene.instantiate() as InventorySlot
@@ -260,9 +262,14 @@ func _create_slots() -> void:
 		inventory_slot.slot_clicked.connect(
 			_on_inventory_slot_clicked.bind(index)
 		)
+		inventory_slot.focus_mode = Control.FOCUS_ALL
+		inventory_slot.focus_entered.connect(_on_inventory_slot_clicked.bind(index))
 		item_grid.add_child(inventory_slot)
+		if index >= InventoryManager.INVENTORY_SLOT_COUNT - HOTBAR_SLOT_COUNT:
+			inventory_slot.focus_neighbor_bottom = inventory_slot.get_path_to(close_button)
 		inventory_slot.set_slot_data("", 0, slot_number, "")
 		_inventory_slots.append(inventory_slot)
+	close_button.focus_neighbor_top = close_button.get_path_to(_inventory_slots.back())
 
 
 func _refresh_inventory() -> void:
@@ -303,6 +310,10 @@ func _refresh_inventory() -> void:
 		InventoryManager.INVENTORY_SLOT_COUNT
 	)
 	_update_slot_selection()
+	space_summary.text = "%d / %d ô đã dùng" % [
+		mini(_item_entries.size(), InventoryManager.INVENTORY_SLOT_COUNT),
+		InventoryManager.INVENTORY_SLOT_COUNT,
+	]
 	_refresh_selected_item_details()
 
 
@@ -341,9 +352,12 @@ func _refresh_selected_item_details() -> void:
 		_selected_inventory_index < 0
 		or _selected_inventory_index >= _item_entries.size()
 	):
-		item_name_label.text = "Ô trống"
-		item_description_label.text = ""
-		selected_quantity_label.text = "Số lượng: 0"
+		item_name_label.text = "Túi đồ đang trống" if _item_entries.is_empty() else "Ô trống"
+		item_description_label.text = (
+			"Đồ nhặt được và hàng mua sẽ xuất hiện ở đây."
+			if _item_entries.is_empty() else "Chọn một ô có vật phẩm để xem chi tiết."
+		)
+		selected_quantity_label.text = ""
 		return
 
 	var entry: Dictionary = _item_entries[_selected_inventory_index]
@@ -354,7 +368,7 @@ func _refresh_selected_item_details() -> void:
 	item_description_label.text = str(
 		definition.get("description", "Chưa có mô tả.")
 	)
-	selected_quantity_label.text = "Số lượng: " + str(quantity)
+	selected_quantity_label.text = "× %d" % quantity
 
 
 func _update_slot_selection() -> void:
@@ -396,18 +410,6 @@ func _is_gameplay_input_locked() -> bool:
 		interaction_manager != null
 		and bool(interaction_manager.call("is_gameplay_input_locked"))
 	)
-
-
-func _position_hotbar() -> void:
-	if hotbar == null:
-		return
-
-	var viewport_size: Vector2 = get_viewport_rect().size
-	var x_position: float = floorf((viewport_size.x - hotbar.size.x) * 0.5)
-	var y_position: float = viewport_size.y - hotbar.size.y - HOTBAR_BOTTOM_MARGIN
-	if _is_dialogue_active() and dialogue_box != null:
-		y_position = dialogue_box.position.y - hotbar.size.y - DIALOGUE_GAP
-	hotbar.position = Vector2(x_position, floorf(y_position))
 
 
 func _is_dialogue_active() -> bool:
@@ -510,11 +512,15 @@ func _on_wallet_balance_changed(_new_balance: int) -> void:
 
 
 func _on_dialogue_started() -> void:
-	_position_hotbar()
+	hotbar.hide()
 
 
 func _on_dialogue_closed() -> void:
-	_position_hotbar()
+	_on_gameplay_input_lock_changed(_is_gameplay_input_locked())
+
+
+func _on_gameplay_input_lock_changed(locked: bool) -> void:
+	hotbar.visible = not locked and not _is_dialogue_active()
 
 
 func _on_hotbar_slot_clicked(slot_index: int) -> void:

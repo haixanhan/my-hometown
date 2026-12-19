@@ -22,11 +22,11 @@ const LIGHTING_TIMES: Array[int] = [
 const LIGHTING_COLORS: Array[Color] = [
 	Color(0.41, 0.45, 0.63),
 	Color(0.52, 0.58, 0.73),
-	Color(0.82, 0.73, 0.63),
-	Color(0.96, 0.91, 0.81),
+	Color(0.90, 0.84, 0.75),
+	Color(0.98, 0.94, 0.86),
 	Color(1.0, 1.0, 1.0),
-	Color(1.0, 0.94, 0.82),
-	Color(0.98, 0.72, 0.52),
+	Color(1.0, 0.96, 0.88),
+	Color(0.98, 0.78, 0.60),
 	Color(0.57, 0.49, 0.63),
 	Color(0.43, 0.48, 0.65),
 	Color(0.41, 0.45, 0.63)

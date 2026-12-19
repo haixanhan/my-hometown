@@ -7,6 +7,7 @@ const FOLLOW_SPEED: float = 140.0
 const FOLLOW_DISTANCE: float = 34.0
 const STOP_DISTANCE: float = 24.0
 const RECOVERY_DISTANCE: float = 240.0
+const FOLLOW_STALL_SECONDS: float = 1.0
 const ALERT_DISTANCE: float = 106.0
 const TROT_SPEED: float = 77.0
 const FLEE_SPEED: float = 176.0
@@ -39,6 +40,7 @@ var _pause_left: float
 var _burst_left: float
 var _trot_left: float = 3.1
 var _sprite_phase: float
+var _follow_stall: float = 0.0
 
 
 func configure_park_route(region: String, route: Curve2D) -> void:
@@ -138,10 +140,12 @@ func _follow_player(delta: float) -> void:
 
 	if global_position.distance_to(player.global_position) > RECOVERY_DISTANCE:
 		if _recover_near_player():
+			_follow_stall = 0.0
 			return
 
 	if global_position.distance_to(player.global_position) <= STOP_DISTANCE:
 		velocity = Vector2.ZERO
+		_follow_stall = 0.0
 		return
 
 	var trailing_direction: Vector2 = player.velocity.normalized()
@@ -152,14 +156,23 @@ func _follow_player(delta: float) -> void:
 	var target_distance: float = global_position.distance_to(target_position)
 	if target_distance <= 4.0:
 		velocity = Vector2.ZERO
+		_follow_stall = 0.0
 		return
 
 	var movement_speed: float = minf(FOLLOW_SPEED, target_distance * 6.0)
 	velocity = global_position.direction_to(target_position) * movement_speed
+	var previous: Vector2 = global_position
 	if _area_manager != null and not _area_manager.call("allows_motion", global_position, global_position + velocity * delta):
 		velocity = Vector2.ZERO
-		return
-	move_and_slide()
+	else:
+		move_and_slide()
+	if global_position.distance_squared_to(previous) > 0.25:
+		_follow_stall = 0.0
+	else:
+		_follow_stall += delta
+		if _follow_stall >= FOLLOW_STALL_SECONDS:
+			_follow_stall = 0.0
+			_recover_near_player()
 
 
 func _is_searching() -> bool:
@@ -254,6 +267,7 @@ func interact_with_cat() -> void:
 func mark_returned(return_position: Vector2) -> void:
 	pending_follow_after_dialogue = false
 	is_following = false
+	_follow_stall = 0.0
 	velocity = Vector2.ZERO
 	global_position = return_position.snapped(Vector2.ONE)
 

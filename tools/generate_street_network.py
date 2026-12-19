@@ -6,8 +6,8 @@ from PIL import Image, ImageColor, ImageDraw
 
 ATLAS_NAME = "vietnam_connected_streets.png"
 ASPHALT = "#48545d"
-ASPHALT_LIGHT = "#54626a"
-ASPHALT_DARK = "#3f4a52"
+ASPHALT_LIGHT = "#505b62"
+ASPHALT_DARK = "#434e55"
 STONE = "#bdac92"
 STONE_LINE = "#9f907c"
 CURB = "#e0ceb0"
@@ -43,6 +43,8 @@ def sidewalk(mask):
             draw.line((2, y - 1, 29, y - 1), fill="#cabc9f")
         for x in (7, 17, 25) if (y // 8) % 2 == 0 else (4, 12, 21, 29):
             draw.line((x, y - 6, x, y), fill=STONE_LINE)
+        for x in (11, 24) if (y // 8) % 2 == 0 else (7, 16):
+            draw.line((x, y - 4, x + 2, y - 4), fill="#b5a389")
     edge = Image.new("RGBA", (32, 32))
     curb = ImageDraw.Draw(edge)
     curb.rectangle((0, 0, 31, 2), fill=CURB_DARK)
@@ -60,13 +62,13 @@ def road(index):
     tile = Image.new("RGB", (32, 32), ASPHALT)
     draw = ImageDraw.Draw(tile)
     rng = random.Random(index + 142)
-    for _ in range(14):
+    for _ in range(10):
         x, y = rng.randrange(2, 29), rng.randrange(2, 29)
         draw.line((x, y, x + rng.randrange(2), y),
                   fill=ASPHALT_DARK if rng.randrange(2) else ASPHALT_LIGHT)
     if index == 17:
-        draw.polygon([(7, 17), (12, 14), (24, 15), (26, 19), (20, 23), (11, 23)], fill=ASPHALT_DARK)
-        draw.line((9, 18, 13, 16, 22, 17), fill=ASPHALT_LIGHT)
+        draw.line((7, 19, 11, 19, 14, 21, 20, 20, 23, 21), fill="#465159")
+        draw.point((18, 22), fill=ASPHALT_LIGHT)
     elif index in (18, 19):
         draw.rectangle((5, 30, 26, 31), fill=CENTER_PAINT)
         draw.point((17, 30), fill=ASPHALT_LIGHT)

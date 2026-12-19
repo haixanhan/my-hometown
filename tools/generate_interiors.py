@@ -23,14 +23,23 @@ def room(width, height, shop):
     draw.rectangle((left, 35, right - 1, top), fill="#647f78" if shop else "#ae8464")
     draw.line((left, 18, right - 1, 18), fill="#efe0bd", width=2)
     draw.line((left, 45, right - 1, 45), fill=SHADOW, width=3)
-    colors = ("#c9c0a3", "#a9b7a4") if shop else ("#c9af8d", "#b9a184")
+    colors = ("#c0bba3", "#b5b79f", "#c6bda5", "#bcb9a1") if shop else (
+        "#c8ad88", "#c5a883", "#ccb08b", "#bca382")
+    rng = Random(736 if shop else 994)
     for y in range(top, bottom, 16):
         for x in range(left, right, 16):
             end_x, end_y = min(x + 15, right - 1), min(y + 15, bottom - 1)
-            draw.rectangle((x, y, end_x, end_y), fill=colors[((x - left) // 16 + (y - top) // 16) % 2])
-            draw.line((x, end_y, end_x, end_y), fill="#918c78")
-            draw.line((end_x, y, end_x, end_y), fill="#918c78")
-            draw.point((x + 3, y + 5), fill="#ddd2b2")
+            draw.rectangle((x, y, end_x, end_y), fill=rng.choice(colors))
+            draw.line((x, end_y, end_x, end_y), fill="#a19983" if shop else "#aa9275")
+            draw.line((end_x, y, end_x, end_y), fill="#a19983" if shop else "#aa9275")
+            draw.line((x + 2, y + 1, end_x - 2, y + 1), fill="#cfc4a8" if shop else "#d8b993")
+            for _ in range(7 if shop else 4):
+                px, py = rng.randint(x + 2, end_x - 1), rng.randint(y + 2, end_y - 1)
+                draw.point((px, py), fill=rng.choice(("#d1c5a8", "#a6ac97", "#b99c7c")))
+    for x in (left + 5, right - 6):
+        draw.line((x, top + 3, x, bottom - 4), fill="#9d9f86" if shop else "#ac886d")
+        draw.line((x + 1, top + 3, x + 1, bottom - 4), fill="#cec1a1")
+    draw.line((left + 5, top + 3, right - 6, top + 3), fill="#9d9a80" if shop else "#b38c6e")
     draw.line((left, top, left, bottom), fill=SHADOW, width=4)
     draw.line((right - 1, top, right - 1, bottom), fill=SHADOW, width=4)
     draw.line((left, bottom, right, bottom), fill=SHADOW, width=5)
@@ -49,6 +58,10 @@ def cabinet(draw, rect, color=WOOD):
     draw.rectangle((x + 2, y + 2, right - 2, bottom - 3), fill=color)
     draw.line((x + 2, y + 3, right - 2, y + 3), fill=LIGHT_WOOD, width=2)
     draw.line((x + 2, bottom - 5, right - 2, bottom - 5), fill=SHADOW, width=3)
+    for n in (1, 2, 3):
+        offset = (right - x) * n // 5
+        draw.line((x + 5 + offset, y + 5 + n % 2, x + 13 + offset, y + 5 + n % 2), fill="#ba9169")
+    draw.line((x + 4, bottom - 2, right - 4, bottom - 2), fill="#74604e")
 
 
 def window(draw, x, y, width):
@@ -65,8 +78,17 @@ def mat(draw, rect, border, center):
     x, y, right, bottom = rect
     draw.rectangle(rect, fill=border)
     draw.rectangle((x + 3, y + 3, right - 3, bottom - 3), fill=center)
-    for row in range(y + 5, bottom - 3, 4):
-        draw.line((x + 4, row, right - 4, row), fill=border)
+    for row in range(y + 5, bottom - 3, 3):
+        draw.line((x + 4, row, right - 4, row), fill="#b29f82")
+    for edge_x in (x + 5, right - 5):
+        draw.line((edge_x, y + 3, edge_x, bottom - 3), fill=border)
+    if right - x > 70:
+        for px in range(x + 10, right - 8, 8):
+            for py in (y + 6, bottom - 6):
+                draw.polygon([(px-2, py), (px, py-2), (px+2, py), (px, py+2)], fill=border)
+    for px in range(x + 3, right - 2, 3):
+        draw.line((px, y - 1, px, y + 2), fill=border)
+        draw.line((px, bottom - 2, px, bottom + 2), fill=border)
 
 
 def ceiling_light(draw, x, y, width):
@@ -89,16 +111,22 @@ def home():
     draw.rectangle((69, 61, 87, 69), fill="#eee2bf")
     for row in range(78, 104, 7):
         draw.line((39, row, 93, row), fill="#9fb5aa", width=2)
+        draw.line((42, row + 1, 90, row + 1), fill="#769995")
+    for x in (42, 68, 88):
+        draw.line((x, 73, x + 3, 104), fill="#83a6a2")
     cabinet(draw, (278, 47, 343, 85))
     draw.line((310, 52, 310, 80), fill=SHADOW, width=2)
     draw.line((303, 62, 303, 69), fill="#edc474", width=2)
     draw.line((317, 62, 317, 69), fill="#edc474", width=2)
     cabinet(draw, (151, 106, 217, 133))
-    draw.ellipse((168, 111, 200, 127), fill="#7f5d43")
-    draw.ellipse((179, 110, 193, 123), fill="#a1a275")
-    draw.rectangle((182, 109, 190, 113), fill="#cede9a")
-    for x in (171, 199):
-        draw.ellipse((x, 116, x + 5, 121), fill="#eee1b6")
+    draw.ellipse((161, 111, 204, 128), fill="#765a46")
+    draw.ellipse((162, 110, 202, 125), fill="#a3825d", outline="#e0baa4")
+    draw.ellipse((177, 111, 192, 123), fill="#b8aa81", outline="#627a70")
+    draw.arc((189, 114, 196, 121), 270, 90, fill="#d9cba6", width=2)
+    draw.rectangle((181, 110, 190, 112), fill="#dfd6b3")
+    for x, y in ((170, 116), (196, 118)):
+        draw.ellipse((x, y, x + 5, y + 4), fill="#eee1b6", outline="#8f7153")
+        draw.point((x + 2, y + 2), fill="#9c734e")
     cabinet(draw, (34, 148, 91, 180), "#7f9991")
     draw.rounded_rectangle((45, 150, 67, 166), radius=4, fill="#ded6bd", outline=INK)
     draw.rectangle((49, 152, 63, 154), fill=SHADOW)
@@ -107,6 +135,11 @@ def home():
     draw.ellipse((300, 113, 319, 131), fill="#b4bfa6", outline=INK)
     draw.line((309, 115, 309, 134), fill="#597e72", width=2)
     draw.line((302, 122, 317, 122), fill="#597e72", width=2)
+    draw.arc((302, 115, 316, 128), 210, 335, fill="#d9d5b3")
+    draw.line((311, 129, 311, 137), fill="#4e6e65", width=2)
+    draw.ellipse((305, 135, 316, 138), fill="#67695a")
+    draw.rectangle((321, 130, 333, 139), fill="#755949", outline="#4f4c41")
+    draw.line((323, 132, 331, 132), fill="#cda881")
     mat(draw, (170, 196, 213, 211), "#945e4f", "#ba956d")
     return image
 
@@ -123,10 +156,19 @@ def shop():
     rng = Random(36)
     for row in (53, 72):
         draw.rectangle((37, row, 186, row + 14), fill="#5b5747")
-        for x in range(40, 183, 8):
+        for index, x in enumerate(range(40, 183, 8)):
             color = rng.choice(palette)
-            draw.rectangle((x, row + 2, x + 4, row + 11), fill=color)
-            draw.line((x, row + 5, x + 4, row + 5), fill="#ded3aa")
+            if index % 4 == 0:
+                draw.rounded_rectangle((x, row + 4, x + 5, row + 11), radius=2, fill=color)
+                draw.line((x + 1, row + 4, x + 4, row + 4), fill="#e1c794")
+            elif index % 4 == 1:
+                draw.polygon([(x, row + 11), (x, row + 5), (x+1, row+3),
+                              (x+1,row+1), (x+3,row+1), (x+3,row+4), (x+5,row+6),
+                              (x+5,row+11)], fill=color)
+                draw.point((x+2, row+1), fill="#d7d5aa")
+            else:
+                draw.rectangle((x, row + 2, x + 4, row + 11), fill=color)
+            draw.line((x + 1, row + 7, x + 3, row + 7), fill="#ded3aa")
         draw.line((36, row + 13, 186, row + 13), fill=LIGHT_WOOD, width=2)
     cabinet(draw, (34, 115, 79, 163), "#d4d8bb")
     draw.rectangle((39, 119, 74, 150), fill="#587d79", outline=INK)
@@ -136,8 +178,15 @@ def shop():
             draw.rectangle((x, y, x + 3, y + 7), fill=rng.choice(palette))
     cabinet(draw, (119, 119, 186, 157))
     for row in (123, 137):
-        for x in range(124, 179, 9):
-            draw.rectangle((x, row, x + 5, row + 8), fill=rng.choice(palette), outline=SHADOW)
+        for index, x in enumerate(range(124, 179, 9)):
+            fill = rng.choice(palette)
+            if index % 2:
+                draw.rounded_rectangle((x, row + 2, x + 6, row + 8), radius=2, fill=fill, outline=SHADOW)
+            else:
+                draw.polygon([(x, row+8), (x+1,row), (x+5,row+1), (x+6,row+8)],
+                             fill=fill, outline=SHADOW)
+            draw.line((x + 2, row + 4, x + 4, row + 4), fill="#e0c89b")
+    draw.line((122, 150, 183, 150), fill="#c99c6c", width=2)
     cabinet(draw, (306, 98, 401, 139), "#ad8257")
     draw.rectangle((317, 102, 338, 116), fill="#556f68", outline=INK)
     draw.rectangle((320, 104, 335, 108), fill="#c8d7ac")

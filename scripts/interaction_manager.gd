@@ -1,5 +1,8 @@
 extends Node
 
+signal gameplay_input_lock_changed(locked: bool)
+signal input_device_changed(gamepad: bool)
+
 const MAP_DATA = preload("res://scripts/world_map_data.gd")
 const FACING_WEIGHT := 12.0
 const QUEST_WEIGHT := 14.0
@@ -8,10 +11,12 @@ const QUEST_WEIGHT := 14.0
 	get_node("../ScreenUI/InteractionPrompt")
 @onready var prompt_text: Label = \
 	get_node_or_null("../ScreenUI/InteractionPrompt/PromptContents/PromptText") as Label
+@onready var key_label: Label = $"../ScreenUI/InteractionPrompt/PromptContents/Keycap/KeyLabel"
 
 var nearby_npcs: Array[Area2D] = []
 var dialogue_open: bool = false
 var gameplay_input_locked: bool = false
+var using_gamepad: bool = false
 var prompt_rest_position: Vector2
 var prompt_tween: Tween
 var _player: CharacterBody2D
@@ -49,6 +54,24 @@ func configure_player(player: CharacterBody2D) -> void:
 	refresh_prompt()
 
 
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadMotion and absf(event.axis_value) > 0.55:
+		_set_input_device(true)
+	elif event.is_pressed() and not event.is_echo():
+		if event is InputEventJoypadButton:
+			_set_input_device(true)
+		elif event is InputEventKey or event is InputEventMouseButton:
+			_set_input_device(false)
+
+
+func _set_input_device(gamepad: bool) -> void:
+	if using_gamepad == gamepad:
+		return
+	using_gamepad = gamepad
+	key_label.text = "A" if gamepad else "E"
+	input_device_changed.emit(gamepad)
+
+
 func _physics_process(_delta: float) -> void:
 	_refresh_target()
 
@@ -79,6 +102,7 @@ func set_gameplay_input_locked(is_locked: bool) -> void:
 
 	gameplay_input_locked = is_locked
 	refresh_prompt()
+	gameplay_input_lock_changed.emit(is_locked)
 
 
 func is_gameplay_input_locked() -> bool:
@@ -93,6 +117,8 @@ func get_prompt_target() -> Area2D:
 	for index in range(nearby_npcs.size() - 1, -1, -1):
 		var candidate: Area2D = nearby_npcs[index]
 		if not is_instance_valid(candidate) or not candidate.is_visible_in_tree():
+			continue
+		if candidate.has_method("is_interaction_available") and not candidate.call("is_interaction_available"):
 			continue
 		var door: bool = candidate.is_in_group("interior_door")
 		if not is_instance_valid(_player):

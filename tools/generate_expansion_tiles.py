@@ -18,32 +18,39 @@ def tile(draw_tile, *args):
 
 
 def water(draw, frame, bank=False):
-	draw.rectangle((0, 0, 31, 31), fill="#3c777c")
+	draw.rectangle((0, 0, 31, 31), fill="#426f71")
 	rng = Random(12)
-	for _ in range(18):
-		start, y, length = rng.randrange(32), rng.randrange(32), rng.randrange(3, 12)
-		color = rng.choice(("#3d6b74", "#45868a", "#508e8e", "#61a3a1"))
+	for index in range(11):
+		start, y, length = rng.randrange(32), rng.randrange(32), rng.randrange(3, 15)
+		color = rng.choice(("#416a6c", "#4c7979", "#588483", "#5f8c87"))
 		for index in range(length):
-			x = (start + index + frame) % 32
+			x = (start + index + frame * (1 if y % 3 else 2)) % 32
 			draw.point((x, y), fill=color)
 	if bank:
-		for x, tone in ((0, "#526559"), (2, "#7d8571"), (6, "#b0a58b"), (10, "#747d72"), (12, "#5a9290")):
-			draw.rectangle((x, 0, x + 2, 31), fill=tone)
-		for y in (0, 12, 24):
-			draw.line((0, y, 10, y + 1), fill="#666f5b")
+		for y in range(32):
+			edge = (y // 4 + y // 9) % 3
+			draw.line((0, y, 8 + edge, y), fill="#7c8871")
+			draw.line((1, y, 4, y), fill="#a7a48a")
+			draw.line((9 + edge, y, 12 + edge, y), fill="#4e7772")
+			if y in (3, 12, 21, 29):
+				draw.line((0, y, 6, y + 1), fill="#5b7162")
+			if y % 5 in (1, 2):
+				draw.point((14 + edge, y), fill="#7b9e8c")
 
 
 def rice(draw, mature):
-	draw.rectangle((0, 0, 31, 31), fill="#779165" if mature else "#608780")
-	rng = Random(170)
-	for y in range(4, 32, 8):
-		for x in range(3, 32, 7):
-			y_base = y + rng.randrange(3)
-			draw.line((x - 2, y_base + 1, x + 4, y_base + 1), fill="#506e5b")
-			for side in (-1, 1):
-				draw.line((x, y_base, x + side * 2, y_base - 3), fill="#426c4d")
-				draw.point((x + side * 2, y_base - 3), fill="#ddbe60" if mature else "#a8bb75")
-			draw.line((x, y_base, x + 1, y_base - 5), fill="#aabc68")
+	draw.rectangle((0, 0, 31, 31), fill="#728560" if mature else "#60837b")
+	rng = Random(170 + int(mature))
+	for row, y in enumerate(range(5, 32, 8)):
+		draw.line((0, y + 1, 31, y + 1), fill="#667658" if mature else "#54766e")
+		for x in range(2 + (row % 2) * 2, 32, 6):
+			base = y + rng.randrange(2)
+			draw.line((x - 2, base + 1, x + 3, base + 1), fill="#506b51")
+			draw.line((x, base, x - 2, base - 3, x - 3, base - 3), fill="#4b704d")
+			draw.line((x, base, x + 1, base - 4, x + 3, base - 5), fill="#a3a661" if mature else "#8aa479")
+			draw.line((x + 1, base, x + 4, base - 2), fill="#6a8a50")
+			if rng.random() < 0.64:
+				draw.point((x + 3, base - 5), fill="#d1b667" if mature else "#adc397")
 
 
 def school():
@@ -68,6 +75,19 @@ def school():
 	draw.rectangle((49, 56, 79, 61), fill="#c66f53")
 	draw.rectangle((2, 88, 125, 94), fill="#8c8d83")
 	draw.line((3, 88, 124, 88), fill="#cac4a5")
+	for x in (3, 34, 90, 122):
+		draw.line((x, 38, x, 87), fill="#a88867", width=2)
+		draw.line((x + 2, 39, x + 2, 87), fill="#f0d5a3")
+	draw.rectangle((47, 78, 81, 89), fill="#ba9f79", outline="#807660")
+	draw.line((49, 82, 80, 82), fill="#e3c294")
+	draw.line((49, 87, 80, 87), fill="#e3c294")
+	draw.rectangle((44, 40, 82, 49), fill="#70897c", outline="#5d6b58")
+	for x in range(49, 79, 7):
+		draw.line((x, 43, x + 4, 43), fill="#ebd29d")
+		draw.line((x + 1, 46, x + 2, 46), fill="#c5c2a1")
+	draw.line((91, 3, 91, 24), fill="#73644a")
+	draw.polygon([(91, 4), (110, 4), (109, 13), (91, 12)], fill="#ad6551")
+	draw.line((93, 5, 108, 5), fill="#d59371")
 	return image
 
 
@@ -87,6 +107,15 @@ def shelter():
 	draw.rectangle((92, 36, 113, 52), fill="#ebdb9b", outline="#475e62")
 	for y in (40, 43, 47, 49):
 		draw.line((96, y, 109, y), fill="#85998c")
+	draw.polygon([(7, 61), (117, 61), (122, 63), (8, 63)], fill=(48, 58, 54, 85))
+	draw.rectangle((13, 39, 33, 53), fill="#caab79", outline="#536864")
+	for x in (16, 22, 27):
+		draw.line((x, 42, x + 2, 48), fill="#688780")
+	draw.line((44, 46, 83, 46), fill="#cda576")
+	draw.line((46, 55, 46, 59), fill="#5f584c")
+	draw.line((80, 55, 80, 59), fill="#5f584c")
+	for x in (7, 116):
+		draw.line((x, 57, x + 3, 57), fill="#b78f5a")
 	return image
 
 
@@ -116,10 +145,15 @@ def park_prop(draw, kind):
 		for x, y in ((7, 15), (12, 11), (16, 17), (20, 13), (24, 16)):
 			draw.ellipse((x, y, x + 3, y + 3), fill="#eac47c" if x % 2 else "#e78d7d")
 	elif kind == "fountain":
-		draw.ellipse((0, 12, 31, 29), fill="#506164")
+		draw.ellipse((2, 14, 31, 30), fill=(47, 61, 51, 81))
+		draw.ellipse((0, 12, 31, 28), fill="#74867c", outline="#506164")
 		draw.ellipse((0, 9, 31, 25), fill="#d6c9ac", outline="#859486")
 		draw.ellipse((3, 12, 28, 23), fill="#529194")
-		draw.arc((5, 12, 26, 21), 5, 175, fill="#8bbaba")
+		draw.arc((4, 12, 27, 21), 5, 175, fill="#8bbaba")
+		draw.arc((9, 14, 23, 21), 5, 180, fill="#91b4a5")
+		draw.line((11, 20, 21, 20), fill="#5f9ca0")
+		draw.point((26, 19), fill="#c0d1b3")
+		draw.point((6, 19), fill="#c0d1b3")
 		draw.line((15, 17, 15, 5), fill="#c2dcd0", width=2)
 		draw.arc((8, 5, 16, 17), 185, 340, fill="#a3c6bb")
 		draw.arc((15, 5, 23, 17), 200, 355, fill="#a3c6bb")
@@ -130,10 +164,14 @@ def park_prop(draw, kind):
 
 
 def deck(draw):
-	draw.rectangle((0, 0, 31, 31), fill="#a68964")
+	draw.rectangle((0, 0, 31, 31), fill="#a98a66")
 	for y in range(0, 32, 8):
 		draw.line((0, y, 31, y), fill="#674f42")
 		draw.line((1, y + 1, 30, y + 1), fill="#c3a47a")
+		for x in (7, 21):
+			draw.line((x + y % 3, y + 3, x + 6, y + 3), fill="#927755")
+			draw.line((x + 1, y + 6, x + 4, y + 6), fill="#b69b73")
+	draw.arc((12, 10, 20, 15), 0, 320, fill="#8b7356")
 	for x in (4, 27):
 		for y in (3, 11, 19, 27):
 			draw.point((x, y), fill="#6f5e4a")
@@ -178,12 +216,18 @@ def banyan():
 	rng = Random("suburb banyan")
 	for x, y, w, h in ((29, 36, 25, 17), (64, 36, 27, 19), (18, 28, 17, 14),
 					  (47, 21, 28, 18), (70, 26, 23, 15), (45, 37, 21, 16)):
-		draw.ellipse((x-w, y-h, x+w, y+h), fill="#435e48", outline="#384b40")
-		draw.ellipse((x-w+3, y-h+2, x+w-3, y+h-5), fill="#718951")
-		for _ in range(28):
+		outline = [(x-w, y), (x-w+2, y-h//2), (x-w//2, y-h+3),
+				   (x-w//4, y-h+1), (x+w//4, y-h), (x+w//2, y-h+3),
+				   (x+w-3, y-h//2), (x+w, y+1), (x+w//2, y+h-2),
+				   (x, y+h), (x-w//2, y+h-3), (x-w+2, y+h//3)]
+		draw.polygon(outline, fill="#4c694a", outline="#394f42")
+		draw.polygon([(x-w+4,y-1), (x-w//2,y-h+5), (x,y-h+3), (x+w//2,y-h+6),
+					  (x+w-5,y-3), (x+w//3,y+h//2), (x-w//2,y+h//2)], fill="#728a56")
+		for _ in range(35):
 			dx, dy = rng.randrange(-w, w), rng.randrange(-h, h)
-			if (dx/w)**2 + (dy/h)**2 < 0.7:
-				draw.line((x+dx, y+dy, x+dx+2, y+dy), fill=rng.choice(("#61794b", "#85995d", "#9aa970")))
+			if (dx/w)**2 + (dy/h)**2 < 0.65:
+				tone = rng.choice(("#687e50", "#879c60", "#a1ac73")) if dy < 2 else "#57744d"
+				draw.line((x+dx, y+dy, x+dx+2, y+dy), fill=tone)
 	return image
 
 

@@ -18,6 +18,7 @@ var _warned_icon_paths: Dictionary[String, bool] = {}
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_clear_slot()
 
 
@@ -29,6 +30,8 @@ func _gui_input(event: InputEvent) -> void:
 	if mouse_event.button_index != MOUSE_BUTTON_LEFT or not mouse_event.pressed:
 		return
 
+	if focus_mode == FOCUS_ALL:
+		grab_focus()
 	slot_clicked.emit()
 	accept_event()
 

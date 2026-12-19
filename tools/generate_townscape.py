@@ -158,6 +158,27 @@ def house(wall, roof, trim, detail):
         draw.rectangle((71, 66, 84, 75), fill=trim, outline=INK)
         for y in (68, 70, 72):
             draw.line((73, y, 82, y), fill="#dec699")
+    if detail == "tailor":
+        draw.polygon([(6, 24), (12, 11), (80, 11), (92, 25), (88, 31), (5, 31)], fill=roof)
+        for x in range(12, 84, 5):
+            draw.line((x, 13, x + (x - 45) // 10, 27), fill="#adc0ad")
+        draw.line((8, 30, 88, 30), fill="#49584e", width=2)
+        draw.rectangle((33, 63, 64, 69), fill="#c7a58b", outline="#62584b")
+        draw.line((37, 65, 59, 65), fill="#e3bd96")
+        for x, cloth in ((38, "#b78878"), (48, "#77978c"), (57, "#d8ba8a")):
+            draw.polygon([(x-2, 71), (x+1, 69), (x+5, 72), (x+3, 79), (x-1, 78)], fill=cloth)
+    elif detail == "grocery":
+        draw.rectangle((4, 11, 90, 27), fill=wall, outline="#746e55")
+        draw.line((5, 12, 89, 12), fill="#ead6a7", width=2)
+        for x in (18, 31, 49, 68, 79):
+            draw.rectangle((x, 18, x + 4, 21), fill="#7e8868")
+        draw.line((4, 27, 90, 27), fill="#7b7154", width=3)
+        for x in range(30, 69, 6):
+            draw.polygon([(x, 66), (x+6, 66), (x+8, 72), (x-2, 72)],
+                         fill=trim if x % 12 == 0 else "#ecce96")
+        draw.line((28, 73, 71, 73), fill="#534f47")
+    for x, y in ((11, 72), (78, 42), (82, 62), (12, 43), (29, 82)):
+        draw.line((x, y, x + 2, y + 1, x + 1, y + 4), fill="#a08e6e")
     for x in (12, 77):
         draw.rectangle((x, 85, x + 7, 91), fill="#9c664d", outline=INK)
         draw.ellipse((x - 2, 79, x + 9, 86), fill=LEAF, outline="#475945")

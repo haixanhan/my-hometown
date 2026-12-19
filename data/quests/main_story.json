@@ -1,0 +1,691 @@
+{
+  "version": 1,
+  "chapters": [
+    "Người mới đến",
+    "Nhịp sống thị trấn",
+    "Những bí mật của thị trấn",
+    "Lễ hội thị trấn"
+  ],
+  "points": {
+    "notice": ["neighborhood", 294, 318, "Bảng chào khu phố", "board"],
+    "lan": ["neighborhood", 98, 180, "Tiệm bánh Cô Lan", "note"],
+    "sau": ["neighborhood", 515, 170, "Góc bếp Bà Sáu", "note"],
+    "tuan": ["neighborhood", 447, 606, "Tuấn · sân chung", "tuan"],
+    "park": ["cong_vien", 554, 411, "Tuấn · đài phun Hoa Sứ", "tuan"],
+    "tuan_center": ["trung_tam", 988, 576, "Tuấn · Quảng trường Bưu điện", "tuan"],
+    "hoa": ["neighborhood", 409, 195, "Ghi chú của Cô Hoa", "note"],
+    "market": ["cho", 404, 270, "Bảng phân việc đầu chợ", "board"],
+    "greens": ["cho", 220, 297, "Góc rau của Cô Mai", "table"],
+    "fish": ["cho", 1061, 288, "Góc cân cá Chú Bảy", "table"],
+    "dry": ["cho", 664, 277, "Dãy hàng khô của Cô Hạnh", "table"],
+    "market_desk": ["cho", 379, 424, "Quầy thử sân chợ", "table"],
+    "market_leaves": ["cho", 542, 490, "Bàn ráo lá chuối", "table"],
+    "market_steamer": ["cho", 694, 437, "Quầy cho mượn xửng", "table"],
+    "market_bench": ["cho", 477, 489, "Bà khách bên quầy thử", "guest"],
+    "school": ["truong_hoc", 864, 589, "Sân chờ Hoa Sen", "board"],
+    "river": ["bo_song", 1042, 488, "Lối xuống cầu gỗ", "note"],
+    "field": ["canh_dong", 716, 566, "Chòi nông cụ Bàu Sen", "note"],
+    "garden": ["ngoai_o", 970, 603, "Đầu Xóm Vườn", "note"],
+    "archive": ["trung_tam", 939, 552, "Góc cà phê Bưu điện", "note"],
+    "shared_yard": ["neighborhood", 477, 595, "Sân chung", "yard"],
+    "invite_lan": ["neighborhood", 110, 168, "Lời mời cho Cô Lan", "note"],
+    "invite_sau": ["neighborhood", 521, 181, "Lời mời cho Bà Sáu", "note"],
+    "invite_mai": ["cho", 247, 297, "Lời mời ở sạp rau", "note"],
+    "food": ["neighborhood", 497, 560, "Bàn món nhà làm", "stall"],
+    "flags": ["neighborhood", 442, 554, "Cột treo cờ sân chung", "table"],
+    "game": ["neighborhood", 405, 562, "Ô ăn quan sân chung", "table"],
+    "festival": ["neighborhood", 456, 535, "Ngày hội ở sân chung", "stall"]
+  },
+  "quests": [
+    {
+      "chapter": 1,
+      "id": "story_01",
+      "title": "Xin chào hàng xóm",
+      "summary": "Đọc lời chào rồi ghé hai hàng xóm quanh ngã rẽ.",
+      "stages": [
+        {
+          "need": 1,
+          "steps": [
+            {
+              "id": "read_welcome",
+              "target": "notice",
+              "title": "Lời nhắn của xóm",
+              "text": "Chào người mới! Bên trái có tiệm bánh Cô Lan. Bà Sáu hay ngồi bên bếp gần tiệm tạp hóa. Chiều ghé sân chung uống trà nhé.",
+              "action": "Đọc lời chào"
+            }
+          ]
+        },
+        {
+          "need": 2,
+          "steps": [
+            {
+              "id": "meet_lan",
+              "target": "lan",
+              "title": "Cô Lan ở đầu phố",
+              "text": "Cô Lan: «Nhà cháu ở gần sân chung phải không? Nhà nào dọn đến, người ta cũng mang sang một ổ bánh nóng. Khi rảnh ghé cô nhờ một việc nhỏ nhé.»",
+              "action": "Chào Cô Lan",
+              "npc": "NPC_CoLan"
+            },
+            {
+              "id": "meet_sau",
+              "target": "sau",
+              "title": "Bếp nhà Bà Sáu",
+              "text": "Bà Sáu: «Cái sân lát gạch sau dãy nhà từng đông lắm. Nếu cháu thấy thằng Tuấn quanh đó, hỏi nó xem còn giữ ảnh cũ không.»",
+              "action": "Chào Bà Sáu",
+              "npc": "NPC_BaSau"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "id": "story_02",
+      "title": "Người bạn mới",
+      "summary": "Gặp Tuấn và đi theo lối phía tây tới Công viên.",
+      "stages": [
+        {
+          "legacy": "deliver_bread",
+          "text": "Nhận bánh ở tiệm Cô Lan, giao đúng người rồi quay lại tiệm nhận tiền công."
+        },
+        {
+          "need": 1,
+          "steps": [
+            {
+              "id": "meet_tuan",
+              "target": "tuan",
+              "title": "Tuấn ở sân chung",
+              "text": "Tuấn cầm một viên phấn cụt. «Hồi trước mỗi nhà vẽ một ô ở sân này. Đi Công viên với mình nhé. Qua cổng Hoa Sen, cứ giữ lối dạo bên trái rồi tìm vòi phun.»",
+              "action": "Hẹn Tuấn ở đài phun"
+            }
+          ]
+        },
+        {
+          "need": 1,
+          "steps": [
+            {
+              "id": "park_tuan",
+              "target": "park",
+              "title": "Dấu phấn cạnh vòi phun",
+              "text": "Tuấn: «Bác Tư vừa hỏi mình có thấy mèo không. Nó chạy khi cháu tới gần, nhưng hay vòng qua lối đá. Thử đón ở đoạn rẽ và nhấn E khi áp sát.»",
+              "action": "Qua gặp Bác Tư"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "id": "story_03",
+      "title": "Hẹn ở sân chung",
+      "summary": "Đưa mèo về rồi gặp mọi người ở sân chung.",
+      "stages": [
+        {
+          "legacy": "find_lost_cat",
+          "text": "Gặp Bác Tư, tìm mèo ở Công viên, dẫn về vùng trước nhà bác rồi nói chuyện để nhận thưởng."
+        },
+        {
+          "need": 1,
+          "steps": [
+            {
+              "id": "yard_invite",
+              "target": "tuan",
+              "title": "Cuộc hẹn sau khi đưa mèo về",
+              "text": "Tuấn: «Bác Tư bảo ngày trước tiểu thương chợ từng đem đồ sang đây góp hội. Cô Hoa có ghi lại tên mấy sạp. Mình ghé Cô Hoa trước rồi ra chợ nhé.»",
+              "action": "Nhận lời ra chợ"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "id": "story_04",
+      "title": "Buổi sáng ở chợ",
+      "summary": "Làm quen với đường mua đồ rồi giúp hai trong ba sạp.",
+      "stages": [
+        {
+          "legacy": "buy_fish_sauce",
+          "text": "Nhận tiền ứng của Bà Sáu, mua nước mắm ở tiệm Cô Hoa, mang về rồi nhận thưởng. Nếu tiệm nghỉ, hỏi Cô Hoa về phần nước mắm nhiệm vụ."
+        },
+        {
+          "need": 1,
+          "steps": [
+            {
+              "id": "market_list",
+              "target": "hoa",
+              "title": "Mẩu giấy của Cô Hoa",
+              "text": "Cô Hoa đánh dấu ba chỗ cần một tay: rổ rau, bàn cân cá và bảng giá hàng khô. Chọn hai chỗ tiện đường. Cô Mai nhờ cháu ghé bàn thông tin sau đó.",
+              "action": "Đọc danh sách sạp"
+            }
+          ]
+        },
+        {
+          "need": 1,
+          "steps": [
+            {
+              "id": "market_arrival",
+              "target": "market",
+              "title": "Đọc bảng phân việc ở chợ",
+              "text": "Theo lối lát gạch qua cổng chợ. Rổ rau ở đầu dãy, hàng khô ở lối giữa và cân cá sâu hơn về phía phải. Cô Mai nhắn: «Ghé hai sạp rồi mang những lời cháu nghe được về quầy thử nhé.»",
+              "action": "Chọn hai sạp để ghé"
+            }
+          ]
+        },
+        {
+          "need": 2,
+          "steps": [
+            {
+              "id": "help_greens",
+              "target": "greens",
+              "title": "Rổ rau đầu sạp",
+              "text": "Rau thơm để trên rổ nhỏ bên mép bàn. Giỏ rau canh đặt thấp hơn để người mua nhấc lên dễ. Cô Mai nhờ cháu trả rổ về đúng chỗ.",
+              "action": "Đặt rổ rau lên bàn",
+              "answer": "small",
+              "options": [
+                {"id": "small", "label": "Đặt rau thơm vào rổ nhỏ", "feedback": "Cô Mai đặt rổ thơm ngay mép bàn để khách dễ chọn."},
+                {"id": "low", "label": "Đặt rau thơm vào giỏ thấp", "feedback": "Giỏ thấp dành cho rau canh. Nhìn rổ nhỏ sát mép bàn."}
+              ]
+            },
+            {
+              "id": "help_fish",
+              "target": "fish",
+              "title": "Đầu cầu cân",
+              "text": "Chú Bảy kê lại bàn cân sau mưa. Vệt phấn trắng đánh dấu chân thấp, chèn một miếng kê vào đó thì đĩa cân đứng ngang.",
+              "action": "Giúp kê bàn cân",
+              "answer": "chalk",
+              "options": [
+                {"id": "chalk", "label": "Kê ở chân có vệt phấn", "feedback": "Đĩa cân đứng ngang. Chú Bảy đem miếng kê thừa cất đi."},
+                {"id": "other", "label": "Kê ở chân phía đối diện", "feedback": "Đĩa cân nghiêng thêm. Vệt phấn đánh dấu chân thấp."}
+              ]
+            },
+            {
+              "id": "help_dry",
+              "target": "dry",
+              "title": "Bảng giá hàng khô",
+              "text": "Tấm giá gạo bị lẫn sang mép kệ đậu. Cô Hạnh đọc lại giá để cháu dựng tấm bảng về đúng vị trí.",
+              "action": "Xếp lại bảng giá",
+              "answer": "rice",
+              "options": [
+                {"id": "rice", "label": "Đặt bảng giá cạnh bao gạo", "feedback": "Khách có thể đọc đúng giá trước khi nhờ cân gạo."},
+                {"id": "beans", "label": "Để bảng ở kệ đậu", "feedback": "Tấm bảng này ghi giá gạo. Hai món có bảng riêng."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "id": "story_05",
+      "title": "Hương vị ngày xưa",
+      "summary": "Đối chiếu hai lời kể để tìm món từng đem đến hội.",
+      "stages": [
+        {
+          "need": 2,
+          "steps": [
+            {
+              "id": "recipe_mai",
+              "target": "greens",
+              "title": "Lời kể của Cô Mai",
+              "text": "«Mẹ cô dùng nếp còn nguyên hạt, ngâm từ đêm. Mang sang sân chung là đặt cả xửng lên bàn. Nhà nào tới cũng tự gắp một ít.»",
+              "action": "Ghi chuyện về nếp"
+            },
+            {
+              "id": "recipe_hanh",
+              "target": "dry",
+              "title": "Lời kể của Cô Hạnh",
+              "text": "«Rổ cô đựng đậu xanh đãi vỏ. Xa mấy căn còn ngửi thấy nếp hấp. Hồi hội còn đông, bà cụ cạnh cầu mang lá chuối đến lót đĩa.»",
+              "action": "Ghi chuyện về đậu"
+            }
+          ]
+        },
+        {
+          "need": 1,
+          "steps": [
+            {
+              "id": "choose_recipe",
+              "target": "market_desk",
+              "title": "Món nào hợp cả hai lời kể?",
+              "text": "Một người nhớ nếp hấp. Người kia nhớ đậu xanh và lá chuối. Chọn món có đủ hai nguyên liệu chính.",
+              "action": "Đối chiếu công thức",
+              "answer": "xoi",
+              "options": [
+                {
+                  "id": "xoi",
+                  "label": "Xôi đậu xanh",
+                  "feedback": "Đúng rồi. Nếp và đậu xanh đều có trong món xôi."
+                },
+                {
+                  "id": "canh",
+                  "label": "Canh rau thơm",
+                  "feedback": "Canh không dùng nếp hấp. Đọc lại hai lời kể."
+                },
+                {
+                  "id": "banh",
+                  "label": "Bánh mì nướng",
+                  "feedback": "Bánh mì nướng không dùng nếp hấp. Thử lại nhé."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "id": "story_06",
+      "title": "Quầy thử ngày hội",
+      "summary": "Mượn dụng cụ, chia xôi theo phiếu và gặp người giữ ảnh.",
+      "stages": [
+        {
+          "need": 2,
+          "steps": [
+            {
+              "id": "market_leaves",
+              "target": "market_leaves",
+              "title": "Lá lót phần xôi",
+              "text": "Cô Hạnh để hai bó lá ở đầu dãy ăn uống. Bó mới rửa còn đọng nước. Cô nhờ lấy bó trên rá đã lau, để hộp xôi cầm đi khỏi bị ướt.",
+              "action": "Lấy lá trên rá"
+            },
+            {
+              "id": "market_steamer",
+              "target": "market_steamer",
+              "title": "Mượn xửng của quầy nước",
+              "text": "Chủ quầy cất sẵn một xửng xôi đậu với ba phiếu thử. Mỗi phiếu ghi lượng lá lót, muỗng xôi và muỗng đậu riêng. Xửng đã được ghi vào sổ mượn của Cô Mai.",
+              "action": "Mang xửng về quầy thử"
+            }
+          ]
+        },
+        {
+          "need": 1,
+          "steps": [
+            {
+              "id": "market_tray_one",
+              "target": "market_desk",
+              "title": "Chia xôi · Phần dùng tại chợ",
+              "text": "Phiếu 1/3. Người mua muốn ăn ngay: một lá lót, hai muỗng xôi và một muỗng đậu.",
+              "action": "Gửi khay",
+              "tray": [1, 2, 1]
+            }
+          ]
+        },
+        {
+          "need": 1,
+          "steps": [
+            {
+              "id": "market_tray_two",
+              "target": "market_desk",
+              "title": "Chia xôi · Phần mang về",
+              "text": "Phiếu 2/3. Phần này dành cho hai người: hai lá để gói, ba muỗng xôi và hai muỗng đậu.",
+              "action": "Gửi khay",
+              "tray": [2, 3, 2]
+            }
+          ]
+        },
+        {
+          "need": 1,
+          "steps": [
+            {
+              "id": "market_tray_three",
+              "target": "market_desk",
+              "title": "Chia xôi · Phần ăn thử",
+              "text": "Phiếu 3/3. Một bé muốn nếm riêng vị nếp. Chuẩn bị một lá lót với một muỗng xôi trắng từ góc xửng. Chừa phần đậu trong rổ.",
+              "action": "Gửi khay",
+              "tray": [1, 1, 0]
+            }
+          ]
+        },
+        {
+          "need": 1,
+          "steps": [
+            {
+              "id": "market_demo",
+              "target": "market_desk",
+              "title": "Bày thử một góc quầy",
+              "text": "Cô Mai mang ba phần xôi vừa chia sang cho khách. Cháu muốn ghi gì trên bảng để người ngang qua biết đây là món của sân chung?",
+              "action": "Chọn lời giới thiệu",
+              "options": [
+                {
+                  "id": "memo",
+                  "label": "Ghi chuyện về xửng xôi của xóm",
+                  "feedback": "Bà khách ở ghế nghỉ nhận ra chuyện xửng xôi của xóm."
+                },
+                {
+                  "id": "food",
+                  "label": "Ghi món và nguyên liệu dễ nhớ",
+                  "feedback": "Bà khách ở ghế nghỉ nhận ra mùi nếp đậu."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "need": 1,
+          "steps": [
+            {
+              "id": "market_guest",
+              "target": "market_bench",
+              "title": "Người khách nhớ buổi hội",
+              "text": "Bà khách để phần xôi lên đùi và mở chiếc túi vải. «Hồi trước bà phụ ghi tên người mang đồ tới. Có người gửi bà một tấm ảnh rồi đi mất. Bà gửi nó ở quầy, cháu về đó lấy nhé.»",
+              "action": "Hẹn nhận ảnh ở quầy"
+            }
+          ]
+        },
+        {
+          "need": 1,
+          "steps": [
+            {
+              "id": "take_photo",
+              "target": "market_desk",
+              "title": "Tấm ảnh sau tấm bảng",
+              "text": "Cô Mai nhấc phong bì bà khách vừa gửi lên. «Góc mái ngói và hai vạch phấn này có thể ở trường. Người đứng phía sau cũng từng mang thư ra quầy Bưu điện.»",
+              "action": "Cất ảnh vào sổ tay",
+              "document": "photo"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "id": "story_07",
+      "title": "Tấm ảnh cũ",
+      "summary": "Kiểm tra hai trong ba dấu rồi đối chiếu với Tuấn ở Trung tâm.",
+      "stages": [
+        {
+          "need": 2,
+          "steps": [
+            {
+              "id": "photo_school",
+              "target": "school",
+              "title": "Vạch phấn ở trường Hoa Sen",
+              "text": "Hai vạch trắng chạy sát mép sân. Mái ngói và chân tường khớp với góc ảnh. Đây là nơi người chụp đứng, còn mọi người trong ảnh đang cầm đồ đi về sân chung.",
+              "action": "Đối chiếu vạch phấn",
+              "document": "photo"
+            },
+            {
+              "id": "photo_river",
+              "target": "river",
+              "title": "Tay cầu và bụi lau",
+              "text": "Mép cầu có nan gỗ và bụi lau cao. Góc ảnh lại dựng trên nền gạch. Người bán lá chuối ở đây có thể biết người cầm thư.",
+              "action": "Ghi dấu ở cầu",
+              "document": "photo"
+            },
+            {
+              "id": "photo_field",
+              "target": "field",
+              "title": "Mái chòi Bàu Sen",
+              "text": "Mái chòi thấp và nhìn thẳng ra ruộng. Nó không phải dãy mái dài trong ảnh. Bác gác chòi nhớ có người mang rổ đồ lên trường vào ngày hội.",
+              "action": "Ghi dấu ở chòi",
+              "document": "photo"
+            }
+          ]
+        },
+        {
+          "need": 1,
+          "steps": [
+            {
+              "id": "photo_confirm",
+              "target": "tuan_center",
+              "title": "Tuấn ghép lại đường đi",
+              "text": "Tuấn: «Góc mái ngói dài, nền gạch phẳng và hai vạch phấn trong ảnh cùng chỉ về một chỗ. Xem lại ảnh rồi thử chỉ nơi người chụp đứng. Sau đó mình hỏi phong thư ở bàn Bưu điện.»",
+              "action": "Đọc địa chỉ ở Bưu điện",
+              "answer": "school",
+              "options": [
+                {"id": "school", "label": "Sân trường Hoa Sen", "feedback": "Đúng rồi. Người chụp đứng trên sân trường, nhìn về đường dẫn tới sân chung."},
+                {"id": "river", "label": "Tay cầu gỗ", "feedback": "Tay cầu có nan gỗ. Trong ảnh, vạch phấn nằm trên nền gạch."},
+                {"id": "field", "label": "Chòi nông cụ ở Bàu Sen", "feedback": "Mái chòi ngắn và nhìn ra ruộng. Thử đối chiếu lại mái ngói dài."}
+              ],
+              "document": "photo"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "id": "story_08",
+      "title": "Lá thư chưa gửi",
+      "summary": "Tìm người nhận thư qua Xóm Vườn hoặc Bờ sông.",
+      "stages": [
+        {
+          "need": 1,
+          "steps": [
+            {
+              "id": "read_letter",
+              "target": "archive",
+              "title": "Phong thư chưa gửi",
+              "text": "«Gửi người mang lá chuối qua cầu. Nếu hội lại mở, mình xin giữ một bàn nhỏ ở sân chung để mọi người còn chỗ ngồi.» Mặt sau chỉ ghi: đầu Xóm Vườn, cạnh lối xuống cầu.",
+              "action": "Mở thư và ghi địa chỉ",
+              "document": "letter"
+            }
+          ]
+        },
+        {
+          "need": 1,
+          "steps": [
+            {
+              "id": "letter_garden",
+              "target": "garden",
+              "title": "Hỏi ở đầu Xóm Vườn",
+              "text": "Người dân nhận ra nét chữ trên phong bì. «Chị ấy đem lá chuối ra cầu mỗi sáng. Hôm nay tôi gặp chị ấy ngay đầu xóm, cứ để tôi mời chị ấy đọc cùng cháu.»",
+              "action": "Trao thư ở Xóm Vườn",
+              "document": "letter"
+            },
+            {
+              "id": "letter_river",
+              "target": "river",
+              "title": "Hỏi người bán lá ở cầu",
+              "text": "Người bán lá chuối nhìn tấm ảnh rồi nhận ra lời nhắn. «Lâu rồi không ai hỏi về cái bàn đó. Cháu mang thư về sân chung nhé, tôi sẽ tới.»",
+              "action": "Đọc thư ở cầu",
+              "document": "letter"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "id": "story_09",
+      "title": "Ký ức khu phố",
+      "summary": "Dọn sân chung cùng Tuấn để có chỗ dựng ngày hội.",
+      "stages": [
+        {
+          "need": 1,
+          "steps": [
+            {
+              "id": "yard_story",
+              "target": "tuan",
+              "title": "Chuyện về chiếc bàn cũ",
+              "text": "Tuấn đọc lại dòng cuối. «Mình dọn một góc trước thôi, để ngõ vẫn có chỗ qua. Kê bàn vào cạnh bồn cây, lối giữa để trẻ con chơi.»",
+              "action": "Chọn góc dọn sân",
+              "document": "letter"
+            }
+          ]
+        },
+        {
+          "need": 1,
+          "steps": [
+            {
+              "id": "restore_yard",
+              "target": "shared_yard",
+              "title": "Khôi phục góc sân",
+              "text": "Cùng kéo ghế về phía bồn cây và lau mặt bàn gỗ. Một tấm khăn được trải ra, đủ cho ấm trà và hai chiếc ghế.",
+              "action": "Kê lại bàn ở sân chung"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 4,
+      "id": "story_10",
+      "title": "Những bàn tay góp sức",
+      "summary": "Chọn một chủ đề và chuyển lời mời đến hai người.",
+      "stages": [
+        {
+          "need": 1,
+          "steps": [
+            {
+              "id": "theme",
+              "target": "shared_yard",
+              "title": "Chọn chủ đề ngày hội",
+              "text": "Bếp hàng xóm dành một góc cho món nhà làm. Sân chơi tuổi thơ chừa khoảng lát gạch cho ô ăn quan và chuyện ngày trước. Cả hai đều có một bàn để hàng xóm ngồi lại.",
+              "action": "Chọn chủ đề",
+              "options": [
+                {
+                  "id": "kitchen",
+                  "label": "Bếp hàng xóm",
+                  "feedback": "Sân sẽ có bàn xôi và phần trà để người ghé chia nhau."
+                },
+                {
+                  "id": "games",
+                  "label": "Sân chơi tuổi thơ",
+                  "feedback": "Sân sẽ có ô ăn quan, phấn và cờ vải."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "need": 2,
+          "steps": [
+            {
+              "id": "invite_lan",
+              "target": "invite_lan",
+              "title": "Lời mời gửi Cô Lan",
+              "text": "«Cô ghé được. Nếu còn bánh cuối mẻ, cô gói mang qua. Để cô để lại tờ hẹn này ở cửa cho người nhà khỏi tìm.»",
+              "action": "Chuyển lời mời cho Cô Lan",
+              "npc": "NPC_CoLan"
+            },
+            {
+              "id": "invite_sau",
+              "target": "invite_sau",
+              "title": "Lời mời gửi Bà Sáu",
+              "text": "«Bà góp ấm trà. Đừng kê bàn lấn lối về nhà, mấy đứa nhỏ chạy ngang dễ ngã.»",
+              "action": "Chuyển lời mời cho Bà Sáu",
+              "npc": "NPC_BaSau"
+            },
+            {
+              "id": "invite_mai",
+              "target": "invite_mai",
+              "title": "Lời mời gửi Cô Mai",
+              "text": "«Cô mang ít lá chuối và đậu xanh. Gọi cô khi dựng quầy để cô liệu chừa một rổ rau cho bữa tối.»",
+              "action": "Chuyển lời mời cho Cô Mai",
+              "npc": "NPC_CoMai"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 4,
+      "id": "story_11",
+      "title": "Trước giờ khai hội",
+      "summary": "Hoàn thành hai trong ba trạm ở sân chung.",
+      "stages": [
+        {
+          "need": 2,
+          "steps": [
+            {
+              "id": "prep_food",
+              "target": "food",
+              "title": "Bày bàn món nhà làm",
+              "text": "Các nhà gửi sẵn xửng xôi và ấm trà. Mâm nên ở đầu bàn thấp để người lớn tuổi dễ lấy. Chừa một đĩa rỗng cho phần góp sau.",
+              "action": "Bày mâm và chừa một đĩa"
+            },
+            {
+              "id": "prep_flags",
+              "target": "flags",
+              "title": "Treo cờ dọc bồn cây",
+              "text": "Một sợi cờ vải chạy men theo bồn cây. Buộc xong nhớ lùi lại nhìn để phần vải nằm gọn bên sân.",
+              "action": "Buộc cờ về phía sân"
+            },
+            {
+              "id": "prep_game",
+              "target": "game",
+              "title": "Thử một lượt ô ăn quan",
+              "text": "Ô bắt đầu có ba quân. Rải mỗi ô kế bên đúng một quân theo chiều đã chọn. Ba quân sẽ phủ được mấy ô?",
+              "action": "Thử rải quân",
+              "answer": "three",
+              "options": [
+                {
+                  "id": "one",
+                  "label": "Một ô",
+                  "feedback": "Mỗi ô chỉ nhận một quân. Thử lại với đủ ba quân."
+                },
+                {
+                  "id": "three",
+                  "label": "Ba ô kế tiếp",
+                  "feedback": "Ba quân phủ đúng ba ô. Tuấn xếp lại quân cho lượt đầu."
+                },
+                {
+                  "id": "five",
+                  "label": "Năm ô",
+                  "feedback": "Hai ô sẽ thiếu quân. Thử lại nhé."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 4,
+      "id": "story_12",
+      "title": "Một góc phố nhỏ",
+      "summary": "Khai hội khi sẵn sàng, tham gia và xem cảnh kết.",
+      "stages": [
+        {
+          "need": 1,
+          "steps": [
+            {
+              "id": "start_festival",
+              "target": "festival",
+              "title": "Khai hội ở sân chung",
+              "text": "Hai trạm đã sẵn sàng. Mọi người đang đứng ở rìa sân. Khai hội tại giờ hiện tại trong game.",
+              "action": "Khai hội ngay"
+            }
+          ]
+        },
+        {
+          "need": 1,
+          "steps": [
+            {
+              "id": "join_festival",
+              "target": "festival",
+              "title": "Một việc nhỏ trong ngày hội",
+              "text": "Có người mang tới điều họ đã hứa. Tuấn nhường chỗ cạnh bàn và mời cháu chọn việc đầu tiên trong buổi hội.",
+              "action": "Tham gia ngày hội",
+              "options": [
+                {
+                  "id": "share",
+                  "label": "Chia phần xôi cho hàng xóm",
+                  "feedback": "Mọi người chuyền tay nhau mâm xôi. Bà Sáu rót thêm một ấm trà."
+                },
+                {
+                  "id": "play",
+                  "label": "Chơi một lượt cùng Tuấn",
+                  "feedback": "Tuấn nhường lượt đi đầu và gọi mấy người mới tới ngồi xem."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "need": 1,
+          "steps": [
+            {
+              "id": "closing",
+              "target": "tuan",
+              "title": "Một chỗ để quay về",
+              "text": "Tuấn nhìn ra ngõ: «Hôm cháu mới tới, ở đây chỉ có mấy cái ghế. Giờ ai qua cũng hỏi còn chỗ ngồi không. Mai ghé nữa nhé.»",
+              "action": "Xem cảnh kết"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -178,13 +178,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			_use_food(_inventory_ui.get_selected_item_id())
 			get_viewport().set_input_as_handled()
 			return
-		if key == KEY_L:
-			if _current == "journal":
-				_close_panel()
-			elif not _interaction.is_gameplay_input_locked() and not _interaction.dialogue_open:
-				_open_panel("journal")
-			get_viewport().set_input_as_handled()
-			return
+	if event.is_action_pressed("toggle_life_journal"):
+		if _current == "journal":
+			_close_panel()
+		elif not _interaction.is_gameplay_input_locked() and not _interaction.dialogue_open:
+			_open_panel("journal")
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("interact") and not _interaction.is_gameplay_input_locked() and not _interaction.dialogue_open:
 		var point: POINT = _interaction.get_prompt_target() as POINT
 		if point != null and point.outdoor != _area.is_player_indoors() and point.overlaps_body(_player):
@@ -373,10 +373,17 @@ func _transfer_storage(id: String, into_storage: bool) -> void:
 
 
 func _render_decor() -> void:
-	_panel.display("Trang trí nhà", "Bàn nhỏ, đèn và chậu cây." if state.house_upgraded else "Lắp bàn nhỏ, đèn và chậu cây trong nhà.")
+	var can_buy: bool = _can_spend(RULES.HOUSE_UPGRADE_PRICE)
+	var detail: String = "Bộ nội thất gồm bàn nhỏ, đèn và chậu cây."
+	if state.house_upgraded:
+		detail = "Đã lắp bàn nhỏ, đèn và chậu cây trong nhà."
+	elif not can_buy:
+		var available: int = maxi(0, WalletManager.get_balance() - QuestManager.get_fish_sauce_reserve())
+		detail += "\nCó thể chi %s." % WalletManager.format_vnd(available)
+	_panel.display("Trang trí nhà", detail)
 	_panel.add_action(
 		"Đã lắp bộ nội thất" if state.house_upgraded else "Mua bộ nội thất · %s" % WalletManager.format_vnd(RULES.HOUSE_UPGRADE_PRICE),
-		_buy_decor, not state.house_upgraded and _can_spend(RULES.HOUSE_UPGRADE_PRICE))
+		_buy_decor, not state.house_upgraded and can_buy)
 
 
 func _buy_decor() -> void:

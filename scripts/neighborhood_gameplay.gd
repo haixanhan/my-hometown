@@ -13,6 +13,12 @@ const QUEST_ACTIVITIES = preload("res://scripts/quest_activities.gd")
 
 
 func _ready() -> void:
+	var entry_fade := ColorRect.new()
+	entry_fade.color = Color("#0a1213")
+	entry_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	entry_fade.z_index = 100
+	screen_ui.add_child(entry_fade)
+	entry_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	interaction_manager.call("set_gameplay_input_locked", true)
 	interaction_manager.call("configure_player", player)
 	world_clock.set_process(false)
@@ -52,10 +58,14 @@ func _ready() -> void:
 	world_clock.set_process(true)
 	interaction_manager.call("set_gameplay_input_locked", false)
 	AudioManager.enter_gameplay()
+	var fade: Tween = entry_fade.create_tween()
+	fade.tween_property(entry_fade, "modulate:a", 0.0, 0.22).set_trans(Tween.TRANS_SINE)
+	fade.tween_callback(entry_fade.queue_free)
 
 
 func _return_to_menu() -> void:
 	push_warning("Could not start outdoor gameplay. Returning to the main menu.")
+	get_tree().set_meta(&"world_startup_error", true)
 	get_tree().call_deferred("change_scene_to_file", "res://MainMenu.tscn")
 
 

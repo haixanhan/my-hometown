@@ -6,6 +6,7 @@ const EXPLORATION = preload("res://scripts/town_exploration.gd")
 const PANEL = preload("res://scripts/ui/life_panel.gd")
 const LIFE = preload("res://scripts/life_state.gd")
 const ITEMS = preload("res://scripts/item_database.gd")
+const MAIN_STORY = preload("res://scripts/main_story_activity.gd")
 const WEEKEND := {"weekday": 6, "hours": [480, 720]}
 const WHITE_CAT := {"hours": [1140, 300]}
 const STATUS_TEXT := ["Có thể nhận", "Đang làm", "Chờ trả", "Hoàn thành"]
@@ -27,6 +28,7 @@ var _exploration: EXPLORATION
 var _visit_delay: float = 0.0
 var _wallet_visible := false
 var _rain_offer := false
+var _story: MAIN_STORY
 
 
 func configure(game: Node2D, life: Node) -> void:
@@ -58,6 +60,10 @@ func configure(game: Node2D, life: Node) -> void:
 	_dialogue.dialogue_started.connect(_on_dialogue_started)
 	_dialogue.dialogue_closed.connect(_on_dialogue_closed)
 	InventoryManager.inventory_changed.connect(_quests.check_inventory, CONNECT_DEFERRED)
+	_story = MAIN_STORY.new()
+	_story.name = "MainStory"
+	add_child(_story)
+	_story.configure(game, _panel, _open, _close)
 	_area.get_node("Interiors").room_changed.connect(_on_room_changed)
 	_area.set_quest_marker_provider(_tracked_marker)
 	_exploration = EXPLORATION.new()
@@ -81,18 +87,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		_close()
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventKey and event.pressed and not event.echo:
-		var key: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
-		if key in [KEY_J, KEY_K]:
-			var next: String = "journal" if key == KEY_J else "collection"
-			if _view == next or (_view == "quest" and next == "journal"):
-				_close()
-			elif not _view.is_empty() or _can_input():
-				_open(next)
-			get_viewport().set_input_as_handled()
-			return
+	if event.is_action_pressed("toggle_quest_journal") or event.is_action_pressed("toggle_exploration_journal"):
+		var next: String = "journal" if event.is_action_pressed("toggle_quest_journal") else "collection"
+		if _view == next or (_view == "quest" and next == "journal"):
+			_close()
+		elif not _view.is_empty() or _can_input():
+			_open(next)
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("interact") and _can_input():
 		var target: Area2D = _interaction.get_prompt_target()
+		if _story.owns_target(target):
+			_open("story_point", target.get("id"))
+			get_viewport().set_input_as_handled()
+			return
 		var discovery: String = _exploration.site_id(target)
 		if not discovery.is_empty():
 			_open("exploration", discovery)
@@ -115,6 +123,9 @@ func _open(view: String, id: String = "") -> void:
 	_view = view
 	_selected = id
 	_feedback = ""
+	_story.clear_feedback()
+	if view.begins_with("story"):
+		_panel.clear_notice()
 	_interaction.set_gameplay_input_locked(true)
 	_clock.set_activity_open(true)
 	_render()
@@ -138,6 +149,11 @@ func _render() -> void:
 		"point": _render_point(_selected)
 		"exploration": _render_exploration(_selected)
 		"discovery": _render_discovery(_selected)
+		"story": _story.render_journal()
+		"story_point": _story.render_point(_selected)
+		"story_document": _story.render_document(_selected)
+		"story_ending": _story.render_ending()
+		"story_game": _story.render_game()
 
 
 func _render_journal() -> void:
@@ -162,6 +178,7 @@ func _render_journal() -> void:
 	_panel.display("Nhật ký nhiệm vụ", "%d/%d hoàn thành · Danh tiếng Khu phố %d · Chợ %d\nĐến gần người giao rồi nhấn J để nhận hoặc trả nhiệm vụ." % [
 		complete, _quests.definitions.size(), QuestManager.get_earned_reputation("neighborhood"), QuestManager.get_earned_reputation("cho")
 	])
+	_story.add_journal_entry()
 	for section: Array in sections:
 		for id: String in section:
 			var prefix: String = "◆ " if id == _quests.tracked else ""
@@ -209,7 +226,10 @@ func _render_quest(id: String) -> void:
 		_panel.add_action("Bỏ ghim" if _quests.tracked == id else "Theo dõi trên bản đồ", _toggle_track.bind(id))
 	if status == SLICE.Status.NOT_STARTED:
 		var can_start: bool = _near(quest["offer"]) and _quests.start_requirement(id, _now()).is_empty()
-		_panel.add_action("Nhận lại" if _quests.was_late(id) else "Nhận nhiệm vụ", _start.bind(id), can_start)
+		var action_text: String = "Nhận lại" if _quests.was_late(id) else "Nhận nhiệm vụ"
+		if not _near(quest["offer"]):
+			action_text = "Nhận tại điểm giao việc"
+		_panel.add_action(action_text, _start.bind(id), can_start)
 		if quest.has("hours") and _near(quest["offer"]) and not can_start:
 			_panel.add_action("Chờ đến 07:00 sáng mai", _wait_until.bind(420, 0))
 	elif status == SLICE.Status.READY:
@@ -232,9 +252,12 @@ func _render_collection() -> void:
 				if _quests.has_done(id, step["id"]):
 					entries.append(step)
 	var discoveries: PackedStringArray = _exploration.discovered()
-	_panel.display("Sổ tay khu phố", "%d/%d dấu tích thị trấn · %d/9 ghi chép nhiệm vụ\nĐọc biển, quan sát hoặc ghé các điểm sinh hoạt bằng E." % [
+	_panel.display("Sổ tay khu phố", "%d/%d dấu tích đã khám phá · %d/9 ghi chép nhiệm vụ" % [
 		discoveries.size(), _exploration.total(), entries.size(),
 	])
+	_story.add_keepsakes()
+	if discoveries.is_empty() and entries.is_empty() and not QuestManager.story.did("take_photo"):
+		_panel.show_empty("Chưa có ghi chép. Thử đọc một tấm biển ở đầu ngõ để bắt đầu.")
 	for id: String in discoveries:
 		_panel.add_action(_exploration.entry(id)["title"], _open.bind("discovery", id))
 	for entry: Dictionary in entries:
@@ -377,6 +400,7 @@ func _start(id: String) -> void:
 		return
 	_feedback = _quests.start(id, _now())
 	if _feedback.is_empty():
+		QuestManager.story.set_tracked(false)
 		_panel.notify("Đã nhận · " + QuestManager.get_quest_title(id))
 		_open("quest", id)
 	else:
@@ -412,6 +436,7 @@ func _finish_step(id: String, step: Dictionary, option: int) -> void:
 
 
 func _toggle_track(id: String) -> void:
+	QuestManager.story.set_tracked(false)
 	_quests.track("" if _quests.tracked == id else id)
 	_render()
 
@@ -448,7 +473,7 @@ func _close_to_point(id: String) -> bool:
 func _tracked_marker() -> Dictionary:
 	var id: String = _quests.tracked
 	if id.is_empty():
-		return {}
+		return _story.marker()
 	var target: String
 	match _quests.status(id):
 		SLICE.Status.NOT_STARTED:
@@ -485,6 +510,7 @@ func _on_minute(_minute: int) -> void:
 
 func _on_room_changed(_id: String, _room: Node2D) -> void:
 	_refresh_points()
+	_story.refresh()
 
 
 func _now() -> int:
@@ -493,6 +519,7 @@ func _now() -> int:
 
 func _on_quest_changed(id: String) -> void:
 	_refresh_points()
+	_story.refresh()
 	if not id.is_empty() and _quests.was_late(id):
 		_panel.notify("Đã hết hạn · " + QuestManager.get_quest_title(id))
 
@@ -512,6 +539,7 @@ func _on_dialogue_closed() -> void:
 	var npc: Variant = LIFE.NEIGHBORS.find_key(_dialogue.current_speaker)
 	if npc == null:
 		return
+	_story.hear_neighbor(npc)
 	for id: String in ["q05", "q15"]:
 		if _quests.status(id) == SLICE.Status.ACTIVE:
 			for step: Dictionary in _quests.pending_steps(id):

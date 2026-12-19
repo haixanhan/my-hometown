@@ -1,5 +1,7 @@
 extends Control
 
+signal waypoint_selected(success: bool)
+
 const MAP_DATA = preload("res://scripts/world_map_data.gd")
 const SYMBOLS = preload("res://scripts/ui/map_symbols.gd")
 const PADDING: float = 18.0
@@ -16,6 +18,7 @@ var _press: Vector2
 var _is_pressed: bool = false
 var _is_dragging: bool = false
 var _captions: Array[Rect2] = []
+var _waypoint_candidate: Vector2 = Vector2.INF
 
 
 func configure(data: MAP_DATA, area: Node) -> void:
@@ -55,6 +58,19 @@ func reset_drag() -> void:
 	mouse_default_cursor_shape = Control.CURSOR_CROSS
 
 
+func begin_waypoint_selection() -> void:
+	_waypoint_candidate = _center
+	focus_on(_center, maxf(1.8, _zoom))
+	focus_mode = Control.FOCUS_ALL
+	grab_focus()
+
+
+func end_waypoint_selection() -> void:
+	_waypoint_candidate = Vector2.INF
+	focus_mode = Control.FOCUS_NONE
+	queue_redraw()
+
+
 func map_to_world(point: Vector2) -> Vector2:
 	return _center + (point - size * 0.5) / _scale()
 
@@ -76,6 +92,9 @@ func _clamp_view() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if _waypoint_candidate.is_finite() and _move_waypoint_selection(event):
+		accept_event()
+		return
 	if event is InputEventMouseButton:
 		match event.button_index:
 			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
@@ -108,6 +127,23 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
+func _move_waypoint_selection(event: InputEvent) -> bool:
+	if event.is_action_pressed("ui_accept"):
+		waypoint_selected.emit(_data.set_waypoint(_waypoint_candidate))
+		return true
+	var direction := Vector2(
+		float(event.is_action_pressed("ui_right", true)) - float(event.is_action_pressed("ui_left", true)),
+		float(event.is_action_pressed("ui_down", true)) - float(event.is_action_pressed("ui_up", true))
+	)
+	if direction == Vector2.ZERO:
+		return false
+	_waypoint_candidate = (_waypoint_candidate + direction * 7.0 / _scale()).clamp(
+		_data.bounds.position, _data.bounds.end - Vector2.ONE
+	)
+	focus_on(_waypoint_candidate, _zoom)
+	return true
+
+
 func _draw() -> void:
 	if _data == null:
 		return
@@ -136,6 +172,10 @@ func _draw() -> void:
 	if _data.waypoint.is_finite():
 		SYMBOLS.marker(self, world_to_map(_data.waypoint).round(), "waypoint")
 	_draw_player()
+	if _waypoint_candidate.is_finite():
+		var cursor: Vector2 = world_to_map(_waypoint_candidate).round()
+		draw_rect(Rect2(cursor - Vector2(6, 6), Vector2(13, 13)), INK, false, 3.0)
+		draw_rect(Rect2(cursor - Vector2(6, 6), Vector2(13, 13)), WAYPOINT, false, 1.0)
 
 
 func _draw_grid() -> void:

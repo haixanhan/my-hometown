@@ -405,7 +405,7 @@ func _verify_reset() -> void:
 	change_scene_to_file(MENU)
 	await scene_changed
 	current_scene.new_game_button.pressed.emit()
-	current_scene.new_game_confirmation.confirmed.emit()
+	current_scene.confirm_button.pressed.emit()
 	await scene_changed
 	await _bind_game()
 	_check(_slice.status("q02") == 0 and _slice.status("q15") == 0 and _wallet.get_balance() == 0, "Chơi mới xóa tiến độ Vertical Slice.")

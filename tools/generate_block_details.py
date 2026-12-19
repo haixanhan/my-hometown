@@ -212,12 +212,17 @@ def object_tile(index):
             e((x - 2, y - 2, x + w, y + 1), fill="#64805d")
             l((x, y - 1, x + w - 1, y - 1), fill=PALE_LEAF)
     elif index == 22:
-        r((0, 0, 31, 31), fill="#aaa497")
-        for y, shift in ((3, 0), (10, 3), (17, 0), (24, 3)):
-            for x in range(3 + shift, 29, 7):
-                d.rounded_rectangle((x - 1, y - 1, x + 4, y + 4), radius=1,
-                                    fill="#b9af9b", outline="#948a7d")
-                l((x, y, x + 2, y), fill="#d0c4aa")
+        r((0, 0, 31, 31), fill="#a49e90")
+        for row, y in enumerate(range(0, 32, 8)):
+            shift = 4 if row % 2 else 0
+            for column, x in enumerate(range(shift - 8, 32, 8)):
+                tile = ("#b8ad97", "#b1a790", "#b9ae9a", "#b4aa95")[(row + column * 3) % 4]
+                p([(x + 1, y), (x + 6, y), (x + 7, y + 1), (x + 7, y + 5),
+                   (x + 6, y + 7), (x + 1, y + 7), (x, y + 5), (x, y + 1)], fill=tile)
+                l((x + 2, y + 1, x + 5, y + 1), fill="#c5b9a1")
+                l((x + 2, y + 7, x + 6, y + 7), fill="#978e7d")
+                if (row + column) % 3 == 0:
+                    d.point((x + 2, y + 4), fill="#a29985")
     elif index == 23:
         shadow(7, 24, 18)
         r((14, 12, 17, 28), fill=WOOD, outline=INK)

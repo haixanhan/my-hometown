@@ -169,13 +169,17 @@ quest state.
 - `WalletManager` stores the player balance and formats VND with dots.
 - `InventoryUI` provides a 9-slot hotbar, 27 inventory slots, item details,
   and mouse/keyboard selection.
-- Inventory is opened with `I`; `Esc` closes it.
+- Inventory opens with `I` or gamepad `Y`. Use the arrow keys or D-pad to
+  inspect a slot. Close with `Esc`, gamepad `B`, or the on-screen button.
 - Hotbar slots can be selected with number keys `1` to `9` or mouse wheel.
 - Hotbar contents are derived from inventory entries sorted by item ID, then
   split by each item's maximum stack; only the selected hotbar index is saved.
 - Use **F** to eat or drink the selected item and **Shift** to sprint.
   Use **L** for the life journal, job guidance, and gifts to a nearby
   neighbor. [Life RPG systems](docs/LIFE_RPG.md)
+- Gamepad shortcuts open the quest journal (`LB`), exploration notebook
+  (`RB`), life journal (`R3`), and world map (`Back`). Press `A` to interact
+  or confirm. In the map, choose **Đặt mốc** to aim with directional input.
 
 ### Audio
 
@@ -448,6 +452,8 @@ quest state.
 - Shared tileset resource: `assets/tilesets/vietnam_neighborhood_tileset.tres`
 - Tileset atlas documentation: `assets/tilesets/vietnam_neighborhood_atlas_map.md`
 - UI theme: `ui/themes/main_theme.tres`
+- Main menu backdrop: `assets/ui/menu_neighborhood.png`, a native-resolution
+  frame captured from the playable neighborhood with the HUD hidden.
 - Original UI source assets: `assets/ui/source/`
 
 Sprite and tile generators are in `tools/`. Prefer updating generators and
@@ -884,3 +890,21 @@ tra lại nhiệm vụ, vật phẩm và vùng đã khám phá sau Tiếp tục.
 
 Mười bốn bộ kiểm thử đã đạt. Số đo khung hình trước và sau khi sửa HUD
 được ghi trong [kết quả Phase 5 đồ họa](WORLD_ART_EXPLORATION_MASTER_PLAN.md#kiểm-thử-ảnh-trong-game-và-số-đo).
+
+## Cốt truyện Một Góc Phố Nhỏ
+
+Trong game, mở **J → Cốt truyện** để xem chương và ghim mục tiêu vào bản đồ
+**M**. Ảnh và thư được thêm vào sổ **K**. Tuyến có 12 nhiệm vụ qua bốn chương,
+dùng lại ba nhiệm vụ gốc. Cảnh kết mở lại điều khiển để tiếp tục chơi tự do.
+
+`data/quests/main_story.json` chứa mục tiêu, lựa chọn và vị trí.
+`scripts/main_story_state.gd` kiểm tra thứ tự mục tiêu và lưu tiến độ trong
+trường tùy chọn `quests.main_story` của bản lưu v3. Kiểm tra cả hai nhánh
+bằng `tests/main_story_smoke.gd` với `APPDATA` và
+`MYHOMETOWN_STORY_TEST_ROOT` trỏ cùng một thư mục thử có tiền tố `story-test-`.
+
+Ở Chương 2, hai lời kể mở ghi chép công thức trong **K**. Quầy thử có ba
+phiếu chia xôi và lưu sau mỗi phiếu hoàn thành. Trạng thái truyện phiên bản 2
+đọc tiến độ phiên bản 1 ở mốc đã chọn bảng giới thiệu và mốc đã nhận ảnh.
+
+[Kế hoạch và tình trạng nghiệm thu thời lượng](docs/TWO_HOUR_GAMEPLAY_MASTER_PLAN.md#8-kết-quả-triển-khai)

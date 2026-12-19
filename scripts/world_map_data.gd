@@ -121,16 +121,18 @@ func restore(data: Dictionary) -> void:
 
 func quest_markers() -> Array[Dictionary]:
 	var markers: Array[Dictionary] = []
+	var story: Dictionary = QuestManager.story.current() if QuestManager.story != null and QuestManager.story.tracked else {}
 	for id: String in QUEST_IDS:
 		var status: int = QuestManager.get_quest_status(id)
 		if status not in [QuestManager.QuestStatus.ACTIVE, QuestManager.QuestStatus.READY_TO_COMPLETE]:
 			continue
 		var position: Vector2 = _quest_position(id, status)
 		if not region_at(position).is_empty():
-			markers.append({"id": id, "position": position})
+			markers.append({"id": id, "position": position, "tracked": story.get("legacy") == id})
 	if quest_marker_provider.is_valid():
 		var marker: Dictionary = quest_marker_provider.call()
 		if not marker.is_empty():
+			marker["tracked"] = true
 			markers.append(marker)
 	return markers
 
@@ -138,16 +140,19 @@ func quest_markers() -> Array[Dictionary]:
 func primary_quest_position(markers: Array[Dictionary], origin: Vector2) -> Vector2:
 	var chosen: Vector2 = Vector2.INF
 	var latest: String = QuestManager.get_latest_active_quest_id()
+	var latest_position: Vector2 = Vector2.INF
 	var distance: float = INF
 	for marker: Dictionary in markers:
 		var position: Vector2 = marker["position"]
-		if marker["id"] == latest:
+		if marker.get("tracked", false):
 			return position
+		if marker["id"] == latest:
+			latest_position = position
 		var gap: float = origin.distance_squared_to(position)
 		if gap < distance:
 			distance = gap
 			chosen = position
-	return chosen
+	return latest_position if latest_position.is_finite() else chosen
 
 
 func _quest_position(id: String, status: int) -> Vector2:

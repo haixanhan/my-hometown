@@ -64,7 +64,7 @@ func configure(area: Node, player: CharacterBody2D, cat: CharacterBody2D, camera
 		_mark_entrance(door, data.get("sign", ""))
 	_fade = ColorRect.new()
 	_fade.name = "InteriorFade"
-	_fade.color = Color(0.055, 0.062, 0.067, 0.0)
+	_fade.color = Color("#0a121300")
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade.z_index = 100
 	_interaction.get_parent().add_child(_fade)
@@ -320,7 +320,7 @@ func _on_door_exited(body: Node2D, door: Door) -> void:
 
 func _fade_to(alpha: float) -> void:
 	var tween: Tween = create_tween()
-	tween.tween_property(_fade, "color:a", alpha, FADE_SECONDS)
+	tween.tween_property(_fade, "color:a", alpha, FADE_SECONDS).set_trans(Tween.TRANS_SINE)
 	await tween.finished
 
 

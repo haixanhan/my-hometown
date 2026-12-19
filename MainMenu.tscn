@@ -1,10 +1,17 @@
-[gd_scene format=4]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/main_menu.gd" id="1_main_menu"]
 [ext_resource type="Theme" path="res://ui/themes/main_theme.tres" id="2_main_theme"]
-[ext_resource type="Texture2D" path="res://assets/tiles/house.png" id="3_house"]
-[ext_resource type="Texture2D" path="res://assets/tiles/grass.png" id="4_grass"]
-[ext_resource type="Texture2D" path="res://assets/tiles/road.png" id="5_road"]
+[ext_resource type="Texture2D" path="res://assets/ui/menu_neighborhood.png" id="3_neighborhood"]
+
+[sub_resource type="Gradient" id="BackgroundShade"]
+offsets = PackedFloat32Array(0, 0.32, 0.64, 1)
+colors = PackedColorArray(0.031, 0.072, 0.074, 0.96, 0.036, 0.078, 0.078, 0.92, 0.04, 0.075, 0.076, 0.09, 0.04, 0.075, 0.076, 0)
+
+[sub_resource type="GradientTexture2D" id="BackgroundGradient"]
+gradient = SubResource("BackgroundShade")
+width = 640
+height = 4
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -16,7 +23,7 @@ grow_vertical = 2
 script = ExtResource("1_main_menu")
 theme = ExtResource("2_main_theme")
 
-[node name="Background" type="Control" parent="."]
+[node name="Neighborhood" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -24,233 +31,218 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+texture_filter = 1
+texture = ExtResource("3_neighborhood")
+expand_mode = 1
+stretch_mode = 6
 
-[node name="EveningSky" type="ColorRect" parent="Background"]
-layout_mode = 0
-offset_right = 640.0
-offset_bottom = 360.0
-mouse_filter = 2
-color = Color(0.847059, 0.576471, 0.470588, 1)
-
-[node name="WarmHorizon" type="ColorRect" parent="Background"]
-layout_mode = 0
-offset_top = 92.0
-offset_right = 640.0
-offset_bottom = 246.0
-mouse_filter = 2
-color = Color(0.917647, 0.67451, 0.486275, 1)
-
-[node name="DistantNeighborhood" type="ColorRect" parent="Background"]
-layout_mode = 0
-offset_top = 155.0
-offset_right = 640.0
-offset_bottom = 286.0
-mouse_filter = 2
-color = Color(0.341176, 0.396078, 0.411765, 1)
-
-[node name="LeftHouse" type="ColorRect" parent="Background"]
-layout_mode = 0
-offset_left = 0.0
-offset_top = 173.0
-offset_right = 155.0
-offset_bottom = 284.0
-mouse_filter = 2
-color = Color(0.239216, 0.337255, 0.345098, 1)
-
-[node name="RightHouse" type="ColorRect" parent="Background"]
-layout_mode = 0
-offset_left = 346.0
-offset_top = 143.0
-offset_right = 640.0
-offset_bottom = 284.0
-mouse_filter = 2
-color = Color(0.188235, 0.294118, 0.313725, 1)
-
-[node name="HouseTileLayer" type="TextureRect" parent="Background"]
-layout_mode = 0
-offset_left = 346.0
-offset_top = 175.0
-offset_right = 640.0
-offset_bottom = 271.0
-mouse_filter = 2
-texture = ExtResource("3_house")
-stretch_mode = 1
-modulate = Color(0.78, 0.69, 0.57, 0.28)
-
-[node name="GrassStrip" type="TextureRect" parent="Background"]
-layout_mode = 0
-offset_top = 270.0
-offset_right = 640.0
-offset_bottom = 286.0
-mouse_filter = 2
-texture = ExtResource("4_grass")
-stretch_mode = 1
-modulate = Color(0.76, 0.78, 0.56, 0.75)
-
-[node name="RoadStrip" type="TextureRect" parent="Background"]
-layout_mode = 0
-offset_top = 286.0
-offset_right = 640.0
-offset_bottom = 360.0
-mouse_filter = 2
-texture = ExtResource("5_road")
-stretch_mode = 1
-modulate = Color(0.78, 0.73, 0.65, 0.72)
-
-[node name="MenuContent" type="Control" parent="."]
+[node name="Shade" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
+mouse_filter = 2
+texture = SubResource("BackgroundGradient")
+expand_mode = 1
+
+[node name="MenuContent" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 28.0
+offset_top = -153.0
+offset_right = 252.0
+offset_bottom = 153.0
 grow_vertical = 2
 mouse_filter = 2
+theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="MenuContent"]
-layout_mode = 0
-offset_left = 42.0
-offset_top = 58.0
-offset_right = 374.0
-offset_bottom = 104.0
-theme_override_font_sizes/font_size = 28
-text = "PHỐ NHÀ MÌNH"
-vertical_alignment = 1
-
-[node name="MenuPanel" type="Panel" parent="MenuContent"]
-layout_mode = 0
-offset_left = 36.0
-offset_top = 135.0
-offset_right = 266.0
-offset_bottom = 344.0
-
-[node name="MenuButtons" type="VBoxContainer" parent="MenuContent/MenuPanel"]
-layout_mode = 0
-offset_left = 12.0
-offset_top = 12.0
-offset_right = 218.0
-offset_bottom = 197.0
-theme_override_constants/separation = 7
-
-[node name="NewGameButton" type="Button" parent="MenuContent/MenuPanel/MenuButtons"]
-custom_minimum_size = Vector2(194, 39)
 layout_mode = 2
-focus_mode = 2
-text = "Chơi mới"
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 35
+theme_override_constants/line_spacing = -3
+text = "PHỐ NHÀ\nMÌNH"
 
-[node name="ContinueButton" type="Button" parent="MenuContent/MenuPanel/MenuButtons"]
-custom_minimum_size = Vector2(194, 39)
+[node name="Rule" type="ColorRect" parent="MenuContent"]
+custom_minimum_size = Vector2(36, 2)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+color = Color(0.92, 0.72, 0.44, 1)
+
+[node name="MenuButtons" type="VBoxContainer" parent="MenuContent"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="NewGameButton" type="Button" parent="MenuContent/MenuButtons"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+text = "Chơi mới"
+alignment = 0
+
+[node name="ContinueButton" type="Button" parent="MenuContent/MenuButtons"]
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 disabled = true
-focus_mode = 2
 text = "Tiếp tục"
+alignment = 0
 
-[node name="SettingsButton" type="Button" parent="MenuContent/MenuPanel/MenuButtons"]
-custom_minimum_size = Vector2(194, 39)
+[node name="SettingsButton" type="Button" parent="MenuContent/MenuButtons"]
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
-focus_mode = 2
 text = "Cài đặt"
+alignment = 0
 
-[node name="QuitButton" type="Button" parent="MenuContent/MenuPanel/MenuButtons"]
-custom_minimum_size = Vector2(194, 39)
+[node name="QuitButton" type="Button" parent="MenuContent/MenuButtons"]
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
-focus_mode = 2
 text = "Thoát"
+alignment = 0
 
-[node name="SettingsOverlay" type="ColorRect" parent="."]
+[node name="SaveStatus" type="Label" parent="MenuContent"]
+custom_minimum_size = Vector2(0, 29)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+autowrap_mode = 3
+
+[node name="ModalBackdrop" type="ColorRect" parent="."]
 visible = false
-layout_mode = 0
-offset_right = 640.0
-offset_bottom = 360.0
-color = Color(0.035, 0.066, 0.074, 0.68)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.034, 0.066, 0.07, 0.7)
 
-[node name="SettingsPanel" type="Panel" parent="."]
+[node name="ModalCenter" type="CenterContainer" parent="ModalBackdrop"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="SettingsPanel" type="PanelContainer" parent="ModalBackdrop/ModalCenter"]
 visible = false
-layout_mode = 0
-offset_left = 320.0
-offset_top = 92.0
-offset_right = 620.0
-offset_bottom = 272.0
+custom_minimum_size = Vector2(344, 0)
+layout_mode = 2
 
-[node name="SettingsMessage" type="Label" parent="SettingsPanel"]
-layout_mode = 0
-offset_left = 16.0
-offset_top = 12.0
-offset_right = 284.0
-offset_bottom = 34.0
-theme_override_font_sizes/font_size = 14
-text = "ÂM LƯỢNG"
-vertical_alignment = 1
+[node name="Contents" type="VBoxContainer" parent="ModalBackdrop/ModalCenter/SettingsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
 
-[node name="MusicVolumeLabel" type="Label" parent="SettingsPanel"]
-layout_mode = 0
-offset_left = 16.0
-offset_top = 48.0
-offset_right = 88.0
-offset_bottom = 70.0
+[node name="Title" type="Label" parent="ModalBackdrop/ModalCenter/SettingsPanel/Contents"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "Âm lượng"
+
+[node name="Rule" type="HSeparator" parent="ModalBackdrop/ModalCenter/SettingsPanel/Contents"]
+layout_mode = 2
+
+[node name="Volumes" type="GridContainer" parent="ModalBackdrop/ModalCenter/SettingsPanel/Contents"]
+layout_mode = 2
+columns = 3
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 8
+
+[node name="MusicLabel" type="Label" parent="ModalBackdrop/ModalCenter/SettingsPanel/Contents/Volumes"]
+layout_mode = 2
 text = "Nhạc"
-vertical_alignment = 1
 
-[node name="MusicVolumeSlider" type="HSlider" parent="SettingsPanel"]
-custom_minimum_size = Vector2(140, 0)
-layout_mode = 0
-offset_left = 92.0
-offset_top = 48.0
-offset_right = 236.0
-offset_bottom = 70.0
-focus_mode = 2
-min_value = 0.0
+[node name="MusicSlider" type="HSlider" parent="ModalBackdrop/ModalCenter/SettingsPanel/Contents/Volumes"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_neighbor_top = NodePath("../../BackButton")
+focus_neighbor_bottom = NodePath("../SfxSlider")
 max_value = 100.0
 step = 1.0
-value = 80.0
 
-[node name="MusicVolumeValue" type="Label" parent="SettingsPanel"]
-layout_mode = 0
-offset_left = 242.0
-offset_top = 48.0
-offset_right = 284.0
-offset_bottom = 70.0
-text = "80%"
+[node name="MusicValue" type="Label" parent="ModalBackdrop/ModalCenter/SettingsPanel/Contents/Volumes"]
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_type_variation = &"StatusLabel"
 horizontal_alignment = 2
-vertical_alignment = 1
 
-[node name="SfxVolumeLabel" type="Label" parent="SettingsPanel"]
-layout_mode = 0
-offset_left = 16.0
-offset_top = 82.0
-offset_right = 88.0
-offset_bottom = 104.0
+[node name="SfxLabel" type="Label" parent="ModalBackdrop/ModalCenter/SettingsPanel/Contents/Volumes"]
+layout_mode = 2
 text = "Hiệu ứng"
-vertical_alignment = 1
 
-[node name="SfxVolumeSlider" type="HSlider" parent="SettingsPanel"]
-custom_minimum_size = Vector2(140, 0)
-layout_mode = 0
-offset_left = 92.0
-offset_top = 82.0
-offset_right = 236.0
-offset_bottom = 104.0
-focus_mode = 2
-min_value = 0.0
+[node name="SfxSlider" type="HSlider" parent="ModalBackdrop/ModalCenter/SettingsPanel/Contents/Volumes"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_neighbor_top = NodePath("../MusicSlider")
+focus_neighbor_bottom = NodePath("../../BackButton")
 max_value = 100.0
 step = 1.0
-value = 100.0
 
-[node name="SfxVolumeValue" type="Label" parent="SettingsPanel"]
-layout_mode = 0
-offset_left = 242.0
-offset_top = 82.0
-offset_right = 284.0
-offset_bottom = 104.0
-text = "100%"
+[node name="SfxValue" type="Label" parent="ModalBackdrop/ModalCenter/SettingsPanel/Contents/Volumes"]
+layout_mode = 2
+theme_type_variation = &"StatusLabel"
 horizontal_alignment = 2
-vertical_alignment = 1
 
-[node name="BackButton" type="Button" parent="SettingsPanel"]
-custom_minimum_size = Vector2(120, 36)
-layout_mode = 0
-offset_left = 90.0
-offset_top = 130.0
-offset_right = 210.0
-offset_bottom = 166.0
-focus_mode = 2
-text = "Quay lại"
+[node name="BackButton" type="Button" parent="ModalBackdrop/ModalCenter/SettingsPanel/Contents"]
+custom_minimum_size = Vector2(112, 28)
+layout_mode = 2
+size_flags_horizontal = 8
+focus_neighbor_top = NodePath("../Volumes/SfxSlider")
+focus_neighbor_bottom = NodePath("../Volumes/MusicSlider")
+text = "Quay lại  ·  Esc"
+
+[node name="RestartPanel" type="PanelContainer" parent="ModalBackdrop/ModalCenter"]
+visible = false
+custom_minimum_size = Vector2(344, 0)
+layout_mode = 2
+
+[node name="Contents" type="VBoxContainer" parent="ModalBackdrop/ModalCenter/RestartPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="ModalBackdrop/ModalCenter/RestartPanel/Contents"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "Bắt đầu lại?"
+
+[node name="Message" type="Label" parent="ModalBackdrop/ModalCenter/RestartPanel/Contents"]
+layout_mode = 2
+text = "Chơi mới sẽ xóa bản lưu hiện tại."
+autowrap_mode = 3
+
+[node name="Actions" type="HBoxContainer" parent="ModalBackdrop/ModalCenter/RestartPanel/Contents"]
+layout_mode = 2
+theme_override_constants/separation = 7
+alignment = 2
+
+[node name="CancelButton" type="Button" parent="ModalBackdrop/ModalCenter/RestartPanel/Contents/Actions"]
+custom_minimum_size = Vector2(92, 30)
+layout_mode = 2
+text = "Giữ bản lưu"
+
+[node name="ConfirmButton" type="Button" parent="ModalBackdrop/ModalCenter/RestartPanel/Contents/Actions"]
+custom_minimum_size = Vector2(92, 30)
+layout_mode = 2
+theme_type_variation = &"DangerButton"
+text = "Chơi mới"
+
+[node name="Loading" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.038, 0.071, 0.076, 1)
+
+[node name="Message" type="Label" parent="Loading"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 17
+text = "Đang mở khu phố…"
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2

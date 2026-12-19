@@ -17,6 +17,8 @@ var _waypoint_status: Label
 var _minimap_button: Button
 var _clear_button: Button
 var _close_button: Button
+var _place_button: Button
+var _controls_hint: Label
 var _quest_heading: Label
 var _region_buttons: Dictionary = {}
 var _quest_buttons: Dictionary = {}
@@ -47,13 +49,14 @@ func open_map() -> void:
 	_canvas.fit_world()
 	_refresh()
 	show()
-	_close_button.grab_focus()
+	_place_button.grab_focus()
 
 
 func close_map() -> void:
 	if not visible:
 		return
 	_canvas.reset_drag()
+	_canvas.end_waypoint_selection()
 	hide()
 	_area.set_world_map_open(false)
 	_interaction.set_gameplay_input_locked(false)
@@ -67,7 +70,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			open_map()
 		get_viewport().set_input_as_handled()
 	elif visible and event.is_action_pressed("ui_cancel"):
-		close_map()
+		if _canvas.has_focus():
+			_place_button.grab_focus()
+		else:
+			close_map()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("toggle_minimap"):
 		if visible or (not _interaction.is_gameplay_input_locked() and not _interaction.get("dialogue_open")):
@@ -106,6 +112,8 @@ func _build_layout() -> void:
 	tools.add_child(_button("+", _zoom_center.bind(MAP_CANVAS.ZOOM_STEP)))
 	tools.add_child(_button("Toàn cảnh", func() -> void: _canvas.fit_world()))
 	tools.add_child(_button("Về vị trí", func() -> void: _canvas.focus_on(_area.player_map_position(), 2.0)))
+	_place_button = _button("Đặt mốc", _start_waypoint_selection)
+	tools.add_child(_place_button)
 	_close_button = _button("Đóng  Esc", close_map)
 	tools.add_child(_close_button)
 
@@ -124,14 +132,16 @@ func _build_layout() -> void:
 	_canvas.name = "MapCanvas"
 	_fill(viewport_clip, _canvas)
 	_canvas.configure(_data, _area)
+	_canvas.focus_exited.connect(_end_waypoint_selection)
+	_canvas.waypoint_selected.connect(_on_waypoint_selected)
 	_build_sidebar(body)
 
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 10)
 	layout.add_child(footer)
-	var controls: Label = _label("Bấm đặt mốc · Kéo xem · Cuộn thu phóng", 10, MUTED)
-	controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	footer.add_child(controls)
+	_controls_hint = _label("Bấm đặt mốc · Kéo xem · Cuộn thu phóng", 10, MUTED)
+	_controls_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(_controls_hint)
 	footer.add_child(_label("▲ Bạn", 11, SYMBOLS.PLAYER))
 	footer.add_child(_label("! Nhiệm vụ", 11, QUEST_COLOR))
 	footer.add_child(_label("◆ Mốc", 11, MAP_CANVAS.WAYPOINT))
@@ -214,9 +224,13 @@ func _refresh() -> void:
 	_waypoint_status.text = "Chưa đặt mốc"
 	if has_mark:
 		var distance: int = roundi(player_position.distance_to(_data.waypoint) / _data.tile_size.x)
-		_waypoint_status.text = "Mốc cách %d ô" % distance
+		_waypoint_status.text = "Đã đến mốc" if distance == 0 else "Mốc cách %d ô" % distance
+	var was_clearing: bool = _clear_button.has_focus()
 	_clear_button.disabled = not has_mark
-	_minimap_button.text = ("Minimap bật" if _data.minimap_visible else "Minimap tắt") + "  [N]"
+	_clear_button.focus_mode = Control.FOCUS_ALL if has_mark else Control.FOCUS_NONE
+	if was_clearing and not has_mark:
+		_place_button.grab_focus()
+	_minimap_button.text = ("Bản đồ nhỏ bật" if _data.minimap_visible else "Bản đồ nhỏ tắt") + "  [N]"
 	_canvas.queue_redraw()
 
 
@@ -231,6 +245,23 @@ func _on_map_changed() -> void:
 
 func _zoom_center(factor: float) -> void:
 	_canvas.zoom_at(factor, _canvas.size * 0.5)
+
+
+func _start_waypoint_selection() -> void:
+	_canvas.begin_waypoint_selection()
+	_controls_hint.text = "Phím hướng để di chuyển · Enter xác nhận · Esc quay lại"
+
+
+func _end_waypoint_selection() -> void:
+	_canvas.end_waypoint_selection()
+	_controls_hint.text = "Bấm đặt mốc · Kéo xem · Cuộn thu phóng"
+
+
+func _on_waypoint_selected(success: bool) -> void:
+	if success:
+		_place_button.grab_focus()
+	else:
+		_controls_hint.text = "Chọn một điểm trong khu vực có trên bản đồ."
 
 
 func _focus_region(position: Vector2) -> void:
@@ -257,14 +288,7 @@ func _label(value: String, font_size: int, color: Color) -> Label:
 func _button(value: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = value
-	button.add_theme_font_size_override("font_size", 12)
-	button.add_theme_stylebox_override("normal", _box(Color("#294548"), BORDER, 1, 3, 6.0))
-	button.add_theme_stylebox_override("hover", _box(Color("#385957"), Color("#96b1a0"), 1, 3, 6.0))
-	button.add_theme_stylebox_override("pressed", _box(Color("#1b3739"), QUEST_COLOR, 1, 3, 6.0))
-	button.add_theme_stylebox_override("disabled", _box(Color("#24383a"), BORDER, 1, 3, 6.0))
-	var focus: StyleBoxFlat = _box(Color.TRANSPARENT, QUEST_COLOR, 1, 3, 6.0)
-	focus.draw_center = false
-	button.add_theme_stylebox_override("focus", focus)
+	button.theme_type_variation = &"CompactButton"
 	button.pressed.connect(action)
 	return button
 

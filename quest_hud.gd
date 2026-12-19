@@ -25,17 +25,43 @@ func _ready() -> void:
 
 	if not QuestManager.quest_updated.is_connected(_on_quest_updated):
 		QuestManager.quest_updated.connect(_on_quest_updated)
+	if QuestManager.story != null:
+		QuestManager.story.changed.connect(_on_story_updated)
 
 	refresh_quest_display()
 
 
 func refresh_quest_display() -> void:
 	var latest_quest_id: String = QuestManager.get_latest_active_quest_id()
-	if latest_quest_id.is_empty():
+	if not latest_quest_id.is_empty() and (QuestManager.story == null or not QuestManager.story.tracked):
+		show_ongoing_quest(latest_quest_id)
+		return
+	var chapter: Dictionary = QuestManager.story.current() if QuestManager.story != null else {}
+	if chapter.is_empty():
+		if not latest_quest_id.is_empty():
+			show_ongoing_quest(latest_quest_id)
+			return
 		_hide_quest()
 		return
 
-	show_ongoing_quest(latest_quest_id)
+	if chapter.has("legacy"):
+		var status: int = QuestManager.get_quest_status(chapter["legacy"])
+		if status in [QuestManager.QuestStatus.ACTIVE, QuestManager.QuestStatus.READY_TO_COMPLETE]:
+			show_ongoing_quest(chapter["legacy"])
+			return
+	quest_title.text = "%s · J" % chapter["quest"]["title"]
+	var instructions: String = chapter.get("text", chapter["quest"]["summary"])
+	var steps: Array = chapter["steps"]
+	if steps.size() == 1:
+		instructions = steps[0]["title"]
+	elif steps.size() > 1:
+		instructions = "Còn %d mục tiêu · Xem J" % chapter["remaining"]
+		for step: Dictionary in steps:
+			if step["target"] == QuestManager.story.tracked_target:
+				instructions = step["title"]
+				break
+	_set_objective_text(instructions)
+	_show_with_slide_if_hidden()
 
 
 func show_ongoing_quest(quest_id: String) -> void:
@@ -146,6 +172,11 @@ func _hide_after_completion() -> void:
 func _kill_display_tween() -> void:
 	if display_tween != null and display_tween.is_running():
 		display_tween.kill()
+
+
+func _on_story_updated(_id: String) -> void:
+	if quest_objective.text != "HOÀN THÀNH":
+		refresh_quest_display()
 
 
 func _on_quest_updated(
