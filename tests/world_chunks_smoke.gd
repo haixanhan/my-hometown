@@ -23,10 +23,7 @@ func _run() -> void:
 		_check_manifest(prepared)
 		_check_schema_rejection(prepared)
 	scene.free()
-	for child: Node in root.get_node("AudioManager").get_children():
-		if child is AudioStreamPlayer:
-			child.stop()
-	await create_timer(0.6).timeout
+	await preload("res://tests/audio_cleanup.gd").drain(self)
 	print("World chunk smoke complete. Failures: ", _failures)
 	quit(int(_failures > 0))
 

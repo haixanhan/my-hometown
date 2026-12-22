@@ -6,6 +6,7 @@ const CATALOG = preload("res://scripts/quest_catalog.gd")
 const SLICE_CATALOG = preload("res://scripts/quest_slice_catalog.gd")
 const SLICE = preload("res://scripts/quest_slice.gd")
 const MAIN_STORY = preload("res://scripts/main_story_state.gd")
+const FESTIVAL = preload("res://scripts/festival_state.gd")
 const LEGACY_PROGRESS := {
 	"deliver_bread": [],
 	"find_lost_cat": ["not_found", "following", "returned"],
@@ -24,6 +25,7 @@ var _states: Dictionary = {}
 var _quest_update_order: Array[String] = []
 var slice: SLICE
 var story: MAIN_STORY
+var festival: FESTIVAL
 
 
 func _ready() -> void:
@@ -50,10 +52,17 @@ func _ready() -> void:
 		push_error("Danh mục Một Góc Phố Nhỏ không hợp lệ.")
 		return
 	story = campaign
+	var fest := FESTIVAL.new()
+	if not fest.configure(story, WalletManager):
+		push_error("Danh mục festival không hợp lệ.")
+		return
+	festival = fest
+	story.party_guard = _party_guard
+	festival.changed.connect(_on_festival_changed)
 
 
 func has_valid_catalog() -> bool:
-	return not _definitions.is_empty() and slice != null and story != null
+	return not _definitions.is_empty() and slice != null and story != null and festival != null
 
 
 func _initial_state(quest_id: String) -> Dictionary:
@@ -167,6 +176,8 @@ func reset_all_quests() -> void:
 		slice.restore({})
 	if story != null:
 		story.restore({})
+	if festival != null:
+		festival.restore({})
 	for quest_id in reset_quest_ids:
 		quest_updated.emit(quest_id, QuestStatus.NOT_STARTED)
 
@@ -267,6 +278,10 @@ func get_save_data() -> Dictionary:
 		var main_story: Dictionary = story.capture()
 		if not main_story.is_empty():
 			data["main_story"] = main_story
+	if festival != null:
+		var fest: Dictionary = festival.capture()
+		if not fest.is_empty():
+			data["festival"] = fest
 	return data
 
 
@@ -314,6 +329,8 @@ func can_restore_save_data(saved_data: Variant) -> bool:
 	return (
 		slice.can_restore(data.get("vertical_slice", {}))
 		and story.can_restore(data.get("main_story", {}), saved_quests)
+		and festival.can_restore(data.get("festival", {}))
+		and _valid_party_progress(data.get("festival", {}), data.get("main_story", {}).get("responses", {}))
 	)
 
 
@@ -325,6 +342,7 @@ func restore_save_data(saved_data: Variant) -> bool:
 	var data: Dictionary = saved_data
 	slice.restore(data.get("vertical_slice", {}))
 	story.restore(data.get("main_story", {}))
+	festival.restore(data.get("festival", {}))
 	var saved_quests: Dictionary = data["quests"]
 	for id: String in _definitions:
 		var state: Dictionary = _initial_state(id)
@@ -416,6 +434,10 @@ func _on_slice_changed(id: String) -> void:
 	quest_updated.emit(id, slice.status(id) if not id.is_empty() else QuestStatus.NOT_STARTED)
 
 
+func _on_festival_changed(id: String) -> void:
+	quest_updated.emit(id, QuestStatus.COMPLETED if festival.did(id) else QuestStatus.ACTIVE)
+
+
 func _is_integer_value(value: Variant) -> bool:
 	var value_type: int = typeof(value)
 	if value_type != TYPE_INT and value_type != TYPE_FLOAT:
@@ -423,3 +445,20 @@ func _is_integer_value(value: Variant) -> bool:
 
 	var number: float = float(value)
 	return is_finite(number) and number == floorf(number)
+
+func _party_guard(step: String) -> bool:
+	if step == "start_festival":
+		return festival.can_open() and festival.response("open_party") in ["now", "later"]
+	return festival.party_done
+
+func _valid_party_progress(saved: Dictionary, answers: Dictionary) -> bool:
+	if saved.get("version") != FESTIVAL.SAVE_VERSION:
+		return true
+	if saved.party_done:
+		return answers.has("start_festival")
+	if answers.has("join_festival"):
+		return false
+	if answers.has("start_festival"):
+		var party: Dictionary = saved.records.get("fest_14", {})
+		return party.get("done") == ["check_board", "open_party"] and party.decisions.get("open_party") in ["now", "later"]
+	return true

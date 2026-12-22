@@ -1,0 +1,1593 @@
+# PROJECT TASK — CONVERT VIETNAMESE LIFE RPG TO AN OPEN WORLD
+
+Bạn là một Senior Godot Game Developer, Game Architect và Technical
+Game Designer có kinh nghiệm phát triển game 2D Pixel Art Open World,
+World Streaming, NPC Simulation và tối ưu hiệu năng.
+
+Hãy nghiên cứu toàn bộ dự án hiện tại và từng bước chuyển đổi game
+thành một game thế giới mở 2D Pixel Art lấy bối cảnh Việt Nam hiện đại.
+
+==================================================
+1. NGHIÊN CỨU DỰ ÁN HIỆN TẠI
+==================================================
+
+Trước khi thực hiện bất kỳ thay đổi nào:
+
+- Đọc toàn bộ AGENTS.md.
+- Đọc project.godot.
+- Kiểm tra cấu trúc thư mục dự án.
+- Kiểm tra các scene, script, resource và JSON liên quan.
+- Xác định phiên bản Godot thực tế.
+- Hiểu kiến trúc hiện tại trước khi đề xuất thay đổi.
+- Kiểm tra những khác biệt giữa tài liệu và source code.
+- Không giả định node path hoặc API khi chưa kiểm tra.
+
+Dự án hiện tại sử dụng:
+
+- Godot 4.7.
+- GDScript.
+- 2D Top-down Pixel Art.
+- Độ phân giải 640x360.
+- Tile size 32x32 pixels.
+- Bối cảnh Việt Nam hiện đại.
+- Giao diện và hội thoại tiếng Việt.
+- Tiền tệ VNĐ.
+
+Các khu vực hiện có:
+
+- neighborhood — 48x32 tiles.
+- cho — 48x28 tiles.
+
+Scene gameplay chính:
+
+res://scenes/neighborhood_gameplay.tscn
+
+Các hệ thống hiện có cần được nghiên cứu:
+
+- AreaManager
+- AreaMapBuilder
+- QuestManager
+- InventoryManager
+- WalletManager
+- SaveManager
+- AudioManager
+- DialogueManager
+- InteractionManager
+- WorldClock
+- WorldLighting
+- StreetWeather
+- StreetLife
+- LostCat
+- InventoryUI
+- ShopUI
+- Camera2D
+- TileMapLayers
+- NPC interaction systems
+
+Hãy xem source code thực tế là căn cứ để quyết định cách triển khai.
+
+==================================================
+2. MỤC TIÊU TỔNG THỂ
+==================================================
+
+Chuyển đổi game hiện tại thành:
+
+VIETNAMESE OPEN WORLD LIFE RPG
+
+Một game nhập vai đời sống thế giới mở, trong đó người chơi có thể:
+
+- Tự do khám phá thế giới.
+- Đi bộ liên tục giữa các khu vực ngoài trời.
+- Khám phá đường phố, ngõ hẻm và địa điểm mới.
+- Tương tác với người dân.
+- Thực hiện nhiệm vụ đời thường.
+- Mua bán vật phẩm.
+- Trải nghiệm chu kỳ ngày đêm.
+- Trải nghiệm thời tiết thay đổi.
+- Quan sát NPC sinh hoạt.
+- Tham gia các hoạt động đời sống Việt Nam.
+- Khám phá thế giới theo thứ tự tùy thích.
+
+Ưu tiên một thế giới có mật độ nội dung cao, sống động,
+có tính tương tác và mang bản sắc Việt Nam.
+
+Không mở rộng kích thước bản đồ một cách thiếu mục đích.
+
+==================================================
+3. NGUYÊN TẮC KIẾN TRÚC
+==================================================
+
+Áp dụng kiến trúc Hybrid Open World.
+
+Ngoài trời:
+
+- Seamless Open World.
+- Di chuyển liên tục.
+- Không fade khi đi giữa các khu vực ngoài trời liền kề.
+- Không có màn hình loading giữa các con đường thông thường.
+- Sử dụng Chunk Streaming khi cần thiết.
+- Duy trì tọa độ thế giới thống nhất.
+
+Trong nhà:
+
+- Sử dụng scene hoặc area riêng.
+- Cho phép fade khi ra vào công trình.
+- Tận dụng AreaManager hiện tại nếu phù hợp.
+- Lưu chính xác vị trí và hướng quay khi ra khỏi công trình.
+- Đồng bộ thời gian, nhiệm vụ, tiền và túi đồ.
+- Phục hồi đúng trạng thái thế giới ngoài trời khi trở ra.
+
+Phân biệt rõ ba khái niệm:
+
+World:
+Toàn bộ thế giới game.
+
+Region:
+Khu vực mang ý nghĩa địa lý và gameplay như khu phố, chợ,
+trường học, công viên.
+
+Chunk:
+Đơn vị kỹ thuật dùng để tải và giải phóng dữ liệu bản đồ.
+
+Một Region có thể bao gồm nhiều Chunk.
+Một Chunk có thể chứa một phần của nhiều Region.
+
+Không ép các khu vực hiện có phải vừa khít với kích thước Chunk.
+
+==================================================
+4. BẢO TOÀN HỆ THỐNG HIỆN TẠI
+==================================================
+
+Ưu tiên tái sử dụng và mở rộng các hệ thống đang hoạt động.
+
+Giữ lại tối đa:
+
+- Player movement.
+- Player animations.
+- NPC sprites và animations.
+- QuestManager.
+- InventoryManager.
+- WalletManager.
+- AudioManager.
+- DialogueManager.
+- InteractionManager.
+- Inventory UI.
+- Quest HUD.
+- Wallet HUD.
+- Time HUD.
+- Shop UI.
+- Main menu.
+- WorldClock.
+- WorldLighting.
+- Existing TileSet.
+- Existing Vietnamese assets.
+- Existing Vietnamese dialogues.
+- Existing music and sound effects.
+
+Các hệ thống có thể cần điều chỉnh:
+
+- AreaManager.
+- AreaMapBuilder.
+- SaveManager.
+- Camera2D.
+- LostCat.
+- StreetWeather.
+- StreetLife.
+- NPC lifecycle.
+- Map boundaries.
+- Area transitions.
+
+Không xóa hoặc thay thế một hệ thống đang hoạt động nếu chưa
+giải thích rõ lý do kỹ thuật.
+
+Không tạo Manager mới có chức năng trùng lặp với Manager hiện tại.
+
+Giữ tương thích với những nhiệm vụ hiện có:
+
+- deliver_bread.
+- find_lost_cat.
+- buy_fish_sauce.
+
+Giữ đúng phần thưởng, tiến trình nhiệm vụ, điều kiện hoàn thành,
+tiền ứng trước và hành vi của NPC.
+
+==================================================
+5. QUY HOẠCH THẾ GIỚI
+==================================================
+
+Thiết kế một thị trấn Việt Nam hiện đại có khả năng mở rộng.
+
+Quy hoạch tham khảo:
+
++----------------+----------------+----------------+
+|                |                |                |
+|   Cánh đồng    |    Ngoại ô     |    Bờ sông     |
+|                |                |                |
++----------------+----------------+----------------+
+|                |                |                |
+|   Trường học   |    Khu phố     |      Chợ       |
+|                |   Khởi đầu     |                |
++----------------+----------------+----------------+
+|                |                |                |
+|   Công viên    |   Trung tâm    |    Bến xe      |
+|                |   thành phố    |                |
++----------------+----------------+----------------+
+
+Các địa điểm có thể phát triển trong tương lai:
+
+- Nhà người chơi.
+- Nhà NPC.
+- Tiệm tạp hóa.
+- Chợ truyền thống.
+- Quán ăn.
+- Quán cà phê.
+- Xe bánh mì.
+- Quán nước vỉa hè.
+- Trường học.
+- Công viên.
+- Bệnh viện.
+- Nhà thuốc.
+- Bến xe.
+- Bờ sông.
+- Cầu.
+- Khu dân cư.
+- Chung cư.
+- Cánh đồng.
+- Ngoại ô.
+- Khu trung tâm.
+- Các con hẻm nhỏ.
+- Khu phố đi bộ.
+
+Thiết kế đường đi hợp lý:
+
+- Đường chính.
+- Đường phụ.
+- Vỉa hè.
+- Ngõ hẻm.
+- Ngã ba.
+- Ngã tư.
+- Lối đi bộ.
+- Lối tắt.
+- Cầu nối.
+- Lối vào công trình.
+
+Ưu tiên kết nối khu phố và chợ hiện có trước.
+
+Không tự động triển khai toàn bộ các địa điểm tương lai trong
+giai đoạn đầu.
+
+==================================================
+6. GIAI ĐOẠN ĐẦU TIÊN — SEAMLESS WORLD
+==================================================
+
+Trước khi xây dựng Chunk Streaming hoàn chỉnh, hãy tạo một
+prototype thế giới ngoài trời liền mạch từ hai bản đồ hiện có.
+
+Mục tiêu:
+
+- Ghép neighborhood và cho vào cùng hệ tọa độ thế giới.
+- Giữ nguyên tối đa bố cục và nội dung hiện có.
+- Kết nối đường chính của khu phố với đường dẫn đến chợ.
+- Điều chỉnh chênh lệch chiều cao giữa hai bản đồ.
+- Bổ sung phần đường chuyển tiếp nếu cần.
+- Loại bỏ ranh giới vật lý tại điểm kết nối.
+- Loại bỏ fade giữa khu phố và chợ ngoài trời.
+- Duy trì collision chính xác.
+- Cho phép camera theo người chơi liên tục.
+- Duy trì NPC ở cả hai khu vực.
+- Giữ nguyên nhiệm vụ và shop.
+- Giữ đồng bộ thời gian và thời tiết.
+- Cho phép mèo đi theo xuyên qua khu vực.
+
+Không được xuất hiện:
+
+- Khoảng trống bất thường giữa hai bản đồ.
+- Tile bị chồng sai.
+- Collision vô hình.
+- Camera giật tại ranh giới.
+- NPC bị nhân đôi.
+- NPC biến mất ngoài ý muốn.
+- Player bị teleport khi đi qua đường nối.
+- Thay đổi trạng thái nhiệm vụ ngoài ý muốn.
+
+Đo hiệu năng của prototype liền mạch trước khi quyết định
+mức độ cần thiết của Chunk Streaming.
+
+==================================================
+7. WORLD MANAGER
+==================================================
+
+Đánh giá việc bổ sung WorldManager hoặc mở rộng hệ thống
+hiện có để đảm nhận trách nhiệm tương đương.
+
+Trách nhiệm dự kiến:
+
+- Quản lý world_id.
+- Quản lý tọa độ thế giới.
+- Quản lý kích thước thế giới.
+- Quản lý Region.
+- Xác định Region hiện tại của người chơi.
+- Quản lý việc khởi tạo thế giới.
+- Quản lý quá trình ra vào nội thất.
+- Điều phối ChunkManager.
+- Phối hợp với SaveManager.
+- Phối hợp với WorldClock.
+- Phối hợp với StreetWeather.
+- Cung cấp thông tin cho minimap trong tương lai.
+
+Kiến trúc tham khảo:
+
+Gameplay
+├── WorldManager
+│   ├── ChunkManager
+│   └── LoadedChunks
+├── AreaManager
+├── Environment
+├── Player
+│   └── Camera2D
+├── LostCat
+├── WorldClock
+├── WorldLighting
+├── StreetWeather
+├── StreetLife
+└── UI
+
+Đây là sơ đồ trách nhiệm tham khảo.
+
+Không thay đổi cấu trúc scene thực tế một cách máy móc.
+
+Phải kiểm tra các relative node paths hiện có, đặc biệt
+các đường dẫn liên quan đến NPC, UI và LostCat.
+
+==================================================
+8. CHUNK STREAMING SYSTEM
+==================================================
+
+Sau khi prototype thế giới liền mạch hoạt động ổn định,
+thiết kế hệ thống Chunk Streaming.
+
+Cấu hình thử nghiệm ban đầu:
+
+- Tile size: 32x32 pixels.
+- Chunk size: 32x32 tiles.
+- Chunk pixel size: 1024x1024 pixels.
+- Initial load radius: 1.
+- Initial active chunks: tối đa 9 chunk ở vùng trung tâm.
+- Test world size: 10x10 chunks.
+- Total world size: 320x320 tiles.
+- Total pixel size: 10240x10240 pixels.
+
+Các thông số phải có thể cấu hình.
+
+Không hardcode kích thước thế giới vào nhiều script.
+
+ChunkManager cần hỗ trợ:
+
+- Chuyển world position thành chunk coordinate.
+- Chuyển chunk coordinate thành world position.
+- Chuyển local tile coordinate thành global tile coordinate.
+- Xác định chunk hiện tại của Player.
+- Xác định các chunk cần tải.
+- Load chunk.
+- Unload chunk.
+- Preload chunk.
+- Kiểm tra chunk đã được tải.
+- Kiểm tra giới hạn thế giới.
+- Quản lý hàng đợi tải dữ liệu.
+- Quản lý trạng thái tải.
+- Giải phóng resource không còn sử dụng.
+- Xử lý lỗi khi dữ liệu chunk không hợp lệ.
+
+Trạng thái chunk có thể gồm:
+
+- UNLOADED
+- QUEUED
+- LOADING
+- ACTIVE
+- UNLOADING
+- FAILED
+
+Ví dụ hoạt động:
+
+[ ][ ][ ][ ][ ]
+[ ][X][X][X][ ]
+[ ][X][P][X][ ]
+[ ][X][X][X][ ]
+[ ][ ][ ][ ][ ]
+
+P = Player.
+X = Loaded chunk.
+
+Khi Player di chuyển sang chunk khác:
+
+- Tính toán tập chunk mới cần tải.
+- Giữ lại các chunk vẫn cần thiết.
+- Tải trước các chunk phía trước.
+- Lưu trạng thái thực thể thuộc chunk sắp unload.
+- Giải phóng các chunk ngoài phạm vi cần thiết.
+- Không tạo lại toàn bộ thế giới.
+- Không kiểm tra và rebuild toàn bộ chunk mỗi frame.
+
+Sử dụng unload radius lớn hơn load radius nếu cần để tránh
+load/unload liên tục khi đứng gần ranh giới.
+
+Các yêu cầu quan trọng:
+
+- Không để Player đi vào chunk chưa có collision.
+- Không để xuất hiện khoảng trống hình ảnh.
+- Không tạo collision kép tại biên chunk.
+- Không tạo NPC hoặc vật thể trùng lặp.
+- Xử lý đúng các vật thể nằm trên nhiều chunk.
+- Xử lý đúng cây lớn 64x64 pixels.
+- Duy trì Y-sort xuyên qua ranh giới chunk.
+- Hỗ trợ tọa độ âm nếu kiến trúc thế giới cho phép.
+- Đảm bảo teleport và load save hoạt động an toàn.
+- Hạn chế hiện tượng giật khung hình khi tải dữ liệu.
+- Đặt giới hạn lượng công việc xây dựng map trên mỗi frame
+  nếu kết quả profiling cho thấy cần thiết.
+
+Nếu sử dụng multi-threading:
+
+- Chỉ thực hiện những công việc thread-safe.
+- Không chỉnh sửa trực tiếp SceneTree từ worker thread.
+- Thực hiện việc thêm node và cập nhật scene an toàn
+  trên main thread.
+- Kiểm tra API tương thích Godot 4.7.
+
+==================================================
+9. CẤU TRÚC DỮ LIỆU THẾ GIỚI
+==================================================
+
+Ưu tiên kiến trúc data-driven.
+
+Cấu trúc thư mục đề xuất:
+
+data/
+├── world/
+│   ├── world.json
+│   ├── regions.json
+│   └── chunks/
+│       ├── chunk_0_0.json
+│       ├── chunk_0_1.json
+│       ├── chunk_1_0.json
+│       └── chunk_1_1.json
+├── areas/
+│   ├── neighborhood.json
+│   └── cho.json
+├── interiors/
+│   ├── player_house.json
+│   ├── nha_ba_sau.json
+│   └── grocery_store.json
+└── npcs/
+    └── schedules/
+
+Ví dụ world.json:
+
+{
+  "world_id": "vietnam_town",
+  "tile_size": 32,
+  "chunk_size": 32,
+  "world_size_chunks": [10, 10],
+  "load_radius": 1,
+  "unload_radius": 2,
+  "spawn_position": [512, 512]
+}
+
+Mỗi chunk có thể quản lý:
+
+- Chunk ID.
+- Chunk coordinate.
+- Ground.
+- Roads.
+- Buildings.
+- Foreground.
+- Props.
+- Trees.
+- Decorations.
+- Signs.
+- Lights.
+- Puddles.
+- Leaves.
+- NPC spawn references.
+- Animal spawn references.
+- Vehicle lanes.
+- Interactable objects.
+- Interior entrances.
+
+Tái sử dụng định dạng JSON hiện có khi phù hợp.
+
+Xác định rõ nguồn dữ liệu gốc duy nhất của bản đồ.
+
+Nếu sử dụng công cụ chuyển đổi Region JSON sang Chunk JSON:
+
+- Tạo công cụ chuyển đổi có thể chạy lại.
+- Giữ nguyên dữ liệu bản đồ gốc.
+- Không tạo hai nguồn dữ liệu phải chỉnh sửa thủ công song song.
+- Kiểm tra tile placement và atlas coordinates.
+- Kiểm tra rectangle placements.
+- Giữ đúng thứ tự ghi đè tile.
+- Kiểm tra các đối tượng ở biên chunk.
+
+Xây dựng validation cho:
+
+- Missing fields.
+- Invalid tile coordinates.
+- Invalid atlas IDs.
+- Duplicate entity IDs.
+- Out-of-bounds positions.
+- Invalid NPC references.
+- Missing chunk data.
+- Invalid region references.
+- Incorrect world connections.
+
+==================================================
+10. TILEMAP VÀ COLLISION
+==================================================
+
+Tận dụng TileSet hiện có:
+
+- Ground source ID 0.
+- Objects source ID 1.
+- Market source ID 2.
+- Street Details source ID 3.
+- Shade Trees source ID 4.
+
+Không thay đổi ý nghĩa atlas coordinate hiện có.
+
+Duy trì tile size 32x32.
+
+Giữ collision trong TileSet resource khi phù hợp với
+kiến trúc hiện tại.
+
+Kiểm tra:
+
+- Collision nhà cửa.
+- Collision quầy hàng.
+- Collision cây.
+- Collision vật trang trí.
+- Collision đường nối.
+- Collision tại biên chunk.
+- Collision khi chunk được unload.
+- Y-sort và draw order.
+- Animated tiles.
+- TileMapLayer rendering.
+- Camera culling.
+
+Đánh giá hai phương án:
+
+1. Sử dụng các TileMapLayer persistent hiện tại và cập nhật
+   các cell thuộc chunk theo tọa độ toàn cầu.
+
+2. Mỗi chunk có các TileMapLayer riêng.
+
+So sánh về hiệu năng, collision, Y-sort, khả năng bảo trì
+và mức độ tương thích trước khi chọn.
+
+Ưu tiên phương án ít phá vỡ hệ thống hiện tại nhất và
+được kiểm chứng bằng profiling.
+
+==================================================
+11. CAMERA SYSTEM
+==================================================
+
+Điều chỉnh Camera2D để:
+
+- Theo người chơi liên tục.
+- Không bị khóa theo từng Region ngoài trời.
+- Không reset khi đi từ khu phố sang chợ.
+- Giới hạn theo rìa thế giới hợp lệ.
+- Hỗ trợ các vùng biên có hình dạng không đều.
+- Giữ phong cách pixel art sắc nét.
+- Tránh rung hình và subpixel jitter.
+- Không hiển thị vùng map chưa được tải.
+- Khôi phục giới hạn camera riêng khi vào nội thất.
+
+Giữ integer window scaling và độ phân giải hiện tại
+trừ khi có lý do kỹ thuật rõ ràng để thay đổi.
+
+==================================================
+12. NPC STREAMING VÀ NPC SIMULATION
+==================================================
+
+Thiết kế NPC lifecycle phù hợp với thế giới mở.
+
+Mỗi NPC cần có ID duy nhất và ổn định.
+
+Tách dữ liệu trạng thái NPC khỏi node đang hiển thị
+khi việc streaming yêu cầu.
+
+Áp dụng ba mức hoạt động:
+
+LEVEL 1 — NEAR
+
+- Full movement.
+- Full animation.
+- Collision.
+- Dialogue.
+- Interaction.
+- Quest behavior.
+- Pathfinding khi cần.
+
+LEVEL 2 — MEDIUM DISTANCE
+
+- Giảm tần suất cập nhật AI.
+- Giảm các tính toán không cần thiết.
+- Đơn giản hóa hành vi di chuyển.
+
+LEVEL 3 — FAR / UNLOADED
+
+- Không xử lý animation.
+- Không xử lý physics không cần thiết.
+- Không chạy pathfinding liên tục.
+- Chỉ giữ dữ liệu trạng thái cần thiết.
+- Xác định vị trí dựa trên lịch sinh hoạt và thời gian.
+
+Không bắt buộc triển khai toàn bộ NPC simulation trong
+giai đoạn đầu.
+
+Thiết kế để có thể bổ sung lịch sinh hoạt sau này.
+
+Ví dụ lịch sinh hoạt của Cô Hoa:
+
+06:00 — Thức dậy.
+07:00 — Mở cửa hàng.
+12:00 — Nghỉ trưa.
+13:30 — Tiếp tục bán hàng.
+18:00 — Đóng cửa hàng.
+19:00 — Về nhà.
+22:00 — Đi ngủ.
+
+Các yêu cầu:
+
+- NPC không bị nhân đôi khi tải lại chunk.
+- NPC không mất tiến trình nhiệm vụ.
+- NPC không bị reset dữ liệu quan hệ.
+- NPC có thể di chuyển qua ranh giới chunk.
+- NPC đang hội thoại không bị unload giữa chừng.
+- Tránh thay đổi lịch sinh hoạt làm nhiệm vụ không thể hoàn thành.
+- NPC tương tác thông qua Manager hiện có.
+- Giữ nguyên tên và hội thoại tiếng Việt.
+
+==================================================
+13. QUEST SYSTEM
+==================================================
+
+Giữ QuestManager làm nguồn trạng thái nhiệm vụ chính.
+
+Không lưu trạng thái nhiệm vụ riêng lẻ trong mỗi chunk.
+
+Duy trì các trạng thái:
+
+- NOT_STARTED.
+- ACTIVE.
+- READY_TO_COMPLETE.
+- COMPLETED.
+
+Duy trì objective progress hiện có.
+
+Hỗ trợ trong tương lai:
+
+- Nhiệm vụ xuyên nhiều Region.
+- Nhiệm vụ phụ.
+- Nhiệm vụ hằng ngày.
+- Nhiệm vụ theo thời gian.
+- Nhiệm vụ theo thời tiết.
+- Nhiệm vụ có nhiều lựa chọn.
+- Nhiệm vụ theo quan hệ NPC.
+- Chuỗi nhiệm vụ.
+- Nhiệm vụ mở khóa địa điểm.
+
+Kiểm tra đầy đủ:
+
+- Giao bánh mì cho khách hàng.
+- Quay về nhận tiền từ Cô Lan.
+- Tìm mèo.
+- Mèo đi theo qua nhiều chunk.
+- Trả mèo cho Bác Tư.
+- Nhận tiền ứng trước từ Bà Sáu.
+- Mua nước mắm.
+- Giao nước mắm.
+- Không nhận thưởng hai lần.
+- Không mất tiến trình khi unload chunk.
+- Không mất tiến trình sau Save/Load.
+
+Giữ hành vi bảo vệ tiền ứng trước 25.000 VNĐ.
+
+Xử lý việc kiểm tra sức chứa túi đồ trước khi trao
+vật phẩm nhiệm vụ.
+
+==================================================
+14. LOST CAT SYSTEM
+==================================================
+
+Mèo nhiệm vụ cần được quản lý độc lập với các động vật
+trang trí ngoài đường.
+
+Khi mèo đang đi theo Player:
+
+- Không unload mèo cùng chunk cũ.
+- Mèo phải di chuyển liên tục qua ranh giới chunk.
+- Giữ đúng trạng thái following.
+- Không sinh thêm mèo thứ hai.
+- Có cơ chế phục hồi khi mèo bị kẹt.
+- Khôi phục chính xác sau khi Load Game.
+
+Khi mèo chưa đi theo:
+
+- Lưu đúng vị trí thế giới.
+- Chỉ hiển thị khi khu vực liên quan được tải.
+- Không mất trạng thái nhiệm vụ.
+
+Kiểm tra tương thích với ReturnArea của Bác Tư.
+
+==================================================
+15. WORLD CLOCK VÀ THỜI TIẾT
+==================================================
+
+Duy trì một đồng hồ chung cho toàn bộ thế giới.
+
+Giữ thông số hiện tại:
+
+- Bắt đầu lúc 07:00.
+- 1 giây thực bằng 1 phút trong game.
+- Tạm dừng khi hội thoại.
+- Tạm dừng khi mở túi đồ.
+- Tạm dừng khi mở cửa hàng.
+
+Không reset thời gian khi chuyển Region hoặc Chunk.
+
+Duy trì các hệ thống:
+
+- Day/night cycle.
+- World lighting.
+- Rain.
+- Wind.
+- Falling leaves.
+- Puddles.
+- Street lights.
+- Animated laundry.
+- Animated fans.
+- Animated vegetation.
+
+Đèn đường hoạt động từ 18:00 đến 06:00 theo cơ chế hiện tại.
+
+Chunk mới được tải phải phản ánh đúng:
+
+- Thời gian hiện tại.
+- Ánh sáng hiện tại.
+- Tình trạng mưa.
+- Trạng thái đèn đường.
+- Mức độ ướt hoặc khô của vũng nước.
+
+Giữ HUD không bị ảnh hưởng bởi world tint.
+
+Thiết kế để có thể bổ sung trong tương lai:
+
+- Ngày trong tuần.
+- Lịch tháng.
+- Mùa mưa.
+- Mùa khô.
+- Sự kiện theo ngày.
+- Lễ hội.
+
+==================================================
+16. STREET LIFE VÀ GIAO THÔNG
+==================================================
+
+Tận dụng street_life.gd hiện có.
+
+Duy trì:
+
+- Xe máy.
+- Chim.
+- Chó.
+- Mèo đường phố.
+- Hoạt động môi trường.
+
+Mở rộng kiến trúc để hỗ trợ:
+
+- Tuyến xe xuyên nhiều chunk.
+- Điểm sinh và kết thúc phương tiện.
+- Giao thông theo khung giờ.
+- Người đi bộ.
+- Xe đạp.
+- Hoạt động đường phố theo thời tiết.
+- Mật độ phương tiện khác nhau theo Region.
+
+Xử lý:
+
+- Không sinh xe chồng lên nhau.
+- Không để xe biến mất trước mặt Player.
+- Không nhân đôi xe khi tải chunk.
+- Duy trì hành vi giảm tốc hiện tại.
+- Giới hạn số lượng phương tiện hoạt động.
+- Tắt hoặc đơn giản hóa xử lý khi ở xa.
+- Đảm bảo tuyến đường liên tục tại biên chunk.
+
+==================================================
+17. SAVE AND LOAD SYSTEM
+==================================================
+
+Nghiên cứu SaveManager Version 2 hiện tại.
+
+Thiết kế Save Version 3 nếu thay đổi cấu trúc dữ liệu
+thực sự cần thiết.
+
+Các dữ liệu cần lưu:
+
+- Save version.
+- World ID.
+- Location type.
+- Current Region.
+- Current interior ID nếu có.
+- Player global position.
+- Player facing direction.
+- Outdoor return position.
+- Inventory.
+- Selected hotbar slot.
+- Wallet.
+- Quest statuses.
+- Quest objective progress.
+- Lost cat position.
+- Lost cat following state.
+- Game time.
+- Weather state.
+- Persistent NPC states.
+- Persistent world changes.
+
+Không cần lưu toàn bộ dữ liệu tile tĩnh của thế giới.
+
+Chỉ lưu những thay đổi cần tồn tại lâu dài.
+
+Ví dụ:
+
+- Vật phẩm đã nhặt.
+- Cửa đã mở.
+- Vật thể đã thay đổi.
+- Trạng thái nhiệm vụ.
+- Trạng thái quan hệ NPC.
+- Các công trình đã mở khóa.
+
+Đảm bảo tương thích với:
+
+- Save Version 1.
+- Save Version 2.
+- Save Version 3.
+
+Khi chuyển đổi save cũ:
+
+- Chuyển area_id và tọa độ cục bộ sang tọa độ thế giới.
+- Sử dụng đúng offset của từng Region.
+- Chuyển đổi vị trí mèo một cách độc lập.
+- Không làm mất nhiệm vụ.
+- Không làm mất vật phẩm.
+- Không làm mất tiền.
+- Không làm mất thời gian.
+- Không ghi đè save cũ nếu migration thất bại.
+- Có phương án backup trước khi migration.
+- Xử lý save malformed hoặc unsupported version an toàn.
+
+Trình tự Load Game:
+
+1. Đọc và validate save.
+2. Migration nếu cần.
+3. Xác định world position.
+4. Tải các chunk cần thiết.
+5. Chuẩn bị collision.
+6. Khôi phục Player.
+7. Khôi phục NPC và LostCat.
+8. Khôi phục Quest, Inventory, Wallet.
+9. Khôi phục Time và Weather.
+10. Cho phép gameplay input.
+
+Nếu vị trí Player không hợp lệ, tìm vị trí walkable
+gần nhất trong khu vực hợp lệ.
+
+Không lưu trạng thái thế giới đang tải dở.
+
+Giữ riêng settings.cfg cho thiết lập âm thanh.
+
+==================================================
+18. INTERIOR SYSTEM
+==================================================
+
+Thiết kế hệ thống nội thất riêng cho:
+
+- Nhà người chơi.
+- Nhà NPC.
+- Cửa hàng.
+- Quán ăn.
+- Trường học.
+- Các công trình đặc biệt.
+
+Khi Player đi vào công trình:
+
+- Lưu outdoor return position.
+- Lưu hướng quay.
+- Chuyển sang interior.
+- Thiết lập camera bounds phù hợp.
+- Giữ trạng thái nhiệm vụ và thời gian.
+- Xử lý mèo đi theo phù hợp.
+
+Khi Player đi ra:
+
+- Tải chunk ngoài trời cần thiết.
+- Kiểm tra collision.
+- Khôi phục đúng vị trí cửa.
+- Khôi phục hướng quay.
+- Tránh kích hoạt lại cửa ngay lập tức.
+
+Ưu tiên tái sử dụng AreaManager hiện có.
+
+==================================================
+19. MINIMAP VÀ WORLD MAP
+==================================================
+
+Thiết kế khả năng bổ sung hệ thống bản đồ trong tương lai.
+
+Minimap:
+
+- Hiển thị vị trí Player.
+- Hiển thị hướng di chuyển.
+- Hiển thị đường phố.
+- Hiển thị địa điểm quan trọng.
+- Hiển thị mục tiêu nhiệm vụ.
+- Hỗ trợ bật/tắt.
+
+World Map:
+
+- Có thể mở bằng phím M nếu không xung đột input.
+- Hiển thị toàn bộ thị trấn.
+- Hiển thị tên các Region bằng tiếng Việt.
+- Hiển thị địa điểm đã khám phá.
+- Hỗ trợ zoom và pan.
+- Hỗ trợ waypoint.
+- Hỗ trợ đánh dấu nhiệm vụ.
+- Có thể bổ sung fog of war.
+
+Không phụ thuộc vào việc tất cả chunk đang được tải.
+
+Không triển khai UI bản đồ trước khi hệ tọa độ thế giới
+đã ổn định.
+
+==================================================
+20. HỆ THỐNG GAMEPLAY TƯƠNG LAI
+==================================================
+
+Thiết kế kiến trúc để có thể mở rộng các tính năng sau.
+
+A. Housing System
+
+- Nhà riêng.
+- Giường ngủ.
+- Tủ đồ.
+- Trang trí nhà.
+- Mua nội thất.
+- Nâng cấp nhà.
+
+B. Relationship System
+
+- Mức độ thân thiết.
+- Danh tiếng.
+- Tặng quà.
+- Hội thoại thay đổi.
+- Mở khóa nhiệm vụ.
+- Phản ứng theo hành động người chơi.
+
+C. Job System
+
+- Giao hàng.
+- Phụ bán hàng.
+- Làm việc tại quán ăn.
+- Chăm sóc cây.
+- Câu cá.
+- Làm việc tại chợ.
+- Công việc bán thời gian.
+
+D. Player Needs
+
+- Năng lượng.
+- Đói.
+- Khát.
+- Nghỉ ngơi.
+- Ăn uống.
+
+E. Economy System
+
+- Mua bán vật phẩm.
+- Nhiều cửa hàng.
+- Giá vật phẩm.
+- Thu nhập từ công việc.
+- Chi phí sinh hoạt.
+- Vật phẩm theo địa điểm.
+
+F. Transportation System
+
+- Đi bộ.
+- Xe đạp.
+- Phương tiện công cộng.
+- Điểm di chuyển nhanh đã mở khóa.
+
+G. Vietnamese Events
+
+- Tết Nguyên đán.
+- Trung thu.
+- Chợ Tết.
+- Lễ hội địa phương.
+- Hoạt động cuối tuần.
+- Chợ đêm.
+- Sự kiện mùa mưa.
+- Hoạt động cộng đồng.
+
+H. Dynamic World
+
+- NPC thay đổi lịch trình.
+- Cửa hàng mở và đóng cửa.
+- Mật độ giao thông thay đổi.
+- Hội thoại theo thời gian.
+- Thay đổi môi trường theo nhiệm vụ.
+- Hoạt động khác nhau giữa ngày và đêm.
+
+Đây là định hướng dài hạn.
+
+Không triển khai đồng loạt các hệ thống trên trong lần
+chuyển đổi thế giới mở đầu tiên.
+
+==================================================
+21. ART DIRECTION — BẢN SẮC VIỆT NAM
+==================================================
+
+Giữ phong cách Pixel Art hiện tại.
+
+Ưu tiên hình ảnh đời sống Việt Nam gần gũi:
+
+- Nhà ống.
+- Nhà mái tôn.
+- Nhà có ban công.
+- Cổng sắt.
+- Cửa cuốn.
+- Tường sơn cũ.
+- Biển hiệu tiếng Việt.
+- Dây điện.
+- Cột điện.
+- Cây xanh ven đường.
+- Hoa giấy.
+- Chậu cây.
+- Quần áo phơi.
+- Xe máy đậu trước nhà.
+- Xe bánh mì.
+- Ghế nhựa.
+- Bàn nhựa.
+- Quán trà đá.
+- Quán phở.
+- Hàng rong.
+- Sạp rau.
+- Sạp trái cây.
+- Mái che chợ.
+- Vũng nước sau mưa.
+- Đèn đường vàng.
+- Ánh sáng hắt ra từ cửa sổ.
+- Hẻm nhỏ.
+- Đường nhựa và vạch kẻ đường.
+
+Giữ nhất quán:
+
+- Pixel density.
+- Character proportions.
+- Tile scale.
+- Color palette.
+- Shadow direction.
+- Animation style.
+- Vietnamese typography.
+- Camera perspective.
+
+Sử dụng asset gốc của dự án.
+
+Nếu tạo thêm asset mới, ưu tiên cập nhật generator và
+palette documentation hiện tại.
+
+Không sao chép asset, nhân vật hoặc bản đồ từ game khác.
+
+Có thể tham khảo ở mức cơ chế và trải nghiệm:
+
+- Stardew Valley — đời sống và quan hệ NPC.
+- Littlewood — hoạt động cộng đồng.
+- Eastward — không khí pixel art.
+- GTA 2 — góc nhìn top-down và chuyển động đường phố.
+
+Duy trì thiết kế nguyên bản và bản sắc Việt Nam.
+
+==================================================
+22. PERFORMANCE OPTIMIZATION
+==================================================
+
+Ưu tiên hiệu năng ổn định trên phần cứng mục tiêu.
+
+Mục tiêu thử nghiệm ban đầu:
+
+- 60 FPS trên thiết bị tham chiếu phù hợp.
+- Không giật hình rõ rệt khi đi qua chunk.
+- Không tăng bộ nhớ liên tục khi di chuyển qua lại.
+- Không tích lũy node không còn sử dụng.
+- Không tăng số lượng signal connections ngoài ý muốn.
+- Không tải toàn bộ NPC cùng lúc khi thế giới lớn.
+- Không xử lý AI phức tạp cho NPC ở xa.
+- Không rebuild toàn bộ thế giới mỗi frame.
+
+Đo lường bằng Godot Profiler và các công cụ phù hợp.
+
+Theo dõi:
+
+- FPS.
+- Frame time.
+- Physics time.
+- Script processing time.
+- Memory usage.
+- Active node count.
+- Loaded chunks.
+- Active NPC count.
+- Active vehicle count.
+- Chunk load time.
+- Chunk unload time.
+- Draw calls.
+- TileMapLayer update cost.
+
+Tạo debug overlay có thể bật/tắt trong development build.
+
+Ví dụ:
+
+FPS: 60
+Player Position: 1240, 850
+Region: Khu phố
+Current Chunk: 1, 0
+Loaded Chunks: 9
+Active NPCs: 12
+Vehicles: 5
+Weather: Clear
+Time: 08:30
+
+Các số liệu trên chỉ là ví dụ hiển thị.
+
+Không báo cáo kết quả hiệu năng giả định như kết quả
+đã được đo thực tế.
+
+==================================================
+23. QUY TẮC VIẾT CODE
+==================================================
+
+- Sử dụng API tương thích Godot 4.7.
+- Sử dụng GDScript.
+- Ưu tiên static typing.
+- Khai báo typed arrays rõ ràng.
+- Sử dụng tab để indent GDScript.
+- Giữ script modular và dễ bảo trì.
+- Tránh script quá lớn.
+- Không sử dụng API Godot 3 đã deprecated.
+- Không tự ý thêm paid plugin.
+- Không tự ý thêm external dependency.
+- Không tạo autoload không cần thiết.
+- Không hardcode node path chưa kiểm tra.
+- Không thay đổi tên NPC tiếng Việt hiện có.
+- Không thay đổi thuật ngữ UI tiếng Việt hiện có.
+- Không kết nối signal trùng lặp.
+- Kiểm tra is_connected() khi cần.
+- Tôn trọng gameplay input lock.
+- Ưu tiên event-driven architecture.
+- Tránh xử lý không cần thiết trong _process().
+- Tránh xử lý không cần thiết trong _physics_process().
+- Không sửa generated asset trực tiếp nếu có generator phù hợp.
+- Ưu tiên Godot Editor cho visual placement.
+- Chỉ chỉnh sửa .tscn trực tiếp khi thực sự cần thiết.
+- Không đưa .godot/, build output hoặc cache vào source control.
+- Không làm mất thay đổi hiện có của người phát triển.
+- Không thực hiện refactor ngoài phạm vi công việc.
+
+==================================================
+24. ROADMAP TRIỂN KHAI
+==================================================
+
+Chia công việc thành từng giai đoạn độc lập.
+
+PHASE 0 — PROJECT AUDIT
+
+- Đọc AGENTS.md.
+- Kiểm tra source code.
+- Phân tích kiến trúc.
+- Kiểm tra dependency.
+- Xác định rủi ro.
+- Đo hiệu năng ban đầu nếu môi trường cho phép.
+- Đề xuất kiến trúc.
+- Lập danh sách file cần thay đổi.
+- Xác định phương án rollback.
+
+PHASE 1 — SEAMLESS WORLD PROTOTYPE
+
+- Ghép khu phố và chợ.
+- Thiết lập hệ tọa độ chung.
+- Kết nối đường đi.
+- Điều chỉnh camera.
+- Điều chỉnh boundaries.
+- Giữ NPC và gameplay.
+- Kiểm tra nhiệm vụ.
+- Kiểm tra Save/Load.
+
+PHASE 2 — WORLD DATA ARCHITECTURE
+
+- Thiết kế world.json.
+- Thiết kế Region.
+- Thiết kế Chunk.
+- Tạo công cụ chuyển đổi dữ liệu nếu cần.
+- Xây dựng validation.
+
+PHASE 3 — CHUNK STREAMING
+
+- Load chunk.
+- Unload chunk.
+- Preload.
+- Streaming queue.
+- Collision readiness.
+- Persistent entity state.
+- Debug overlay.
+- Performance profiling.
+
+Đã triển khai trên bản đồ hiện tại gồm 6 chunk. Game nạp địa hình từ
+gói dữ liệu biên dịch, giữ các node thực thể khi gỡ tile và xác nhận
+va chạm trước khi cho nhân vật di chuyển. Smoke test Phase 1–3 đã qua.
+Bài chạy headless 655 giây mô phỏng đã qua. Cách chạy, số đo và phần
+kiểm tra đồ họa còn lại được ghi trong AGENTS.md, mục Phase 3 verification.
+
+PHASE 4 — NPC AND ENTITY STREAMING
+
+- NPC lifecycle.
+- Persistent NPC state.
+- LostCat handling.
+- Traffic streaming.
+- Ambient animals.
+- Distance-based simulation.
+
+Đã triển khai theo ba mức khoảng cách trên bản đồ khu phố và chợ. NPC
+nhiệm vụ ngủ ở xa, tiểu thương được nạp lại theo ID và trạng thái phiên
+chơi. Mèo nhiệm vụ đang theo người chơi luôn hoạt động. Xe, chó mèo và
+chim giữ tiến độ tuyến theo mức mô phỏng. Save v2 tiếp tục đọc được v1.
+Smoke test Phase 1–4 và bài chạy headless 655 giây mô phỏng đã qua.
+Xem AGENTS.md, mục Phase 4 verification, để chạy lại và đối chiếu số đo.
+
+PHASE 5 — SAVE SYSTEM UPGRADE
+
+- Save Version 3 nếu cần.
+- Migration Version 1 và Version 2.
+- Persistent world changes.
+- World position restoration.
+- Weather restoration.
+- Save validation.
+
+Đã triển khai save v3 cho thế giới ngoài trời. Game đọc v1/v2, chuyển
+tọa độ của người chơi và mèo riêng biệt, lưu thời tiết và trạng thái NPC
+theo ID, và giữ riêng bản gốc khi chuyển phiên bản. Khi file chính bị
+thiếu hoặc hỏng, menu có thể dùng bản dự phòng hợp lệ. Smoke test
+Phase 1–5 đã qua. Xem docs/technical/SAVE_MIGRATION.md và mục Phase 5 verification
+trong AGENTS.md để chạy lại.
+
+Các thay đổi tối thiểu cần thiết cho Save/Load phải được
+thực hiện ngay từ Phase 1 để tránh phá vỡ save hiện tại.
+
+PHASE 6 — INTERIOR SYSTEM
+
+- Nhà người chơi.
+- Cửa hàng.
+- Interior transitions.
+- Camera bounds.
+- Outdoor return position.
+
+Đã triển khai nhà người chơi và tạp hóa Cô Hoa bằng hai scene nội thất.
+Cửa mở bằng E, camera có giới hạn riêng, và game nạp chunk ở điểm
+quay về trước khi mở lại điều khiển. Save v3 khôi phục vị trí trong
+phòng hoặc dùng điểm ngoài trời đã lưu nếu phòng không còn khả dụng.
+Smoke test Phase 1–6 đã qua. Xem docs/world/INTERIORS.md và mục Phase 6
+verification trong AGENTS.md.
+
+PHASE 7 — WORLD MAP
+
+- Minimap.
+- World map.
+- Waypoints.
+- Quest markers.
+- Region discovery.
+
+Đã triển khai bản đồ toàn thị trấn, phóng to, kéo xem và đặt mốc. Minimap
+hiện hướng mốc, cửa công trình và mục tiêu của ba nhiệm vụ hiện có.
+Region được khám phá khi người chơi tới nơi. Save v3 giữ vùng đã khám
+phá, mốc và tùy chọn minimap. Smoke test Phase 1–7 đã qua. Xem
+docs/ui/WORLD_MAP.md và mục Phase 7 verification trong AGENTS.md.
+
+PHASE 8 — LIVING WORLD
+
+- NPC schedules.
+- Dynamic shops.
+- Dynamic traffic.
+- Weather reactions.
+- Daily routines.
+
+Đã triển khai lịch làm việc, nghỉ và di chuyển cho tám NPC ở khu phố
+và chợ. Dấu nhiệm vụ cập nhật theo vị trí NPC. Tiệm Cô Hoa mở
+07:00–12:00 và 13:30–18:00, có biển đổi trạng thái và phục vụ nước
+mắm ngoài giờ khi nhiệm vụ Bà Sáu đang cần. Xe máy thay đổi mật độ
+theo giờ và chạy chậm hơn khi mưa. Mưa lớn khiến NPC có điểm trú quay
+về, mở ô và tạm ngừng các lượt chim cất cánh mới. Save v3 lưu tiến độ
+di chuyển của NPC theo tuyến. Kiểm thử headless Phase 1–8 đã qua.
+Xem [lịch sinh hoạt](../gameplay/LIVING_WORLD.md) và
+[cách chạy kiểm thử Phase 8](../../AGENTS.md#phase-8-verification).
+
+PHASE 9 — WORLD EXPANSION
+
+- Trường học.
+- Công viên.
+- Bờ sông.
+- Bến xe.
+- Trung tâm.
+- Ngoại ô.
+- Cánh đồng.
+- Các khu vực mới.
+
+Đã thêm bảy Region ngoài trời với cổng trường và sân thể dục, đường dạo
+công viên, bờ kè và cầu gỗ, bến xe, quảng trường trung tâm, xóm vườn và
+ruộng lúa. Toàn thị trấn có chín Region, 12 điểm nối hai chiều và 15
+chunk. Hai khu cũ giữ gốc tọa độ để đọc save cũ. Bản đồ có màu mặt nước,
+danh sách khu cuộn được và dấu cho bảy địa điểm mới. Kiểm thử headless
+Phase 1–9 đã qua. Xem [bản đồ mở rộng](WORLD_EXPANSION.md) và
+[cách chạy kiểm thử Phase 9](../../AGENTS.md#phase-9-verification).
+
+PHASE 10 — LIFE RPG EXPANSION
+
+- Housing.
+- Relationships.
+- Reputation.
+- Jobs.
+- Energy.
+- Food.
+- Economy.
+- Events.
+- Vietnamese festivals.
+
+Đã triển khai vòng sinh hoạt có thể chơi trong các khu hiện có. Người
+chơi có thể ngủ, cất đồ, mua bộ nội thất, tặng quà, tích lũy danh tiếng,
+nhận việc giao bưu phẩm và dọn công viên. Đồ ăn hồi năng lượng, Chợ
+phiên có mua bán theo giờ, và Đêm Trung thu tại Công viên có đèn lồng
+cùng phần bánh nhận theo kỳ. Save v3 lưu ngày, năng lượng và tiến độ
+sinh hoạt bằng trường tùy chọn. Kiểm thử headless Phase 1–10 đã qua.
+Xem [vòng sinh hoạt](../gameplay/LIFE_RPG.md) và
+[cách chạy kiểm thử Phase 10](../../AGENTS.md#phase-10-verification).
+
+==================================================
+25. TESTING VÀ ACCEPTANCE CRITERIA
+==================================================
+
+Sau mỗi giai đoạn triển khai, thực hiện kiểm tra phù hợp.
+
+TEST 01 — New Game
+
+- Khởi tạo game đúng vị trí.
+- Không có lỗi script.
+- Không thiếu resource.
+- Camera hoạt động.
+- Đồng hồ bắt đầu đúng thời gian.
+
+TEST 02 — Seamless Movement
+
+- Đi từ khu phố sang chợ.
+- Đi từ chợ về khu phố.
+- Không fade ngoài trời.
+- Không teleport bất thường.
+- Không mắc kẹt collision.
+
+TEST 03 — Chunk Boundaries
+
+- Đi qua biên chunk theo bốn hướng.
+- Đi chéo qua góc chunk.
+- Di chuyển qua lại nhiều lần.
+- Không duplicate NPC.
+- Không xuất hiện tile trống.
+- Không mất collision.
+
+TEST 04 — Quests
+
+- Hoàn thành cả ba nhiệm vụ hiện tại.
+- Kiểm tra phần thưởng.
+- Kiểm tra objective progress.
+- Kiểm tra không nhận thưởng hai lần.
+
+TEST 05 — Lost Cat
+
+- Tìm mèo.
+- Cho mèo đi theo.
+- Di chuyển xuyên nhiều chunk.
+- Save và Load.
+- Trả mèo cho Bác Tư.
+
+TEST 06 — Inventory and Shop
+
+- Mở túi đồ.
+- Sử dụng hotbar.
+- Mua vật phẩm.
+- Kiểm tra thiếu tiền.
+- Kiểm tra túi đồ đầy.
+- Kiểm tra tiền ứng trước.
+- Kiểm tra không mất tiền khi mua thất bại.
+
+TEST 07 — Save and Load
+
+- Save tại khu phố.
+- Save tại chợ.
+- Save gần biên chunk.
+- Save khi mèo đi theo.
+- Save khi nhiệm vụ đang diễn ra.
+- Load save cũ.
+- Load save mới.
+- Load save có vị trí bị collision.
+- Kiểm tra save malformed.
+
+TEST 08 — Time and Weather
+
+- Quan sát chu kỳ ngày đêm.
+- Kiểm tra đèn đường.
+- Kiểm tra mưa.
+- Di chuyển qua chunk khi trời mưa.
+- Kiểm tra đồng hồ khi mở UI.
+- Kiểm tra HUD không bị tint.
+
+TEST 09 — Performance
+
+- Di chuyển liên tục trong ít nhất 10 phút khi có thể.
+- Đi qua lại nhiều Region.
+- Theo dõi FPS và frame time.
+- Theo dõi RAM.
+- Theo dõi node count.
+- Theo dõi loaded chunks.
+- Kiểm tra memory leak.
+- Kiểm tra frame spikes.
+
+TEST 10 — Regression
+
+- Main menu.
+- Continue.
+- New Game confirmation.
+- Audio settings.
+- Music.
+- Street ambience.
+- Purchase SFX.
+- Dialogue.
+- Interaction prompt.
+- Quest HUD.
+- Wallet HUD.
+- Inventory UI.
+
+Không tuyên bố test thành công nếu chưa thực sự chạy test.
+
+Phân biệt rõ:
+
+- Automated tests đã chạy.
+- Manual tests đã chạy.
+- Static checks.
+- Tests chưa thể chạy.
+- Tests cần người phát triển kiểm tra trong Godot Editor.
+
+==================================================
+26. DOCUMENTATION
+==================================================
+
+Sau khi triển khai, cập nhật AGENTS.md để phản ánh
+đúng kiến trúc thực tế.
+
+Có thể bổ sung các tài liệu:
+
+docs/
+├── OPEN_WORLD_ARCHITECTURE.md
+├── WORLD_DATA_FORMAT.md
+├── CHUNK_STREAMING.md
+├── ADDING_NEW_REGIONS.md
+├── ADDING_NEW_CHUNKS.md
+├── NPC_LIFECYCLE.md
+├── LIVING_WORLD.md
+├── WORLD_EXPANSION.md
+├── LIFE_RPG.md
+├── SAVE_MIGRATION.md
+└── OPEN_WORLD_TESTING.md
+
+Tài liệu cần giải thích:
+
+- Kiến trúc thế giới.
+- Luồng tải bản đồ.
+- Cách tạo Region mới.
+- Cách thêm Chunk.
+- Cách đặt NPC.
+- Cách thêm đường giao thông.
+- Cách thêm công trình.
+- Cách thêm nội thất.
+- Cách kiểm tra collision.
+- Cách sử dụng debug overlay.
+- Cách mở rộng thế giới mà không phá save cũ.
+
+==================================================
+27. QUY TRÌNH LÀM VIỆC BẮT BUỘC
+==================================================
+
+Không triển khai toàn bộ roadmap trong một lần.
+
+Bắt đầu với PHASE 0.
+
+Trước khi chỉnh sửa code, hãy trả lời bằng tiếng Việt
+với các nội dung:
+
+1. Đánh giá kiến trúc hiện tại.
+2. Đánh giá mức độ phù hợp với Open World.
+3. Những hệ thống có thể giữ nguyên.
+4. Những hệ thống cần điều chỉnh.
+5. Những hệ thống cần bổ sung.
+6. So sánh các phương án kiến trúc.
+7. Sơ đồ Scene Tree đề xuất.
+8. Sơ đồ luồng dữ liệu.
+9. Cấu trúc thư mục đề xuất.
+10. Phương án ghép khu phố và chợ.
+11. Phương án Chunk Streaming.
+12. Phương án xử lý NPC.
+13. Phương án tương thích Save/Load.
+14. Rủi ro kỹ thuật.
+15. Danh sách file dự kiến thay đổi.
+16. Kế hoạch triển khai từng bước.
+17. Ước lượng độ phức tạp từng giai đoạn.
+18. Phương án kiểm thử.
+19. Phương án rollback.
+20. Tiêu chí hoàn thành Phase 1.
+
+Chờ tôi phê duyệt trước khi thực hiện thay đổi kiến trúc lớn.
+
+Sau khi được phê duyệt:
+
+- Chỉ triển khai giai đoạn đã được phê duyệt.
+- Giữ mỗi thay đổi nhỏ, có thể kiểm thử và rollback.
+- Không tự ý mở rộng phạm vi.
+- Không bỏ qua lỗi để chuyển sang giai đoạn tiếp theo.
+- Không tự ý xóa hệ thống cũ.
+- Không tạo placeholder logic rồi báo cáo hoàn thành.
+
+Sau mỗi giai đoạn, báo cáo:
+
+1. Những gì đã hoàn thành.
+2. Những file đã tạo.
+3. Những file đã chỉnh sửa.
+4. Những file đã xóa nếu có.
+5. Giải thích thay đổi kiến trúc.
+6. Cách chạy thử trong Godot.
+7. Expected Output logs.
+8. Các bước cần thực hiện trong Godot Editor.
+9. Kết quả kiểm thử thực tế.
+10. Kết quả profiling nếu có.
+11. Các lỗi và giới hạn còn tồn tại.
+12. Ảnh hưởng đến save cũ.
+13. Đề xuất giai đoạn tiếp theo.
+
+==================================================
+28. ƯU TIÊN CUỐI CÙNG
+==================================================
+
+Thứ tự ưu tiên của dự án:
+
+1. Không làm mất dữ liệu người chơi.
+2. Không phá vỡ gameplay hiện tại.
+3. Giữ bản sắc Việt Nam.
+4. Đảm bảo thế giới ngoài trời liền mạch.
+5. Đảm bảo hiệu năng ổn định.
+6. Kiến trúc dễ mở rộng.
+7. Dễ bảo trì và thêm nội dung.
+8. Tăng tính sống động của thế giới.
+9. Mở rộng quy mô bản đồ.
+10. Bổ sung gameplay nâng cao.
+
+Mục tiêu cuối cùng là xây dựng một game Life RPG thế giới mở
+mang đậm bản sắc Việt Nam, nơi người chơi cảm nhận được một
+khu phố thực sự đang sống, thay đổi theo thời gian và phản ứng
+với hành động của mình.
+
+Hãy bắt đầu ngay bằng PHASE 0 — PROJECT AUDIT.
+
+Chưa chỉnh sửa source code trong Phase 0.

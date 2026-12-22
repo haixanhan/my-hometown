@@ -23,7 +23,6 @@ const JOBS := {
 }
 const EVENTS := {
 	"market_day": {"title": "Chợ phiên", "day": 2, "start": 480, "end": 690},
-	"lantern_night": {"title": "Đêm Trung thu", "day": 3, "start": 1080, "end": 1320},
 }
 
 var energy: int = MAX_ENERGY

@@ -20,16 +20,16 @@ const LIGHTING_TIMES: Array[int] = [
 	MINUTES_PER_DAY
 ]
 const LIGHTING_COLORS: Array[Color] = [
-	Color(0.41, 0.45, 0.63),
-	Color(0.52, 0.58, 0.73),
-	Color(0.90, 0.84, 0.75),
-	Color(0.98, 0.94, 0.86),
+	Color("#4e5686"),
+	Color("#77769c"),
+	Color("#ffe7c5"),
+	Color("#fff7e6"),
 	Color(1.0, 1.0, 1.0),
-	Color(1.0, 0.96, 0.88),
-	Color(0.98, 0.78, 0.60),
-	Color(0.57, 0.49, 0.63),
-	Color(0.43, 0.48, 0.65),
-	Color(0.41, 0.45, 0.63)
+	Color("#fff6e6"),
+	Color("#ffcc99"),
+	Color("#565f9a"),
+	Color("#495286"),
+	Color("#4e5686")
 ]
 
 @onready var time_label: Label = \
@@ -76,6 +76,29 @@ func _process(delta: float) -> void:
 
 func get_minutes() -> int:
 	return _minutes
+
+
+var _festival_light := -1.0
+
+
+func preview_festival_light(minute: float) -> void:
+	_festival_light = minute
+	_update_lighting(lighting_minutes())
+
+
+func lighting_minutes() -> float:
+	if _festival_light >= 0:
+		return _festival_light
+	return float(_minutes) + _elapsed_seconds
+
+
+func sunlight() -> float:
+	return smoothstep(325, 415, lighting_minutes()) * (1.0 - smoothstep(1050, 1135, lighting_minutes()))
+
+
+func shadow_reach() -> float:
+	var low_sun := smoothstep(930, 1060, _minutes)
+	return roundf(14.0 + absf(_minutes - 720.0) * 0.055 + 14.0 * low_sun)
 
 
 func get_day() -> int:
@@ -151,10 +174,10 @@ func _update_lighting(time_minutes: float) -> void:
 	if _indoors:
 		world_lighting.color = INDOOR_LIGHT
 		return
-	var cloud_tint := Color(0.76, 0.82, 0.88)
-	world_lighting.color = _get_lighting_color(time_minutes) * Color.WHITE.lerp(
-		cloud_tint, weather_cloud_cover
-	)
+	var sky := _get_lighting_color(time_minutes)
+	# Cloud cover scatters the low sun and reduces its orange cast.
+	var overcast := Color("#505785").lerp(Color("#adbfd2"), smoothstep(0.35, 0.92, sky.g))
+	world_lighting.color = sky.lerp(overcast, weather_cloud_cover)
 
 
 func _update_weather_icon(time_minutes: float) -> void:

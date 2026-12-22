@@ -44,7 +44,7 @@ func _run() -> void:
 		return
 	await _check_jobs_and_food()
 	await _check_neighbors_and_market()
-	await _check_festival()
+	_check_legacy_festival()
 	await _check_home()
 	await _check_continue()
 	_finishing = true
@@ -152,17 +152,19 @@ func _check_neighbors_and_market() -> void:
 	await _tap(KEY_ESCAPE)
 
 
-func _check_festival() -> void:
+func _check_legacy_festival() -> void:
 	_clock.restore_day(3)
 	_clock.restore_minutes(1079)
-	await _visit("lantern_night")
-	_check(_disabled("Nhận bánh") and not _life.get("_points")["lantern_night"].in_event, "lantern stall waits until evening")
-	_press("Chờ đến 18")
-	_check(_life.get("_points")["lantern_night"].in_event, "festival lights follow the clock")
-	_press("Nhận bánh")
-	_check(_inventory.get_item_quantity("banh_trung_thu") == 1 and _life.reputation() == 12, "festival awards one food and reputation")
-	_check(_disabled("Đã nhận phần bánh"), "the festival gift cannot be repeated")
-	await _tap(KEY_ESCAPE)
+	_check(not _life.get("_points").has("lantern_night"), "No duplicate weekly stall during the story festival")
+	# Recreate a claim from the retired weekly stall before saving and continuing.
+	var legacy: Dictionary = _life.state.capture(3)
+	legacy.last_lantern_day = 3
+	legacy.reputation_bonus += 2
+	_life.state.restore(legacy)
+	if _inventory.can_add_item("banh_trung_thu"):
+		_inventory.add_item("banh_trung_thu")
+	else:
+		_check(false, "Legacy mooncake fixture")
 
 
 func _check_home() -> void:
@@ -219,6 +221,7 @@ func _check_continue() -> void:
 	_check(_life.state.house_upgraded and int(_life.state.storage.get("tra_da", 0)) == 1, "Continue restores furnishings and storage")
 	_check(_life.affinity("NPC_CoHoa") == 3 and _life.reputation() == 12, "Continue restores relationships and combines quest and bonus reputation")
 	_check(_life.state.last_lantern_day == 3 and int(_life.state.finished_jobs.get("cleanup", 0)) == 1, "Continue preserves event claims and job history")
+	_check(_inventory.get_item_quantity("banh_trung_thu") == 1, "Continue preserves exactly one legacy mooncake")
 	_clock.restore_minutes(1439)
 	await _wait(1.2)
 	_check(_clock.get_day() == 5 and _clock.get_minutes() == 0, "midnight advances the saved calendar")
@@ -228,10 +231,12 @@ func _check_continue() -> void:
 	var before: float = _player.position.x
 	_shift(true)
 	Input.action_press("ui_right")
-	await _wait(0.32)
+	const TICKS := 22
+	for tick in TICKS:
+		await physics_frame
 	Input.action_release("ui_right")
 	_shift(false)
-	_check(_player.position.x - before > 75.0 and _energy() < 100, "Shift runs faster and burns energy while moving")
+	_check(_player.position.x - before > float(_player.get_script().SPEED) * float(TICKS) / Engine.physics_ticks_per_second and _energy() < 100, "Shift runs faster and burns energy while moving")
 
 
 func _reload_game() -> bool:

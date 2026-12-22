@@ -4,6 +4,7 @@ const RULES = preload("res://scripts/life_state.gd")
 const POINT = preload("res://scripts/life_point.gd")
 const PANEL = preload("res://scripts/ui/life_panel.gd")
 const ITEMS = preload("res://scripts/item_database.gd")
+const HOUSE_UPGRADE: Texture2D = preload("res://assets/interiors/house_upgrade.png")
 const FOOD: Array[String] = ["tra_da", "nuoc_mia", "banh_bao", "banh_trung_thu"]
 const OUTDOOR_POINTS := {
 	"board": ["neighborhood", Vector2(347, 326), "Bảng việc làm"],
@@ -11,7 +12,6 @@ const OUTDOOR_POINTS := {
 	"park_pickup": ["cong_vien", Vector2(208, 552), "Thu dọn lối dạo"],
 	"park_drop": ["cong_vien", Vector2(652, 530), "Điểm tập kết rác"],
 	"market_day": ["cho", Vector2(205, 429), "Quầy chợ phiên"],
-	"lantern_night": ["cong_vien", Vector2(820, 528), "Đêm Trung thu"],
 }
 const HOME_POINTS := {
 	"bed": ["RestSpot", "Nghỉ tại giường"],
@@ -114,6 +114,12 @@ func record_sprint(distance: float) -> void:
 		_panel.set_energy(state.energy)
 
 
+func spend_energy(amount: int) -> void:
+	state.energy = maxi(0, state.energy - amount)
+	if _panel != null:
+		_panel.set_energy(state.energy)
+
+
 func _add_point(parent: Node2D, position: Vector2, id: String, title: String, outdoor: bool) -> POINT:
 	var point := POINT.new()
 	point.name = id
@@ -131,31 +137,22 @@ func _on_room_changed(id: String, room: Node2D) -> void:
 	_home_points.clear()
 	_house_decor = null
 	_outdoors.visible = room == null
+	if room != null:
+		room.configure_lighting(_clock, state)
 	if id == "player_house":
 		for spot_id: String in HOME_POINTS:
 			var spot: Array = HOME_POINTS[spot_id]
 			var marker: Marker2D = room.get_node(spot[0])
 			_home_points.append(_add_point(room, marker.position, spot_id, spot[1], false))
 		_house_decor = room.get_node("UpgradeDisplay")
+		_house_decor.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_house_decor.draw.connect(_draw_house_upgrade.bind(_house_decor))
 		_house_decor.queue_redraw()
 
 
 func _draw_house_upgrade(anchor: Node2D) -> void:
-	if not state.house_upgraded:
-		return
-	anchor.draw_rect(Rect2(-22, 5, 44, 8), Color("#746044"))
-	anchor.draw_rect(Rect2(-22, 4, 44, 2), Color("#c6a478"))
-	anchor.draw_rect(Rect2(-17, 13, 3, 8), Color("#635646"))
-	anchor.draw_rect(Rect2(14, 13, 3, 8), Color("#635646"))
-	anchor.draw_rect(Rect2(-12, -11, 2, 15), Color("#976744"))
-	anchor.draw_colored_polygon(PackedVector2Array([
-		Vector2(-19, -11), Vector2(-16, -20), Vector2(-8, -20), Vector2(-5, -11),
-	]), Color("#f1ca79"))
-	anchor.draw_rect(Rect2(7, -5, 9, 9), Color("#bd7757"))
-	anchor.draw_rect(Rect2(11, -18, 2, 13), Color("#71805e"))
-	anchor.draw_rect(Rect2(5, -16, 6, 5), Color("#80a066"))
-	anchor.draw_rect(Rect2(13, -13, 6, 4), Color("#a4b87b"))
+	if state.house_upgraded:
+		anchor.draw_texture(HOUSE_UPGRADE, Vector2(-25, -24))
 
 
 func _on_minute_changed(minute: int) -> void:
@@ -223,14 +220,12 @@ func _render_panel() -> void:
 			_render_decor()
 		"market_day":
 			_render_market()
-		"lantern_night":
-			_render_festival()
 		"market_drop", "park_pickup", "park_drop":
 			_render_job_stop()
 
 
 func _render_journal() -> void:
-	var details: String = "Ngày %d  ·  Danh tiếng %d\n%s\nChợ phiên ngày 2, Trung thu ngày 3 mỗi tuần.\nF dùng món đã chọn · Giữ Shift để chạy nhanh." % [
+	var details: String = "Ngày %d  ·  Danh tiếng %d\n%s\nChợ phiên ngày 2 mỗi tuần.\nF dùng món đã chọn · Giữ Shift để chạy nhanh." % [
 		_clock.get_day(), reputation(), _job_summary(),
 	]
 	var gifted := PackedStringArray()
@@ -244,7 +239,6 @@ func _render_journal() -> void:
 	if not stop.is_empty():
 		_panel.add_action("Ghim điểm làm việc", _guide.bind(stop))
 	_panel.add_action("Ghim bảng việc làm", _guide.bind("board"))
-	_panel.add_action("Ghim đêm Trung thu", _guide.bind("lantern_night"))
 	if not _gift_target.is_empty():
 		var label: String = "Tặng trà đá cho " + RULES.NEIGHBORS[_gift_target]
 		if int(state.relationships.get(_gift_target, {}).get("day", 0)) == _clock.get_day():
@@ -448,31 +442,7 @@ func _buy_market_food() -> void:
 func _sell_market_tea() -> void:
 	if _current == "market_day" and _event_open(_current) and InventoryManager.remove_item(RULES.GIFT_ITEM):
 		WalletManager.add_money(MARKET_TEA_VALUE)
-		_commit("Đã bán một ly trà đá.")
-
-
-func _render_festival() -> void:
-	var open: bool = _event_open("lantern_night")
-	var claimed: bool = state.last_lantern_day == _clock.get_day()
-	var detail: String = "Đêm hội diễn ra 18:00–22:00 vào ngày thứ 3 mỗi tuần."
-	if open:
-		detail = "Đèn lồng đã lên. Ghé quầy nhận một bánh nướng nhân sen."
-	_panel.display("Đêm Trung thu", detail)
-	_panel.add_action("Đã nhận phần bánh" if claimed else "Nhận bánh Trung thu",
-		_claim_festival, open and not claimed and InventoryManager.can_add_item("banh_trung_thu"))
-	_add_event_wait("lantern_night")
-
-
-func _claim_festival() -> void:
-	if (
-		_current != "lantern_night" or not _event_open(_current)
-		or state.last_lantern_day == _clock.get_day() or not InventoryManager.can_add_item("banh_trung_thu")
-	):
-		return
-	state.last_lantern_day = _clock.get_day()
-	state.add_reputation(2)
-	InventoryManager.add_item("banh_trung_thu")
-	_commit("Đã nhận bánh Trung thu và 2 danh tiếng.")
+	_commit("Đã bán một ly trà đá.")
 
 
 func _event_open(id: String) -> bool:

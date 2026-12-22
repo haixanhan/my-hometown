@@ -102,16 +102,16 @@ func _check_positions() -> void:
 
 func _check_travel() -> void:
 	_check(await _area.teleport_player(Vector2(1488, 256)), "Có thể đến đường nối Khu phố và Chợ.")
-	await _walk("ui_right", 0.75)
+	await _walk("ui_right", 150)
 	_check(_area.get_current_area_id() == "cho", "Đi bộ qua đường nối sang Chợ trong một scene.")
-	await _walk("ui_left", 0.82)
+	await _walk("ui_left", 164)
 	_check(_area.get_current_area_id() == "neighborhood", "Đi bộ quay lại Khu phố trong một scene.")
 
 	_check(await _area.teleport_player(Vector2(1712, 293)), "Đến đầu phía nam của vạch qua đường chợ.")
-	await _walk("ui_up", 0.53)
+	await _walk("ui_up", 106)
 	_check(_game.player.global_position.y < 195.0, "Đi thẳng qua vạch và bó vỉa phía bắc.")
-	await _walk("ui_right", 1.42)
-	await _walk("ui_down", 0.13)
+	await _walk("ui_right", 284)
+	await _walk("ui_down", 26)
 	var gate: Vector2 = _activity.get("_points")["market_gate"].global_position
 	_check(_game.player.global_position.distance_to(gate) < 24.0, "Từ vạch qua đường đi bộ đến giữa cổng chợ.")
 	var landmarks: Dictionary = _area.get("_map_data").landmarks
@@ -122,31 +122,34 @@ func _check_travel() -> void:
 	_check(marker_count == 1, "Cổng chợ có một dấu địa danh.")
 
 	_check(await _area.teleport_player(Vector2(1856, -61)), "Có lối đứng từ khu bốc dỡ.")
-	await _walk("ui_up", 0.34)
+	await _walk("ui_up", 68)
 	_check(_area.get_current_area_id() == "bo_song", "Đi qua nhánh bắc sang Bờ sông.")
-	await _walk("ui_down", 0.40)
+	await _walk("ui_down", 80)
 	_check(_area.get_current_area_id() == "cho", "Đi bộ từ Bờ sông quay lại Chợ.")
 
 
-func _walk(action: StringName, seconds: float) -> void:
+func _walk(action: StringName, pixels: float) -> void:
+	var ticks := roundi(pixels * Engine.physics_ticks_per_second / float(_game.player.get_script().SPEED))
+	await physics_frame
 	Input.action_press(action)
-	await _wait(seconds)
+	for tick in ticks:
+		await physics_frame
 	Input.action_release(action)
 
 
 func _check_townscape_walk() -> void:
 	_check(await _area.teleport_player(Vector2(95, 394)), "Đi được tới lối sau dãy nhà ống.")
-	await _walk("ui_right", 0.34)
+	await _walk("ui_right", 68)
 	_check(_game.player.global_position.x > 155.0, "Lối sau dãy nhà vẫn thông.")
 
 	_check(await _area.teleport_player(Vector2(432, 591)), "Đi được tới sân trà đá của khu phố.")
-	await _walk("ui_up", 0.29)
+	await _walk("ui_up", 58)
 	_check(_game.player.global_position.y > 568.0, "Bàn trà chặn chân nhân vật trong sân.")
-	await _walk("ui_right", 0.24)
+	await _walk("ui_right", 48)
 	_check(_game.player.global_position.x > 462.0, "Có thể đi vòng bàn trà trên sân chung.")
 
 	_check(await _area.teleport_player(Vector2(2256, 645)), "Đi được tới lối giữa khu ăn uống.")
-	await _walk("ui_up", 0.64)
+	await _walk("ui_up", 128)
 	_check(_game.player.global_position.y < 535.0, "Lối giữa bàn và mái bạt thông suốt.")
 
 

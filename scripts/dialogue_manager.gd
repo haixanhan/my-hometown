@@ -38,6 +38,12 @@ var dialogue_tween: Tween
 
 
 func _ready() -> void:
+	dialogue_text.add_theme_color_override("font_color", Color("#38212a"))
+	speaker_name.add_theme_color_override("font_color", Color("#fff0c2"))
+	continue_hint.add_theme_color_override("font_color", Color("#713120"))
+	line_counter.add_theme_color_override("font_color", Color("#68423f"))
+	dialogue_box.offset_left = 38
+	dialogue_box.offset_right = -38
 	dialogue_box.z_index = 40
 	dialogue_box.hide()
 	if interaction_manager != null:

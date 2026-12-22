@@ -27,6 +27,12 @@ var _loading_game: bool = false
 
 
 func _ready() -> void:
+	texture_filter = TEXTURE_FILTER_NEAREST
+	var sprig := TextureRect.new()
+	sprig.texture = preload("res://assets/ui/neighborhood/sprig.png")
+	sprig.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$MenuContent/Title.add_child(sprig)
+	sprig.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 5)
 	if SaveManager.has_save_file() and not SaveManager.has_valid_save():
 		SaveManager.reload_save()
 	_refresh_save_status()

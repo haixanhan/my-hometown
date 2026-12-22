@@ -74,7 +74,8 @@ func _run() -> void:
 	await _walk(["ui_down"], 0.45)
 	_check(player.position.y > 0, "walk south into chunk row zero")
 	_check(await area.teleport_player(Vector2(1985, 60)), "preload corner crossing")
-	await _walk(["ui_up", "ui_right"], 0.63)
+	# At 140 px/s a diagonal step covers 99 px/s on each axis. Clear the 63 px gap.
+	await _walk(["ui_up", "ui_right"], 0.70)
 	_check(player.position.x > 2048 and player.position.y < 0, "walk diagonally across a chunk corner")
 
 	_check(await area.teleport_player(EAST), "preload and teleport east")

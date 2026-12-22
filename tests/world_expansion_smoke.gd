@@ -140,7 +140,10 @@ func _check_street_bends(game: Node2D) -> void:
 func _walk_bend(player: CharacterBody2D, points: Array[Vector2], label: String) -> void:
 	for point: Vector2 in points:
 		for horizontal: bool in [true, false]:
-			for attempt in 170:
+			var span := (point - player.global_position).abs()
+			var pixels := span.x if horizontal else span.y
+			var budget := ceili(pixels * Engine.physics_ticks_per_second / float(player.get_script().SPEED))
+			for attempt in budget + 4:
 				var offset: Vector2 = point - player.global_position
 				var distance: float = offset.x if horizontal else offset.y
 				if absf(distance) <= 3.5:

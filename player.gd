@@ -1,7 +1,7 @@
 extends CharacterBody2D
 
-const SPEED: float = 200.0
-const SPRINT_SPEED: float = 280.0
+const SPEED: float = 140.0
+const SPRINT_SPEED: float = 196.0
 
 @onready var dialogue_manager = get_node("../UI")
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
@@ -11,6 +11,9 @@ const SPRINT_SPEED: float = 280.0
 
 var last_facing: StringName = &"down"
 var life_rpg: Node
+
+var _move_accum: float = 0.0
+var _steps: int = 0
 
 
 func _ready() -> void:
@@ -42,6 +45,12 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if sprinting:
 		life_rpg.record_sprint(get_position_delta().length())
+	_move_accum += get_position_delta().length()
+	while _move_accum >= 32.0:
+		_move_accum -= 32.0
+		_steps += 1
+		if _steps % 10 == 0 and life_rpg != null:
+			life_rpg.spend_energy(1)
 	_update_animation(velocity)
 	AudioManager.update_footsteps(
 		delta,

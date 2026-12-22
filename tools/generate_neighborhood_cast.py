@@ -37,6 +37,7 @@ CAST = (
     Person("co_mai", "#483a36", "#98aa66", "#6c874e", "#d4b471", "#555846", "sunhat", "greens"),
     Person("chu_bay", "#394346", "#6994a6", "#466878", "#729c9a", "#4a5560", "cap", "fish"),
     Person("co_hanh", "#513637", "#c47a77", "#985351", "#d8b789", "#604e5d", "ponytail", "cloth"),
+    Person("co_man", "#49373a", "#d09a63", "#9f6948", "#79a291", "#594c55", "ponytail", "bottle"),
 )
 COMPLEXIONS = {
     "co_lan": ("#d6a17f", "#a36c57", "#ecc199"),
@@ -45,6 +46,7 @@ COMPLEXIONS = {
     "co_mai": ("#d39d72", "#9e6c53", "#eabd86"),
     "chu_bay": ("#ba845f", "#906049", "#dba97c"),
     "co_hanh": ("#e0aa89", "#ac745f", "#f4c7a0"),
+    "co_man": ("#d5a17d", "#a36f58", "#efc29a"),
 }
 
 

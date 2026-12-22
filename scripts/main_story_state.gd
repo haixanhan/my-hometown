@@ -4,7 +4,7 @@ signal changed(quest_id: String)
 
 const PATH := "res://data/quests/main_story.json"
 const CATALOG_VERSION := 1
-const SAVE_VERSION := 2
+const SAVE_VERSION := 5
 const COMPLETE := 3
 const V1_MARKET_CHECKPOINTS := {
 	"market_demo": ["market_leaves", "market_steamer", "market_tray_one", "market_tray_two", "market_tray_three"],
@@ -18,6 +18,7 @@ var titles: Dictionary = {}
 var tracked: bool = false
 var tracked_target: String = ""
 var _responses: Dictionary = {}
+var party_guard: Callable
 var _legacy_status: Callable
 
 
@@ -57,8 +58,14 @@ func configure(legacy: Dictionary, status: Callable) -> bool:
 				continue
 			if not stage.get("steps") is Array or int(stage.get("need", 0)) not in range(1, stage["steps"].size() + 1):
 				return false
+			var first: Variant = stage["steps"][0]
+			var tray_stage: bool = first is Dictionary and first.has("tray")
+			if tray_stage and int(stage["need"]) != stage["steps"].size():
+				return false
 			for step: Variant in stage["steps"]:
 				if not _valid_step(step, step_ids, data["points"]):
+					return false
+				if step.has("tray") != tray_stage or (tray_stage and step["target"] != first["target"]):
 					return false
 				step_ids[step["id"]] = true
 		if quest["stages"].is_empty():
@@ -81,10 +88,14 @@ func _valid_step(step: Variant, ids: Dictionary, locations: Dictionary) -> bool:
 			return false
 	if ids.has(step["id"]) or step.get("document", "") not in ["", "photo", "letter"]:
 		return false
+	if step.has("note") and (not step.has("document") or not _text(step["note"])):
+		return false
 	if not step.get("options", []) is Array:
 		return false
 	if step.has("tray"):
 		if not step["tray"] is Array or step["tray"].size() != 3 or not step.get("options", []).is_empty():
+			return false
+		if step.has("served") and not _text(step["served"]):
 			return false
 		for quantity: Variant in step["tray"]:
 			if not (quantity is int or quantity is float) or quantity != int(quantity) or int(quantity) not in range(5):
@@ -125,12 +136,24 @@ func did(id: String) -> bool:
 	return _responses.has(id)
 
 
+func document_notes(document: String) -> PackedStringArray:
+	var notes: PackedStringArray = []
+	for quest: Dictionary in quests:
+		for stage: Dictionary in quest["stages"]:
+			for step: Dictionary in stage.get("steps", []):
+				if step.get("document") == document and step.has("note") and did(step["id"]):
+					notes.append(step["note"])
+	return notes
+
+
 func finish(step_id: String, option: String = "") -> bool:
+	if step_id in ["start_festival", "join_festival", "closing"] and party_guard.is_valid() and not party_guard.call(step_id):
+		return false
 	var active: Dictionary = current()
 	for step: Dictionary in active.get("steps", []):
 		if step["id"] == step_id and _valid_answer(step, option):
 			_responses[step_id] = option
-			if step["target"] == tracked_target:
+			if step["target"] == tracked_target or active["remaining"] == 1:
 				tracked_target = ""
 			changed.emit(active["quest"]["id"])
 			return true
@@ -157,7 +180,7 @@ func can_restore(data: Variant, core: Dictionary) -> bool:
 	if data.is_empty():
 		return true
 	var version: Variant = data.get("version")
-	if version != 1 and version != SAVE_VERSION:
+	if version != 1 and version != 2 and version != 3 and version != 4 and version != SAVE_VERSION:
 		return false
 	if not data.get("responses") is Dictionary or not data.get("tracked") is bool:
 		return false
@@ -200,6 +223,21 @@ func _restored_responses(data: Dictionary) -> Dictionary:
 			if responses.has(checkpoint):
 				for step: String in V1_MARKET_CHECKPOINTS[checkpoint]:
 					responses[step] = ""
+	# Earlier saves placed and dressed the table in one action.
+	if data.get("version", SAVE_VERSION) < 3 and responses.has("restore_yard") and not responses.has("clear_yard"):
+		responses["clear_yard"] = "planter"
+	# These stations had a single layout and stored an empty response before v4.
+	if data.get("version", SAVE_VERSION) < 4:
+		if responses.get("prep_food") == "":
+			responses["prep_food"] = "rice"
+		if responses.get("prep_flags") == "":
+			responses["prep_flags"] = "sun"
+	# The old festival theme became a serving assignment in story_10.
+	if data.get("version", SAVE_VERSION) < 5:
+		if responses.get("theme") == "kitchen":
+			responses["theme"] = "self_serve"
+		elif responses.get("theme") == "games":
+			responses["theme"] = "serve"
 	return responses
 
 

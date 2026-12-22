@@ -3,6 +3,10 @@ extends Node
 const AREA_MAP_BUILDER = preload("res://scripts/area_map_builder.gd")
 const TOWNSCAPE_ART = preload("res://scripts/townscape_art.gd")
 const OUTDOOR_DRESSING = preload("res://scripts/outdoor_dressing.gd")
+const NEIGHBORHOOD_BLOCK = preload("res://scripts/neighborhood_block.gd")
+const ARCHITECTURE = preload("res://scripts/architecture.gd")
+const STREET_PROPS = preload("res://scripts/street_props.gd")
+const DISTRICT_SCENERY = preload("res://scripts/district_scenery.gd")
 const AREA_STREET_DETAILS = preload("res://scripts/area_street_details.gd")
 const STREET_LIFE = preload("res://scripts/street_life.gd")
 const STREET_WEATHER = preload("res://scripts/street_weather.gd")
@@ -139,6 +143,14 @@ func initialize_world() -> bool:
 	_ground.get_parent().add_child(dressing)
 	_ground.get_parent().move_child(dressing, _roads.get_index() + 1)
 	dressing.configure(_world, _ground, _roads)
+	var block := NEIGHBORHOOD_BLOCK.new()
+	_gameplay_root.add_child(block)
+	block.configure(layers, _streamer, _world_clock, _player)
+	ARCHITECTURE.new().configure(layers, _world, _streamer, _world_clock)
+	DISTRICT_SCENERY.new().configure(layers, _world, _streamer, _world_clock, _street_weather)
+	var street_props := STREET_PROPS.new()
+	_gameplay_root.add_child(street_props)
+	street_props.configure(layers["Props"], _streamer, _player, _street_weather)
 
 	set_camera_bounds(outdoor_bounds())
 	_interiors = INTERIOR_MANAGER.new()
@@ -228,6 +240,9 @@ func _activate_catalog(index: Dictionary) -> bool:
 		elif route["kind"] == "lanes":
 			details["lanes"].append({"id": route_id, "points": route["points"]})
 	_add_atmosphere_details(details)
+	NEIGHBORHOOD_BLOCK.dress_street(details)
+	ARCHITECTURE.dress_street(details)
+	STREET_PROPS.mount_fixtures(details)
 	_initialize_street_systems(details)
 	_daily_routines.load_data()
 	_npcs.configure_routines(_daily_routines, _world_clock, _street_weather, _npc_route_point_is_walkable)
@@ -623,6 +638,10 @@ func _draw_seam_fences(fences: Node2D) -> void:
 			var post: Vector2 = start + along * distance
 			fences.draw_rect(Rect2(post - Vector2(3, 2), Vector2(6, 5)), Color("#555849"))
 			fences.draw_line(post - Vector2(2, 2), post + Vector2(2, -2), Color("#d2bc88"))
+
+
+func set_festival_lanterns(lighting: Node2D) -> void:
+	_street_details.set_festival_lanterns(lighting)
 
 
 func _initialize_street_systems(decorations: Dictionary) -> void:

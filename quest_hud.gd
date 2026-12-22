@@ -7,6 +7,7 @@ const OBJECTIVE_HIGHLIGHT_COLOR: Color = Color(0.92549, 0.721569, 0.372549, 1.0)
 
 @onready var quest_title: Label = $QuestTitle
 @onready var quest_objective: Label = $QuestObjective
+@onready var _interaction: Node = get_node("../../InteractionManager")
 
 var display_tween: Tween
 var objective_tween: Tween
@@ -22,6 +23,8 @@ func _ready() -> void:
 	quest_title.text = ""
 	quest_objective.text = ""
 	hide()
+	if not _interaction.input_device_changed.is_connected(_update_bindings):
+		_interaction.input_device_changed.connect(_update_bindings)
 
 	if not QuestManager.quest_updated.is_connected(_on_quest_updated):
 		QuestManager.quest_updated.connect(_on_quest_updated)
@@ -49,7 +52,7 @@ func refresh_quest_display() -> void:
 		if status in [QuestManager.QuestStatus.ACTIVE, QuestManager.QuestStatus.READY_TO_COMPLETE]:
 			show_ongoing_quest(chapter["legacy"])
 			return
-	quest_title.text = "%s · J" % chapter["quest"]["title"]
+	quest_title.text = "%s · %s" % [chapter["quest"]["title"], "LB" if _interaction.using_gamepad else "J"]
 	var instructions: String = chapter.get("text", chapter["quest"]["summary"])
 	var steps: Array = chapter["steps"]
 	if steps.size() == 1:
@@ -76,6 +79,7 @@ func update_game_minute(now: int) -> void:
 	var id: String = QuestManager.get_latest_active_quest_id()
 	if visible and id == "q11" and quest_title.text == QuestManager.get_quest_title(id):
 		quest_objective.text = QuestManager.get_quest_objective(id, now)
+		_fit_objective()
 
 
 func show_completed_quest(quest_id: String) -> void:
@@ -99,11 +103,35 @@ func show_completed_quest(quest_id: String) -> void:
 
 
 func _set_objective_text(new_text: String) -> void:
+	new_text = _objective_hint(new_text, _interaction.using_gamepad)
 	var objective_changed: bool = quest_objective.text != new_text
 	quest_objective.text = new_text
+	_fit_objective()
 
 	if objective_changed:
 		_highlight_objective()
+
+
+func _update_bindings(gamepad: bool) -> void:
+	var old := " · J" if gamepad else " · LB"
+	if quest_title.text.ends_with(old):
+		quest_title.text = quest_title.text.trim_suffix(old) + (" · LB" if gamepad else " · J")
+	quest_objective.text = _objective_hint(quest_objective.text, gamepad)
+	_fit_objective()
+
+
+func _objective_hint(text: String, gamepad: bool) -> String:
+	var key := " · E" if gamepad else " · A"
+	var journal := "Xem J" if gamepad else "Xem LB"
+	if text.ends_with(key):
+		return text.trim_suffix(key) + (" · A" if gamepad else " · E")
+	if text.ends_with(journal):
+		return text.trim_suffix(journal) + ("Xem LB" if gamepad else "Xem J")
+	return text
+
+
+func _fit_objective() -> void:
+	size.y = 62 if quest_objective.get_line_count() > 1 else 46
 
 
 func _highlight_objective() -> void:

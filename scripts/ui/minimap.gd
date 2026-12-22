@@ -8,7 +8,7 @@ const CENTER := Vector2(46.0, 45.0)
 const MAP_RADIUS: float = FACE_SIZE / 2.0
 const WORLD_SPAN: float = 490.0
 const SCALE: float = FACE_SIZE / WORLD_SPAN
-const RIM := Color("#a3af91")
+const COMPASS: Texture2D = preload("res://assets/ui/neighborhood/compass.png")
 const SHADOW := Color("#1c292b")
 const NPC_COLOR := Color("#91b8a6")
 const REFRESH_INTERVAL := 1.0 / 30.0
@@ -36,6 +36,7 @@ var _last_center := Vector2.INF
 
 
 func _ready() -> void:
+	position.y -= 5
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	tooltip_text = "M · Mở bản đồ     N · Ẩn minimap"
@@ -147,14 +148,14 @@ func _draw_symbols() -> void:
 		var point: Vector2 = (CENTER + direction * (MAP_RADIUS - 5.0)).round()
 		SYMBOLS.bearing(_overlay, point, direction, bearing_hint["tint"], 6.0)
 	SYMBOLS.bearing(_overlay, CENTER, MAP_DATA.facing_direction(_player.get("last_facing")), SYMBOLS.PLAYER, 7.5)
-	_overlay.draw_arc(CENTER, MAP_RADIUS + 0.7, 0.0, TAU, 48, RIM, 1.25, true)
+	_overlay.draw_texture(COMPASS, CENTER - Vector2(48, 48))
 	var font: Font = ThemeDB.fallback_font
-	_overlay.draw_rect(Rect2(CENTER + Vector2(-5, -MAP_RADIUS - 2), Vector2(11, 10)), SHADOW)
-	_overlay.draw_string(font, CENTER + Vector2(-2.8, -MAP_RADIUS + 6), "N",
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 8, SYMBOLS.PLAYER)
-	_overlay.draw_rect(Rect2(1, 90, 91, 14), Color("#16292beb"))
-	_overlay.draw_string(font, Vector2(7, 100), _area_title, HORIZONTAL_ALIGNMENT_LEFT, 65, 9, SYMBOLS.PLAYER)
-	_overlay.draw_string(font, Vector2(77, 100), "M", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("#dbbb7f"))
+	_overlay.draw_string(font, CENTER + Vector2(-3, -38), "N",
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#fff0c2"))
+	_overlay.draw_style_box(get_theme_stylebox("panel", "HUDFrame"), Rect2(-2, 87, 100, 18))
+	_overlay.draw_string(font, Vector2(5, 100), _area_title, HORIZONTAL_ALIGNMENT_LEFT, 72, 10, SYMBOLS.PLAYER)
+	if not _interaction.using_gamepad:
+		_overlay.draw_string(font, Vector2(82, 100), "M", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("#ffcf76"))
 
 
 func edge_marker(origin: Vector2, markers: Array[Dictionary]) -> Dictionary:

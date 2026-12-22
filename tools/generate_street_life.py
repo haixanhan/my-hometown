@@ -5,7 +5,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 CELL = (48, 32)
-INK = "#29353b"
+INK = "#291e2c"
 
 
 def bird(draw, frame, perched):
@@ -21,33 +21,49 @@ def bird(draw, frame, perched):
         draw.ellipse((16, 15, 31, 21), fill="#a58062", outline=INK)
         draw.polygon([(22, 18), (14, 16 + lift), (18, 14 + lift),
                       (25, 15), (28, 17)], fill="#725843", outline=INK)
-        draw.line((18, 15 + lift, 23, 17), fill="#c99b74")
+        for i in range(3):
+            draw.line((15+i*2,15+lift,21+i*2,18), fill=("#392c3a","#804a35","#d88742")[i],width=2)
+        draw.line((18, 15 + lift, 23, 17), fill="#ffd58b")
+        draw.line((11,15,18,18),fill="#c1825a")
+        draw.line((21,20,29,19),fill="#ffe3aa")
         head = (28, 14)
     x, y = head
     draw.ellipse((x, y, x + 6, y + 6), fill="#805d47", outline=INK)
     draw.line((x + 2, y + 4, x + 5, y + 4), fill="#e9ceaa")
+    draw.line((x+1,y+1,x+4,y+1),fill="#f6c47e")
+    draw.line((x+2,y+3,x+5,y+3),fill="#40303c")
+    draw.point((x+3,y+2),fill="#fff4cd")
     draw.point((x + 4, y + 2), fill=INK)
     draw.line((x + 6, y + 3, x + 8, y + 3), fill="#dca666")
 
 
 def pet(draw, frame, cat, idle, quest_cat=False):
-    dark, base, light = ("#594c58", "#9891a0", "#e6d4c1") if cat else (
-        "#78543a", "#bf8750", "#f4d29b"
+    dark, base, light = ("#44334b", "#817999", "#fff0c9") if cat else (
+        "#86452e", "#df8746", "#ffda93"
     )
     if quest_cat:
-        dark, base, light = "#9c5f3b", "#cf9355", "#f5d7a6"
+        dark, base, light = "#a3442a", "#f28b37", "#ffebaf"
     bob = (0, 1, 0, -1, -1, 0)[frame] if not idle else 0
-    draw.ellipse((9, 26, 36, 29), fill=(43, 48, 43, 80))
+    draw.ellipse((10, 25, 36, 29), fill=(38, 22, 39, 93))
+    draw.ellipse((15, 26, 34, 28), fill=(37, 22, 30, 126))
     tail = (0, -2, -1, 1, 2, 1)[frame]
-    draw.line((16, 20 + bob, 10, 17 + tail, 9, 12 + tail),
-              fill=INK, width=4)
-    draw.line((16, 20 + bob, 10, 17 + tail, 9, 12 + tail),
-              fill=base, width=2)
+    if idle and cat:
+        path = [(18,22),(12,25),(8,24),(5,20+tail),(6,18+tail)]
+    elif cat:
+        path = [(16,20+bob),(10,16+tail),(9,10+tail),(6,8+tail),(4,9+tail)]
+    else:
+        path = [(16,20+bob),(11,17),(8,12+tail),(11,10+tail),(14,12+tail)]
+    for width,color in [(6,INK),(4,base),(1,light)]:
+        draw.line(path,fill=color,width=width,joint="curve")
+    draw.line(path[-2:],fill=light,width=3)
+    draw.line((path[1][0]-1,path[1][1]+1,path[1][0]+1,path[1][1]-1),fill=dark,width=2)
     legs = (27, 30) if idle else (15, 19, 26, 29)
     for index, x in enumerate(legs):
         swing = (0, 2, 3, 0, -2, -3)[(frame + index * 2) % 6] if not idle else 0
-        draw.line((x, 22 + bob, x + swing, 27), fill=dark, width=3)
-        draw.point((x + swing + 1, 27), fill=light)
+        foot = 27-int(not idle and (frame+2*index)%6 in (1,2))*2
+        draw.line((x,22+bob,x+swing,foot),fill=INK,width=5)
+        draw.line((x,22+bob,x+swing,foot-1),fill=base if index%2 else dark,width=3)
+        draw.line((x+swing,foot-1,x+swing+2,foot-1),fill=light)
     if idle:
         draw.ellipse((13, 17, 28, 27), fill=base, outline=INK)
         draw.polygon([(19, 24), (24, 14), (32, 15), (33, 22), (28, 25)],
@@ -56,25 +72,42 @@ def pet(draw, frame, cat, idle, quest_cat=False):
     else:
         draw.ellipse((12, 15 + bob, 32, 24 + bob), fill=base, outline=INK)
         draw.line((16, 17 + bob, 24, 17 + bob), fill=light)
-    draw.ellipse((26, 12 + bob, 37, 22 + bob), fill=base, outline=INK)
+    draw.line((16,22+bob,22,23+bob,29,21+bob),fill=dark,width=2)
+    draw.line((17,18+bob,20,17+bob),fill=light)
+    draw.polygon([(28,17+bob),(33,19+bob),(30,25+bob),(25,23+bob)],light)
+    draw.ellipse((25, 10 + bob, 38, 22 + bob), fill=base, outline=INK)
     if cat:
-        for x in (27, 33):
-            draw.polygon([(x, 16 + bob), (x + 1, 9 + bob), (x + 4, 14 + bob)],
-                         fill=dark, outline=INK)
-        for x in (17, 21, 25):
-            draw.line((x, 16 + bob, x + 1, 19 + bob), fill=dark)
-        draw.line((35, 20 + bob, 40, 21 + bob), fill=light)
+        for x in (26,33):
+            draw.polygon([(x,14+bob),(x,7+bob),(x+5,12+bob)],base,INK)
+            draw.line((x+1,10+bob,x+2,12+bob),fill="#ed8970")
+        for x in (18,22):
+            draw.line((x,16+bob,x+1,19+bob),fill=dark,width=2)
+        draw.line((30,12+bob,31,14+bob),fill=dark,width=2)
+        draw.line((32,12+bob,33,13+bob),fill=dark)
+        draw.line((27,18+bob,23,17+bob),fill=light)
+        draw.line((27,19+bob,24,20+bob),fill=light)
     else:
-        draw.ellipse((26, 13 + bob, 30, 20 + bob), fill=dark, outline=INK)
-        draw.rectangle((29, 20 + bob, 31, 22 + bob), fill="#aa5146")
-    draw.ellipse((33, 17 + bob, 39, 21 + bob), fill=light, outline=INK)
-    draw.point((34, 16 + bob), fill=INK)
+        draw.polygon([(29,12+bob),(25,11+bob),(22,16+bob),(26,21+bob),
+                      (29,19+bob)],dark,INK)
+        draw.line((25,13+bob,24,16+bob),fill=base)
+        draw.line((17,16+bob,21,17+bob,22,21+bob),fill="#f9c076",width=3)
+        draw.line((27,21+bob,30,23+bob,33,22+bob),fill="#ae2b2e",width=2)
+    draw.ellipse((31,17+bob,39 if cat else 42,21+bob),fill=light,outline=INK)
+    draw.line((36 if cat else 39,17+bob,38 if cat else 41,17+bob),fill=INK,width=2)
+    draw.line((31,14+bob,33,14+bob),fill=light)
+    draw.line((33,15+bob,33,16+bob),fill=INK,width=2)
+    if idle and frame == 3:
+        draw.line((31,15,34,15),fill=base)
+        draw.line((31,16,34,16),fill=INK)
+    else:
+        draw.point((32,15+bob),fill="#fff5d5")
     if quest_cat:
-        draw.line((29, 21 + bob, 30, 23 + bob, 32, 22 + bob), fill="#6d9b92")
-        draw.point((31, 23 + bob), fill="#f5c970")
+        draw.line((26,20+bob,30,22+bob,33,22+bob), fill="#198478",width=2)
+        draw.rectangle((30,22+bob,33,25+bob),fill="#ffa51f",outline=INK)
+        draw.point((31,23+bob), fill="#fff9b9")
 
 
-def scooter(draw, frame):
+def scooter(draw, frame, INK="#29353b"):
     draw.ellipse((3, 26, 44, 30), fill=(43, 48, 43, 80))
     for x in (10, 36):
         draw.ellipse((x - 5, 20, x + 5, 30), fill=INK)
@@ -102,7 +135,7 @@ def scooter(draw, frame):
     draw.line((27, 7, 31, 7), fill="#313e47")
 
 
-def scooter_vertical(draw, frame, front):
+def scooter_vertical(draw, frame, front, INK="#29353b"):
     draw.ellipse((13, 25, 34, 31), fill=(43, 48, 43, 80))
     draw.rounded_rectangle((20, 17, 27, 30), radius=2, fill=INK)
     draw.line((22 + frame % 2, 26, 22 + frame % 2, 29), fill="#737974")
@@ -158,7 +191,7 @@ def write_street_life_atlas(target):
 
 
 def livestock(draw, frame, buffalo, resting):
-    hide, shade, highlight = ("#646d76", "#424b54", "#8a9297") if buffalo else ("#bd8b5d", "#805944", "#deb883")
+    hide, shade, highlight = ("#686783", "#3e3b52", "#a4a2ae") if buffalo else ("#cd7a41", "#884330", "#ffc379")
     rise = -1 if not resting and frame % 3 == 1 else 0
     step = 0 if resting else (0, 2, 4, 0, -2, -4)[frame]
     draw.ellipse((6, 35, 57, 44), fill=(43, 55, 48, 104))
@@ -197,9 +230,27 @@ def livestock(draw, frame, buffalo, resting):
         (46, head_y - 2), (44, head_y - 7), (41, head_y - 8)]
     draw.line(horn, fill=INK, width=4)
     draw.line(horn, fill="#c7bd9d", width=2)
-    other = [(50, head_y), (55, head_y - 4), (61, head_y - 8), (63, head_y - 5)] if buffalo else [
+    other = [(50, head_y), (54, head_y - 4), (59, head_y - 8), (60, head_y - 5)] if buffalo else [
         (50, head_y), (53, head_y - 4), (53, head_y - 7)]
-    draw.line(other, fill="#d8c7a5", width=2)
+    draw.line(other, fill=INK, width=4)
+    draw.line(other, fill="#ffda99", width=2)
+    draw.line(horn[:2], fill="#ffe6ac")
+    draw.line((13,23+rise,17,19+rise,21,18+rise),fill=shade)
+    draw.line((16,25+rise,19,30+rise,26,31+rise),fill=INK)
+    draw.line((37,18+rise,36,23+rise,39,26+rise),fill=shade,width=2)
+    draw.line((14,19+rise,21,14+rise,29,14+rise),fill=highlight)
+    draw.line((42,head_y+5,45,head_y+10,50,head_y+12),fill="#ac3c2a",width=2)
+    draw.line((43,head_y+7,46,head_y+10),fill="#ec9840")
+    draw.line((47,head_y+2,51,head_y+3),fill=highlight)
+    draw.line((49,head_y+4,50,head_y+5),fill=INK,width=2)
+    draw.point((49,head_y+4),fill="#fff0be")
+    draw.line((52,head_y+9,56,head_y+9),fill="#e3c197")
+    if not buffalo:
+        draw.polygon([(16,16+rise),(20,15+rise),(21,19+rise),(18,21+rise),(17,25+rise),(14,21+rise)],"#ffe5b1")
+        draw.line((51,head_y+2,54,head_y+7),fill="#fbd494",width=2)
+    elif resting:
+        draw.line((55,head_y+14,59,head_y+17),fill="#6f8a43",width=2)
+        draw.line((56,head_y+14,57,head_y+18),fill="#aeb853")
 
 
 def write_livestock_atlas(target):
@@ -209,6 +260,8 @@ def write_livestock_atlas(target):
         for frame in range(6):
             tile = Image.new("RGBA", (width, height))
             livestock(ImageDraw.Draw(tile), frame, buffalo=(row < 2), resting=(row % 2 == 1))
+            box = tile.getbbox()
+            assert min(box[:2]) > 0 and box[2] < width and box[3] < height
             atlas.paste(tile, (frame * width, row * height))
     atlas.save(target)
 

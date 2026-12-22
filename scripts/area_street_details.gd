@@ -1,21 +1,41 @@
 ﻿extends Node2D
 
 const FIREFLIES = preload("res://scripts/night_fireflies.gd")
+const FESTIVAL = preload("res://scripts/festival_lighting.gd")
 const WALL_NOTICES: Texture2D = preload("res://assets/tilesets/wall_notices.png")
 const NOTICE_SIZE := Vector2(58, 33)
 const LIGHT_LIMIT := 9
+const FITTINGS: Texture2D = preload("res://assets/lighting/fixtures.png")
+const PROFILES := {
+	"street": preload("res://assets/lighting/street.png"),
+	"porch": preload("res://assets/lighting/porch.png"),
+	"kitchen": preload("res://assets/lighting/kitchen.png"),
+	"lantern": preload("res://assets/lighting/lantern.png"),
+	"moonlight": preload("res://assets/lighting/moonlight.png"),
+	"gate": preload("res://assets/lighting/gate.png"),
+	"eaves": preload("res://assets/lighting/eaves.png"),
+	"cart": preload("res://assets/lighting/cart.png"),
+	"feast": preload("res://assets/lighting/feast.png"),
+}
 const LIGHT_REACH := 105.0
 const REFRESH_SECONDS := 0.10
 const FIXTURES := {
-	"street": {"color": Color("#ffd092"), "size": 1.13, "energy": 0.86},
-	"porch": {"color": Color("#ffc086"), "size": 0.74, "energy": 0.80},
-	"lantern": {"color": Color("#ff9e63"), "size": 0.67, "energy": 0.68},
-	"kitchen": {"color": Color("#ffd8a0"), "size": 0.91, "energy": 0.86},
+	"street": {"color": Color("#ffce91"), "energy": 0.74},
+	"porch": {"color": Color("#ffbc73"), "energy": 0.93},
+	"lantern": {"color": Color("#ff9056"), "energy": 0.76},
+	"kitchen": {"color": Color("#ffda9c"), "energy": 0.66},
+	"moonlight": {"color": Color("#5b92ff"), "energy": 0.49},
+	"gate": {"color": Color("#ffac52"), "energy": 0.9},
+	"eaves": {"color": Color("#ff9741"), "energy": 0.85},
+	"cart": {"color": Color("#ffb35c"), "energy": 0.91},
+	"feast": {"color": Color("#ffbd65"), "energy": 0.86},
 }
 
+var _festival: FESTIVAL
 var _world_clock: Node
 var _weather: Node
 var _lights: Array[PointLight2D] = []
+var _profiles: Dictionary[String, Image] = {}
 var _fixtures: Array[Dictionary] = []
 var _active: Array[Dictionary] = []
 var _steam: Array
@@ -23,6 +43,7 @@ var _smoke: Array
 var _drips: Array
 var _shadows: Array
 var _floor_overlay: Node2D
+var _bulbs := Node2D.new()
 var _notices: Node2D
 var _fireflies: Node2D
 var _view := Rect2()
@@ -51,10 +72,19 @@ func rebuild(layout: Dictionary, world_clock: Node, weather: Node, roads: TileMa
 		var point := Vector2(pair[0], pair[1])
 		if not featured.any(func(fixture: Dictionary) -> bool: return point.distance_squared_to(fixture["position"]) < 20.0 * 20.0):
 			_fixtures.append({"kind": "street", "position": point})
-	var glow: GradientTexture2D = _make_glow()
+	_bulbs.name = "LitFittings"
+	for kind: String in PROFILES:
+		_profiles[kind] = PROFILES[kind].get_image()
+	var emission := CanvasItemMaterial.new()
+	emission.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	_bulbs.material = emission
+	_bulbs.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(_bulbs)
+	if not _bulbs.draw.is_connected(_draw_fittings):
+		_bulbs.draw.connect(_draw_fittings)
 	for index in range(LIGHT_LIMIT):
 		var light := PointLight2D.new()
-		light.texture = glow
+		light.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		light.range_z_max = 1
 		light.enabled = false
 		add_child(light)
@@ -143,7 +173,17 @@ func _process(delta: float) -> void:
 		_view = get_canvas_transform().affine_inverse() * get_viewport_rect()
 		_update_lights()
 		_floor_overlay.queue_redraw()
+	_bulbs.queue_redraw()
 	queue_redraw()
+
+
+func set_festival_lanterns(lighting: FESTIVAL) -> void:
+	_festival = lighting
+	if visible:
+		_view = get_canvas_transform().affine_inverse() * get_viewport_rect()
+		_rain = _weather.rain_intensity()
+		_update_lights()
+	_bulbs.queue_redraw()
 
 
 func _update_lights() -> void:
@@ -153,6 +193,18 @@ func _update_lights() -> void:
 	var breakfast: float = smoothstep(325.0, 365.0, minute) * (1.0 - smoothstep(510.0, 600.0, minute))
 	_cooking = maxf(breakfast, _kitchen)
 	_active.clear()
+	var center := Vector2.INF
+	if _festival:
+		center = _festival.to_global(FESTIVAL.MOON)
+		_festival.refresh(_world_clock, _rain)
+		for source in _festival.sources:
+			var profile: Texture2D = PROFILES[source.kind]
+			var rect := Rect2(source.position - profile.get_size() / 2, profile.get_size())
+			if source.power > 0.0 and rect.intersects(_view):
+				var style: Dictionary = FIXTURES[source.kind]
+				_active.append({"position": source.position, "kind": source.kind,
+					"color": style.color, "festival": true, "power": source.power * style.energy,
+					"score": -100000.0})
 	for fixture: Dictionary in _fixtures:
 		var point: Vector2 = fixture["position"]
 		if not _view.grow(LIGHT_REACH).has_point(point):
@@ -161,6 +213,9 @@ func _update_lights() -> void:
 		var intensity: float = maxf(_night, smoothstep(0.44, 0.88, _rain) * 0.38)
 		if kind == "kitchen":
 			intensity = maxf(intensity * 0.22, _kitchen)
+		# Let the paper lanterns take over the porch and the pillar by the drain.
+		if point.distance_squared_to(center) < 110.0 * 110.0:
+			intensity *= 1.0 - 0.69 * _night
 		if intensity <= 0.015:
 			continue
 		var score: float = point.distance_squared_to(_view.get_center())
@@ -168,9 +223,13 @@ func _update_lights() -> void:
 			score -= 110.0 * 110.0
 		var style: Dictionary = FIXTURES[kind]
 		_active.append({"position": point, "kind": kind, "color": style["color"],
-			"size": style["size"], "energy": intensity * float(style["energy"]), "score": score})
+			"festival": false,
+			"power": intensity * float(style["energy"]), "score": score, "drop": fixture.get("drop", 0)})
 	_active.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["score"] < b["score"])
-	_active.resize(mini(_active.size(), LIGHT_LIMIT))
+	var limit := LIGHT_LIMIT
+	if _festival and _festival.reduced and _view.has_point(center):
+		limit -= 2
+	_active.resize(mini(_active.size(), limit))
 	for index in _lights.size():
 		var light: PointLight2D = _lights[index]
 		light.enabled = index < _active.size()
@@ -178,16 +237,30 @@ func _update_lights() -> void:
 			var source: Dictionary = _active[index]
 			light.position = source["position"]
 			light.color = source["color"]
-			light.texture_scale = source["size"]
+			light.texture = PROFILES[source["kind"]]
+			# Overlapping awnings share the same patch of pavement.
+			var overlap := 0.0
+			for i in _active.size():
+				if i == index or source.kind == "moonlight" or _active[i].kind == "moonlight":
+					continue
+				var other: Dictionary = _active[i]
+				var distance := light.position.distance_to(other["position"])
+				overlap += (1.0 - smoothstep(14.0, 70.0, distance)) * float(other["power"])
+			source["energy"] = float(source["power"]) / (1.0 + overlap * 0.7)
 			light.energy = source["energy"]
+	if _festival:
+		_festival.reflect_paving(_weather.paving_wetness(), reflected_light)
 
 
 func reflected_light(point: Vector2) -> Color:
 	var strength := 0.0
 	var result := Color.TRANSPARENT
 	for source: Dictionary in _active:
-		var distance: float = point.distance_to(source["position"])
-		var coverage: float = float(source["energy"]) * (1.0 - smoothstep(14.0, 75.0, distance))
+		var profile: Image = _profiles[source["kind"]]
+		var pixel := Vector2i((point - Vector2(source["position"])).round()) + profile.get_size() / 2
+		if not Rect2i(Vector2i.ZERO, profile.get_size()).has_point(pixel):
+			continue
+		var coverage: float = float(source["energy"]) * profile.get_pixelv(pixel).a
 		if coverage > strength:
 			strength = coverage
 			result = source["color"]
@@ -210,28 +283,30 @@ func _draw_shadows() -> void:
 			_floor_overlay.draw_rect(Rect2(point + Vector2(-half + 2, 1), Vector2(half * 2 - 4, 2)), Color(0.09, 0.13, 0.14, 0.24))
 
 
+func _draw_fittings() -> void:
+	for source: Dictionary in _active:
+		var kind: String = source["kind"]
+		# The festival atlas supplies the visible lantern for these light sources.
+		if kind == "street" or source["festival"]:
+			continue
+		var point: Vector2 = source["position"]
+		point.y -= source["drop"]
+		var slot := 2 if kind == "kitchen" else 0
+		if kind == "lantern":
+			slot = 1
+			var swing: float = roundf(sin(_elapsed * 2.5 + point.x) * minf(3.0, absf(_wind) * 0.085))
+			point += Vector2(swing, 8)
+		var alpha := smoothstep(0.0, 0.36, source["energy"])
+		_bulbs.draw_texture_rect_region(FITTINGS, Rect2(point - Vector2(8, 8), Vector2(16, 16)),
+			Rect2(slot*16, 0, 16, 16), Color(1, 1, 1, alpha))
+
+
 func _draw() -> void:
 	_drawn_steam = 0
 	_drawn_drips = 0
 	_drawn_smoke = 0
 	if not visible:
 		return
-	for source: Dictionary in _active:
-		var point: Vector2 = source["position"]
-		var power: float = source["energy"]
-		var tint: Color = source["color"]
-		tint.a = clampf(power, 0.0, 1.0)
-		if source["kind"] == "lantern":
-			var swing: float = roundf(sin(_elapsed * 2.5 + point.x) * minf(3.0, absf(_wind) * 0.085))
-			var center: Vector2 = point + Vector2(swing, 8)
-			draw_line(point, center, Color("#625349"))
-			draw_rect(Rect2(center - Vector2(4, 1), Vector2(9, 7)), Color("#a76049"))
-			draw_rect(Rect2(center - Vector2(2, 0), Vector2(5, 5)), tint)
-			draw_rect(Rect2(center + Vector2(0, 1), Vector2(2, 3)), Color("#fff2c5"))
-			draw_line(center + Vector2(1, 6), center + Vector2(1, 9), Color("#b57954"))
-		elif source["kind"] != "street":
-			draw_rect(Rect2(point - Vector2(3, 1), Vector2(7, 4)), Color("#8d684f"))
-			draw_rect(Rect2(point - Vector2(2, 0), Vector2(5, 2)), tint)
 	if _kitchen > 0.05:
 		for index in _steam.size():
 			var point: Vector2 = _steam[index]
@@ -276,18 +351,3 @@ func _draw_kitchen_smoke() -> void:
 			draw_rect(Rect2(center - Vector2(radius, 1), Vector2(radius * 2 + 1, 4)), Color(0.63, 0.65, 0.66, opacity))
 			draw_rect(Rect2(center - Vector2(radius - 2, 4), Vector2(radius * 2 - 2, 5)), Color(0.91, 0.88, 0.82, opacity * 0.83))
 			draw_rect(Rect2(center - Vector2(radius - 4, 5), Vector2(radius * 2 - 5, 1)), Color(0.96, 0.92, 0.86, opacity * 0.65))
-
-
-func _make_glow() -> GradientTexture2D:
-	var gradient := Gradient.new()
-	gradient.set_color(0, Color.WHITE)
-	gradient.add_point(0.45, Color(1.0, 1.0, 1.0, 0.34))
-	gradient.set_color(2, Color(1.0, 1.0, 1.0, 0.0))
-	var texture := GradientTexture2D.new()
-	texture.width = 168
-	texture.height = 168
-	texture.fill = GradientTexture2D.FILL_RADIAL
-	texture.fill_from = Vector2(0.5, 0.5)
-	texture.fill_to = Vector2(1.0, 0.5)
-	texture.gradient = gradient
-	return texture

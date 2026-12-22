@@ -2,6 +2,10 @@
 
 const ROUTINES = preload("res://scripts/daily_routines.gd")
 const BUBBLE = preload("res://scripts/ui/interaction_bubble.gd")
+const WALK := {
+	&"idle_down": &"walk_down", &"idle_up": &"walk_up",
+	&"idle_left": &"walk_left", &"idle_right": &"walk_right",
+}
 
 @export var speaker_name: String
 @export var attends_shop: bool = false
@@ -13,9 +17,8 @@ var _work_wait: float
 var _speaking: bool = false
 var _next_work_pose: StringName = &"work"
 var _activity: int = ROUTINES.Activity.WORK
-var _walk_pose: StringName = &"idle_down"
+var _walk_pose: StringName = &"walk_down"
 var _rest_offset: Vector2
-var _step_phase: float = 0.0
 var _umbrella: bool = false
 var _bubble: BUBBLE
 
@@ -36,7 +39,7 @@ func set_daily_activity(activity: int, direction: Vector2, umbrella: bool) -> vo
 			_bubble.position.y = -34.0 if _umbrella else -25.0
 		queue_redraw()
 	if activity == ROUTINES.Activity.WALK:
-		_walk_pose = _facing(direction)
+		_walk_pose = WALK[_facing(direction)]
 	elif _activity != activity:
 		offset = _rest_offset
 		if _is_work_pose() and activity != ROUTINES.Activity.WORK:
@@ -89,10 +92,10 @@ func _process(delta: float) -> void:
 		_work_wait = randf_range(1.1, 3.6)
 		_play_pose(&"idle_down")
 	if _activity == ROUTINES.Activity.WALK:
-		_step_phase += delta * 16.0
-		offset = _rest_offset - Vector2(0.0, 1.0 if sin(_step_phase) > 0.0 else 0.0)
 		_play_pose(_walk_pose)
 		return
+	if animation.begins_with("walk_"):
+		_play_pose(WALK.find_key(animation))
 	if _activity != ROUTINES.Activity.WORK:
 		return
 	if _is_work_pose():

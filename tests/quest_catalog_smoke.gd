@@ -23,10 +23,7 @@ func _run() -> void:
 		_check_fixture_errors(definitions["find_lost_cat"])
 	_check_save_shape()
 	_check_unavailable_catalog_preserves_slot()
-	for child: Node in root.get_node("AudioManager").get_children():
-		if child is AudioStreamPlayer:
-			child.stop()
-	await create_timer(0.5).timeout
+	await preload("res://tests/audio_cleanup.gd").drain(self)
 	print("Quest catalog smoke complete. Failures: ", _failures)
 	quit(int(_failures > 0))
 

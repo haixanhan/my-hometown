@@ -40,6 +40,7 @@ var _selected_inventory_index: int = 0
 
 
 func _ready() -> void:
+	texture_filter = TEXTURE_FILTER_NEAREST
 	if name != "ScreenUI":
 		push_warning("InventoryUI is expected to be attached to ScreenUI.")
 	if hotbar == null:
@@ -73,6 +74,15 @@ func _ready() -> void:
 		return
 
 	_create_slots()
+	var header: HBoxContainer = $InventoryWindow/WindowPanel/HeaderRow
+	var bag := TextureRect.new()
+	bag.texture = preload("res://assets/ui/neighborhood/bag.png")
+	bag.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	bag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.add_child(bag)
+	header.move_child(bag, 0)
+	$Hotbar/HotbarBackground.hide()
+	_connect_signal(interaction_manager, &"input_device_changed", _update_hints)
 	close_button.pressed.connect(close_inventory)
 	inventory_window.hide()
 	_inventory_open = false
@@ -416,6 +426,13 @@ func _is_dialogue_active() -> bool:
 	return (
 		dialogue_manager != null
 		and bool(dialogue_manager.get("dialogue_active"))
+	)
+
+
+func _update_hints(gamepad: bool) -> void:
+	close_button.text = "Đóng  ·  B" if gamepad else "Đóng  ·  Esc"
+	$InventoryWindow/WindowPanel/ControlHint.text = (
+		"D-pad  ·  Chọn ô" if gamepad else "1–9  Chọn nhanh  ·  F  Dùng món"
 	)
 
 

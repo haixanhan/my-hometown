@@ -1,9 +1,9 @@
 extends Area2D
 
 const VENDOR_FRAMES: Dictionary = {
-	"NPC_CoMai": preload("res://assets/characters/cast/co_mai_frames.tres"),
-	"NPC_ChuBay": preload("res://assets/characters/cast/chu_bay_frames.tres"),
-	"NPC_CoHanh": preload("res://assets/characters/cast/co_hanh_frames.tres"),
+	"NPC_CoMai": preload("res://assets/characters/residents/co_mai_frames.tres"),
+	"NPC_ChuBay": preload("res://assets/characters/residents/chu_bay_frames.tres"),
+	"NPC_CoHanh": preload("res://assets/characters/residents/co_hanh_frames.tres"),
 }
 
 var display_name: String = ""

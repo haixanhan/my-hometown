@@ -61,14 +61,21 @@ func _check_customer_route(game: Node2D) -> void:
 	clock.restore_minutes(428)
 	await _wait(1.35)
 	_check(customer.global_position.distance_to(CUSTOMER_START) > 20.0 and customer.global_position.x < 1024.0, "customer walks the morning route")
+	_check(sprite.animation == &"walk_right" and sprite.is_playing(), "eastbound walk uses the six-frame stride")
+	_check(sprite.sprite_frames.get_frame_count(&"walk_right") == 6, "walking animation frame count")
+	var walking_frame := sprite.frame
+	await _wait(0.2)
+	_check(sprite.frame != walking_frame, "the stride advances along the schedule")
 	var lines: Array[String] = ["Cháu cứ nói tiếp đi."]
 	dialogue.start_dialogue("Khách hàng", lines)
 	var pinned_at: Vector2 = customer.global_position
 	await _wait(0.6)
 	_check(customer.global_position == pinned_at, "active dialogue pauses a moving NPC")
+	_check(sprite.animation.begins_with("idle_"), "speaker stops walking and faces the player")
 	dialogue.close_dialogue()
 	await _wait(8.0)
 	_check(customer.global_position.distance_to(CUSTOMER_STOP) < 1.0, "customer reaches the scheduled stop across the chunk boundary")
+	_check(sprite.animation.begins_with("idle_"), "arriving at the rest stop ends the walk loop")
 	_check(game.get_node("NPC_KhachHang") == customer, "crossing chunks retains the same quest NPC")
 	var markers: Array = area.get("_map_data").quest_markers()
 	_check(not markers.is_empty() and Vector2(markers[0]["position"]).distance_to(CUSTOMER_STOP) < 1.0, "quest marker follows the scheduled NPC")

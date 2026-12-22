@@ -198,7 +198,9 @@ func _set_npc_hint(npc: Area2D, active: bool) -> void:
 
 
 func _show_prompt(target: Area2D) -> void:
-	if interaction_prompt.visible:
+	# Keep the parade and the after-party clear above the hotbar.
+	var rest_y := prompt_rest_position.y + (64.0 if target.name in [&"festival", &"shared_yard"] else 0.0)
+	if interaction_prompt.visible and absf(interaction_prompt.position.y - rest_y) <= 2.1:
 		_update_prompt_text(target)
 		return
 
@@ -206,20 +208,20 @@ func _show_prompt(target: Area2D) -> void:
 		prompt_tween.kill()
 
 	_update_prompt_text(target)
-	interaction_prompt.position.y = prompt_rest_position.y
+	interaction_prompt.position.y = rest_y
 	interaction_prompt.show()
 	_center_prompt()
 	prompt_tween = create_tween()
 	prompt_tween.tween_property(
 		interaction_prompt,
 		"position:y",
-		prompt_rest_position.y - 2.0,
+		rest_y - 2.0,
 		0.12
 	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	prompt_tween.tween_property(
 		interaction_prompt,
 		"position:y",
-		prompt_rest_position.y,
+		rest_y,
 		0.12
 	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 

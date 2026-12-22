@@ -1747,8 +1747,8 @@ def main() -> None:
 	expansion_path = output_dir / EXPANSION_ATLAS_NAME
 	townscape_path = output_dir / TOWNSCAPE_ATLAS_NAME
 	market_preview_path = output_dir / "vietnam_neighborhood_market_preview.png"
-	palette_path = output_dir / "vietnam_neighborhood_palette.md"
-	map_path = output_dir / "vietnam_neighborhood_atlas_map.md"
+	palette_path = ROOT / "docs" / "graphics" / "vietnam_neighborhood_palette.md"
+	map_path = ROOT / "docs" / "graphics" / "vietnam_neighborhood_atlas_map.md"
 	tileset_path = output_dir / "vietnam_neighborhood_tileset.tres"
 
 	for atlas_name, atlas_rows in (

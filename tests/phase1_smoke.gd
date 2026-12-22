@@ -183,10 +183,7 @@ func _run() -> void:
 	_check(save.reload_save() and save.is_using_backup(), "malformed save recovers from a valid backup")
 	_check(FileAccess.get_file_as_string(SAVE) == "{invalid", "malformed save left intact")
 	unload_current_scene()
-	for child: Node in root.get_node("AudioManager").get_children():
-		if child is AudioStreamPlayer:
-			child.stop()
-	await create_timer(0.4).timeout
+	await preload("res://tests/audio_cleanup.gd").drain(self)
 	print("Phase 1 smoke complete. Failures: ", _failures)
 	quit(int(_failures > 0))
 

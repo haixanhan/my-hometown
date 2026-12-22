@@ -31,6 +31,8 @@ func configure(data: MAP_DATA, area: Node, interaction: Node) -> void:
 	_data = data
 	_area = area
 	_interaction = interaction
+	if not _interaction.input_device_changed.is_connected(_update_device):
+		_interaction.input_device_changed.connect(_update_device)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = 90
@@ -46,6 +48,7 @@ func open_map() -> void:
 	_area.set_world_map_open(true)
 	if _canvas == null:
 		_build_layout()
+	_update_device(_interaction.using_gamepad)
 	_canvas.fit_world()
 	_refresh()
 	show()
@@ -152,7 +155,7 @@ func _build_layout() -> void:
 func _build_sidebar(body: HBoxContainer) -> void:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size.x = 156.0
-	panel.add_theme_stylebox_override("panel", _box(Color("#1a3032"), BORDER, 1, 3, 8.0))
+	panel.theme_type_variation = &"HUDStrip"
 	body.add_child(panel)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 3)
@@ -230,7 +233,7 @@ func _refresh() -> void:
 	_clear_button.focus_mode = Control.FOCUS_ALL if has_mark else Control.FOCUS_NONE
 	if was_clearing and not has_mark:
 		_place_button.grab_focus()
-	_minimap_button.text = ("Bản đồ nhỏ bật" if _data.minimap_visible else "Bản đồ nhỏ tắt") + "  [N]"
+	_update_minimap_hint(_interaction.using_gamepad)
 	_canvas.queue_redraw()
 
 
@@ -247,14 +250,29 @@ func _zoom_center(factor: float) -> void:
 	_canvas.zoom_at(factor, _canvas.size * 0.5)
 
 
+func _update_minimap_hint(gamepad: bool) -> void:
+	_minimap_button.text = ("Bản đồ nhỏ bật" if _data.minimap_visible else "Bản đồ nhỏ tắt") + ("" if gamepad else "  [N]")
+
+
+func _update_device(gamepad: bool) -> void:
+	if _canvas == null:
+		return
+	_update_minimap_hint(gamepad)
+	_close_button.text = "Đóng  B" if gamepad else "Đóng  Esc"
+	if _canvas.has_focus():
+		_controls_hint.text = "D-pad di chuyển · A xác nhận · B quay lại" if gamepad else "Phím hướng để di chuyển · Enter xác nhận · Esc quay lại"
+	else:
+		_controls_hint.text = "D-pad di chuyển · A chọn · B đóng" if gamepad else "Bấm đặt mốc · Kéo xem · Cuộn thu phóng"
+
+
 func _start_waypoint_selection() -> void:
 	_canvas.begin_waypoint_selection()
-	_controls_hint.text = "Phím hướng để di chuyển · Enter xác nhận · Esc quay lại"
+	_update_device(_interaction.using_gamepad)
 
 
 func _end_waypoint_selection() -> void:
 	_canvas.end_waypoint_selection()
-	_controls_hint.text = "Bấm đặt mốc · Kéo xem · Cuộn thu phóng"
+	_update_device(_interaction.using_gamepad)
 
 
 func _on_waypoint_selected(success: bool) -> void:

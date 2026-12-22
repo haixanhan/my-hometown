@@ -196,6 +196,10 @@ func _update_leaves(delta: float) -> void:
 	})
 
 
+func paving_wetness() -> float:
+	return _wetness
+
+
 func _draw_puddles() -> void:
 	_drawn_reflections = 0
 	if not _puddle_canvas.visible or _wetness <= 0.02:
@@ -218,9 +222,12 @@ func _draw_puddles() -> void:
 		if light.a > 0.035:
 			_drawn_reflections += 1
 			var broken_line: float = roundf(sin(_elapsed * 4.0 + index) * 2.0)
-			light.a *= _wetness * 0.89
+			light.a = minf(1.0, light.a * _wetness * 1.65)
+			var glint := Color(1.0, 0.92, 0.73, light.a * 0.88)
+			_puddle_canvas.draw_line(point + Vector2(-2, -3), point + Vector2(1, -3), glint)
 			_puddle_canvas.draw_line(point + Vector2(-4 + broken_line, -2), point + Vector2(3 + broken_line, -2), light)
 			_puddle_canvas.draw_line(point + Vector2(-2 - broken_line, 0), point + Vector2(4 - broken_line, 0), light)
+			_puddle_canvas.draw_line(point + Vector2(-2 + broken_line, 1), point + Vector2(2, 1), glint)
 			light.a *= 0.56
 			_puddle_canvas.draw_line(point + Vector2(-5, 2), point + Vector2(1, 2), light)
 		_puddle_canvas.draw_line(

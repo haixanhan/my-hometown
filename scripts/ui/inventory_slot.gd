@@ -17,6 +17,21 @@ var _warned_icon_paths: Dictionary[String, bool] = {}
 
 
 func _ready() -> void:
+	texture_filter = TEXTURE_FILTER_NEAREST
+	$Background.remove_theme_stylebox_override("panel")
+	$Background.theme_type_variation = &"SlotPaper"
+	selection_border.remove_theme_stylebox_override("panel")
+	selection_border.theme_type_variation = &"SlotSelected"
+	item_icon.position = Vector2(3, 3)
+	item_icon.size = Vector2(24, 24)
+	slot_number_label.position = Vector2(4, 2)
+	slot_number_label.add_theme_color_override("font_color", Color("#4a2530"))
+	slot_number_label.add_theme_color_override("font_outline_color", Color("#ffedb7"))
+	slot_number_label.add_theme_constant_override("outline_size", 2)
+	quantity_label.position = Vector2(14, 16)
+	quantity_label.add_theme_color_override("font_outline_color", Color("#291e2c"))
+	quantity_label.add_theme_constant_override("outline_size", 4)
+	quantity_label.add_theme_font_size_override("font_size", 10)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_clear_slot()
@@ -57,6 +72,7 @@ func set_slot_data(
 
 
 func set_selected(is_selected: bool) -> void:
+	$Background.theme_type_variation = &"SlotActive" if is_selected else &"SlotPaper"
 	selection_border.visible = is_selected
 
 

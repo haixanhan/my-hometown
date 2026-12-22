@@ -95,14 +95,41 @@ func _run() -> void:
 	_press("Xôi đậu xanh")
 	await _advance_until("market_tray_one")
 	await _point("market_desk")
-	_press("Xôi · 0")
+	_check(_detail().contains("4 lá · 6 muỗng xôi · 3 muỗng đậu"), "All three orders share the starting supplies.")
+	_press("Phần ăn thử")
+	await _check_tray_layout()
+	_press("Thêm đậu")
 	_press("Gửi khay")
-	_check(not _state.did("market_tray_one") and _detail().contains("xem lại lượng"), "A tray with the wrong quantities can be corrected.")
-	_press("Xếp lại khay")
-	_fill_tray([1, 2, 1])
+	_check(not _state.did("market_tray_three") and _detail().contains("xem lại lượng"), "A tray with the wrong quantities can be corrected.")
+	_press("← Chọn phiếu khác")
+	_check(_detail().contains("4 lá · 6 muỗng xôi · 3 muỗng đậu"), "Changing orders returns draft ingredients.")
+	_press("Phần ăn thử")
+	_press("Thêm đậu")
+	_press("Bớt đậu")
+	_fill_tray([1, 1, 0])
+	_check(_detail().contains("3 lá · 5 muỗng xôi · 3 muỗng đậu"), "A successful order consumes its ingredients once.")
+	_check(_button("Phần ăn thử") == null, "A served order cannot be sent again.")
+	var staged: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	var shuffled_checkpoint: String = JSON.stringify(staged)
 	await _continue()
-	_check(_state.did("market_tray_one") and not _state.did("market_tray_two"), "Continue resumes at the next tray.")
+	_check(_state.did("market_tray_three") and not _state.did("market_tray_one"), "Continue keeps an order completed out of the old sequence.")
 	_check(_story.points["market_desk"].get("_sample_count") == 1, "The first prepared tray is visible after Continue.")
+	var old_responses: Dictionary = staged["quests"]["main_story"]["responses"]
+	staged["quests"]["main_story"]["version"] = 2
+	old_responses.erase("market_tray_three")
+	old_responses["market_tray_one"] = ""
+	await _continue(JSON.stringify(staged))
+	_check(_state.did("market_tray_one") and not _state.did("market_tray_three"), "An old v2 save retains its sequential tray progress.")
+	await _continue(shuffled_checkpoint)
+	await _point("market_desk")
+	_press("Phần mang về")
+	for index: int in 3:
+		_press("Thêm đậu")
+	_check(_button("Thêm đậu").disabled, "The tray cannot use more than the shared stock.")
+	_press("Bớt đậu")
+	_press("Bớt đậu")
+	_press("Bớt đậu")
+	_fill_tray([2, 3, 2])
 	await _advance_until("market_demo")
 	_check(_save.save_game(), "Save the market sign checkpoint.")
 	var market_checkpoint: String = FileAccess.get_file_as_string(SAVE)
@@ -119,26 +146,24 @@ func _run() -> void:
 	await _advance_until("photo_school")
 	_check(_save.save_game(), "The acquired photo has been saved.")
 	await _check_market_migration()
-	await _key(KEY_K)
-	_press("Tấm ảnh cũ")
-	_check(_activities.get("_view") == "story_document", "The photo can be opened from the collection.")
-	await _key(KEY_ESCAPE)
-	await _advance_until("letter_garden")
+	await _check_photo_route()
 	_check(_save.save_game(), "The letter choice can be saved.")
 	var letter_checkpoint: String = FileAccess.get_file_as_string(SAVE)
-	await _advance_until("theme")
-	_check(_state.did("letter_garden") and _story.points["shared_yard"].variant, "The garden route restores the courtyard.")
-	await _continue()
-	_check(_story.points["shared_yard"].variant, "Continue restores the courtyard display.")
+	await _check_letter_route("garden", "kitchen")
+	await _check_yard()
 	var validated: Dictionary = _quests.get_save_data()
 	validated["main_story"]["responses"]["closing"] = ""
 	_check(not _quests.can_restore_save_data(validated), "An out-of-order closing flag is rejected.")
-	await _advance_until("", "kitchen")
-	_check_ending("kitchen")
-	await _continue()
-	_check_ending("kitchen")
+	var before_theme: String = FileAccess.get_file_as_string(SAVE)
+	await _check_festival_route(before_theme, "kitchen")
+	await _check_old_festival()
+	await _check_festival_route(before_theme, "games")
+	await _check_festival_extras(before_theme)
 
 	await _continue(letter_checkpoint)
+	await _check_letter_route("river", "games")
+	await _advance_until("theme", "games")
+	_check(_story.points["shared_yard"].variant, "The riverside route also restores the courtyard.")
 	await _advance_until("", "games")
 	_check(_state.did("letter_river") and not _state.did("letter_garden"), "The riverside route also reaches the ending.")
 	_check_ending("games")
@@ -151,6 +176,9 @@ func _run() -> void:
 
 	var prior: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
 	prior["quests"].erase("main_story")
+	_check(not _quests.can_restore_save_data(prior.quests), "Reject an orphaned v3 party flag.")
+	# Saves predating the story also predate the festival.
+	prior["quests"].erase("festival")
 	await _continue(JSON.stringify(prior))
 	_check(_state.current()["quest"]["id"] == "story_01" and _quests.get_quest_status(BREAD) == 3, "An existing v3 save starts the story with legacy completion intact.")
 	await _advance_until("meet_tuan")
@@ -162,15 +190,313 @@ func _run() -> void:
 	await _bind_game()
 	_check(_state.capture().is_empty() and not _story.points["festival"].visible, "New game resets the story and festival.")
 	unload_current_scene()
-	await create_timer(0.45).timeout
+	await preload("res://tests/audio_cleanup.gd").drain(self)
 	print("Main story smoke complete. Failures: ", _failures)
 	quit(int(_failures > 0))
 
 
-func _check_ending(theme: String) -> void:
-	_check(_state.current().is_empty() and _state.response("theme") == theme, "Completed story with " + theme)
+func _check_photo_route() -> void:
+	await _key(KEY_K)
+	_press("Tấm ảnh cũ")
+	_check(_detail().contains("Ba dấu") and _activities.get("_view") == "story_document", "The photo shows the three clues.")
+	_press("← Sổ tay")
+	_check(_button("Lá thư chưa gửi") == null, "The letter is unavailable before visiting the archive.")
+	await _key(KEY_ESCAPE)
+	var start: String = FileAccess.get_file_as_string(SAVE)
+	await _point("school")
+	_press("Đối chiếu vạch phấn")
+	await _key(KEY_J)
+	_press("Cốt truyện")
+	_press("Ghim · Lối xuống cầu gỗ")
+	await _continue()
+	var river: Area2D = _story.points["river"]
+	_check(_state.did("photo_school") and _state.current()["remaining"] == 1, "Continue keeps the first observation.")
+	var map: RefCounted = _area.get("_map_data")
+	_check(not river.visible and not river.monitoring and map.primary_quest_position(map.quest_markers(), _game.player.position) == river.global_position,
+		"The distant photo location is pinned even with its chunk unloaded.")
+	await _key(KEY_K)
+	_press("Tấm ảnh cũ")
+	_check(_detail().contains("Hoa Sen") and not _detail().contains("Cầu gỗ"), "K only shows observed sites.")
+	await _key(KEY_ESCAPE)
+	await _point("river")
+	_press("Ghi dấu ở cầu")
+	_check(_state.current()["steps"][0]["id"] == "photo_confirm", "School and bridge lead to Tuấn.")
+	await _continue(start)
+	await _point("field")
+	_press("Ghi dấu ở chòi")
+	await _key(KEY_J)
+	_press("Cốt truyện")
+	_press("Ghim · Sân chờ Hoa Sen")
+	await _point("river")
+	_press("Ghi dấu ở cầu")
+	_check(_state.tracked_target.is_empty() and _story.marker().get("position") == _story.points["tuan_center"].global_position,
+		"Completing a different pair replaces the unused photo pin with Tuấn.")
+	await _key(KEY_J)
+	_press("Cốt truyện")
+	_check(_detail().contains("vỉa hè"), "The journal suggests the public crossing while the alley is closed.")
+	_press("Ghim · Tuấn")
+	await _go(Vector2(224, 984))
+	Input.action_press("ui_down")
+	await _wait(0.55)
+	Input.action_release("ui_down")
+	_check(_area.get_current_area_id() == "trung_tam" and _quests.slice.status("q14") == 0,
+		"Walk across the public Khu phố to Trung tâm seam without Q14.")
+	await _point("tuan_center")
+	_check(_detail().contains("Bàu Sen") and _detail().contains("Cầu gỗ"), "Tuấn uses the two observations actually collected.")
+	_press("Tay cầu gỗ")
+	_check(not _state.did("photo_confirm") and _detail().contains("nan gỗ"), "An incorrect photo match allows a retry.")
+	await _check_choice_layout()
+	_press("Sân trường Hoa Sen")
+	await _advance_until("letter_garden")
+
+
+func _check_letter_route(route: String, theme: String) -> void:
+	await _key(KEY_J)
+	_press("Cốt truyện")
+	_check(_detail().contains("Không cần quay lại cầu gỗ"), "The bridge clue offers a route without backtracking.")
+	_press("Ghim · Đầu Xóm Vườn" if route == "garden" else "Ghim · Lối xuống cầu gỗ")
+	await _continue()
+	_check(_story.marker().get("position") == _story.points[route].global_position, "Continue keeps the letter pin: " + route)
+	await _advance_until("yard_story", theme)
+	await _continue()
+	_check(_state.did("letter_" + route) and _state.current()["steps"][0]["id"] == "yard_story",
+		"Continue keeps the chosen recipient location: " + route)
+	await _key(KEY_K)
+	_press("Lá thư chưa gửi")
+	var expected: String = "Đã trao ở Xóm Vườn" if route == "garden" else "Đã đọc cùng chị"
+	_check(_detail().contains(expected) and _state.document_notes("letter").size() == 1, "K remembers one letter route.")
+	await _key(KEY_ESCAPE)
+	await _point("tuan")
+	_check(_detail().contains(expected), "Tuấn remembers where the letter was read.")
+	_press("Cùng Tuấn ra góc sân")
+
+
+func _check_yard() -> void:
+	await _point("shared_yard")
+	_press("Giữa sân")
+	_check(not _story.points["shared_yard"].table_placed and _detail().contains("Quả bóng"), "An obstructed spot can be corrected.")
+	await _check_choice_layout()
+	_press("Cạnh bồn cây")
+	_check(not _state.finish("clear_yard", "planter"), "The table can only be placed once.")
+	await _continue()
+	var yard: Area2D = _story.points["shared_yard"]
+	_check(yard.table_placed and not yard.variant and yard.actionable, "Continue preserves the bare table before setting it.")
+	await _advance_until("theme")
+	_check(yard.variant and yard.visible, "The garden route restores the courtyard.")
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	var story: Dictionary = saved["quests"]["main_story"]
+	story["responses"].erase("clear_yard")
+	_check(not _quests.can_restore_save_data(saved["quests"]), "A current story cannot skip table placement.")
+	for version: int in [2, 1]:
+		story["version"] = version
+		if version == 1:
+			for step: String in ADDED_MARKET_STEPS:
+				story["responses"].erase(step)
+		await _continue(JSON.stringify(saved))
+		_check(_state.did("clear_yard") and _state.current()["steps"][0]["id"] == "theme",
+			"Earlier stories keep an already restored courtyard: v%d" % version)
+	yard = _story.points["shared_yard"]
+	await _go(_story.points["river"].global_position)
+	await _wait(2.0)
+	_check(not yard.visible and not yard.monitoring and not yard.actionable, "A distant yard unloads.")
+	await _go(yard.global_position)
+	_check(yard.visible and yard.variant and yard.actionable, "The restored yard returns with its chunk.")
+	_check(_save.save_game(), "Save the upgraded story.")
+	await _continue()
+	_check(_story.points["shared_yard"].variant and _story.points["shared_yard"].visible, "Continue restores the courtyard display.")
+
+
+func _check_choice_layout() -> void:
+	var initial_size: Vector2i = root.size
+	var panel: Control = _activities.get("_panel")
+	var scroll: ScrollContainer = panel.get("_scroll")
+	for size: Vector2i in [Vector2i(640, 360), Vector2i(1280, 720)]:
+		root.size = size
+		await process_frame
+		await process_frame
+		await process_frame
+		var focused: Control = root.gui_get_focus_owner()
+		_check(focused is Button and scroll.is_ancestor_of(focused) and scroll.get_global_rect().encloses(focused.get_global_rect()),
+			"A visible choice retains keyboard focus at %s." % size)
+		_check(panel.get_global_rect().encloses(panel.get("_close").get_global_rect()), "Close remains on screen at %s." % size)
+	root.size = initial_size
+
+
+func _check_festival_route(checkpoint: String, theme: String) -> void:
+	await _continue(checkpoint)
+	var kitchen: bool = theme == "kitchen"
+	_check(_state.current()["steps"][0]["id"] == "theme", "Both themes begin at the same restored courtyard.")
+	await _advance_until("invite_lan", theme)
+	await _point("invite_lan")
+	_press("Chuyển lời mời cho Cô Lan")
+	await _continue()
+	var assignment: String = "self_serve" if kitchen else "serve"
+	_check(_state.response("theme") == assignment and _state.did("invite_lan") and _state.current()["remaining"] == 1,
+		"Continue preserves the theme and first invitation.")
+	await _point("invite_sau" if kitchen else "invite_mai")
+	_press("Chuyển lời mời cho Bà Sáu" if kitchen else "Chuyển lời mời cho Cô Mai")
+	_check(not _state.finish("invite_mai" if kitchen else "invite_sau"), "The guest list closes at two.")
+	await _point("flags")
+	_press("Xanh lá" if kitchen else "Vàng nắng")
+	await _continue()
+	var flags: Area2D = _story.points["flags"]
+	_check(flags.visible and flags.variant and not flags.actionable and flags.station_layout == ("leaf" if kitchen else "sun"),
+		"Continue restores the chosen bunting and prevents duplicate setup.")
+	await _key(KEY_J)
+	_press("Cốt truyện")
+	_check(_detail().contains("Cô Lan") and _detail().contains("cờ xanh lá" if kitchen else "cờ vàng nắng"),
+		"The journal lists confirmed guests and the finished station.")
+	await _key(KEY_ESCAPE)
+	if kitchen:
+		await _point("food")
+		_press("Ấm trà")
+	else:
+		await _point("game")
+		_press("Một ô")
+		_check(not _state.did("prep_game"), "An incorrect practice answer leaves the station open.")
+		_press("Ba ô kế tiếp")
+	_check(not _story.points["game" if kitchen else "food"].visible, "The unused station is packed away.")
+	_prepare_party(0)
+	await _point("festival")
+	var minute: int = _game.world_clock.get_minutes()
+	var opening: String = "Ngày %d lúc %02d:%02d" % [_game.world_clock.get_day(), minute / 60, minute % 60]
+	_check(_detail().contains(opening), "Opening confirmation shows the current day and time.")
+	_press("Để lát nữa")
+	_check(not _state.did("start_festival") and not _game.interaction_manager.is_gameplay_input_locked(), "Postponing frees input.")
+	await _point("festival")
+	await _launch_party()
+	_check(not _state.finish("start_festival") and not _story.points["festival"].market_basket, "Open once without side quests.")
+	await _continue()
+	var guests: Dictionary = _story.points["festival"].get("_guests")
+	_check(guests["invite_lan"].is_visible_in_tree() and guests["invite_sau"].visible == kitchen
+		and guests["invite_mai"].visible != kitchen and not guests["alley"].visible, "Only invited neighbors are in the yard.")
+	await _point("festival")
+	if kitchen:
+		_press("Chia phần xôi")
+		_press("Xôi thêm đậu")
+		_check(_detail().contains("nghe kỹ") and not _state.did("join_festival"), "A wrong portion is retryable.")
+		_press("Nửa đĩa")
+		_press("Về sân hội")
+		_check(not _game.interaction_manager.is_gameplay_input_locked() and not _state.did("join_festival"), "Leave sharing before the last portion.")
+		await _continue()
+		_check(_state.current()["steps"][0]["id"] == "join_festival", "Unfinished sharing resumes at the activity choice.")
+		await _point("festival")
+		_press("Chia phần xôi")
+		_check(_detail().contains("Cô Lan"), "A new serving attempt restarts with the first guest.")
+		_press("Nửa đĩa")
+		_press("Xôi thêm đậu")
+		_press("Trở lại ngày hội")
+	else:
+		_press("Chơi một lượt")
+		_press("Về sân hội")
+		_check(not _game.interaction_manager.is_gameplay_input_locked() and not _state.did("join_festival"), "Leave practice without claiming it.")
+		await _point("festival")
+		_press("Chơi một lượt")
+		_play_o_an_quan()
+	await _point("tuan")
+	var before_photo: Dictionary = _state.capture()
+	_press("Rủ cả xóm")
+	await _check_choice_layout()
+	_press("Hẹn giờ")
+	_check(_detail().contains("Bà Sáu" if kitchen else "Cô Mai"), "The group photo includes the invited guest.")
+	_press("← Trở lại")
+	_press("Rủ cả xóm")
+	_press("Chụp bóng")
+	_check(_detail().contains("Cô Lan"), "The mirror photo reflects Lan's invitation.")
+	_press("← Trở lại")
+	_check(_state.capture() == before_photo, "Optional photos do not advance or alter the saved story.")
+	_press("Xem cảnh kết")
+	_check(_detail().contains("bàn trà, cờ xanh lá" if kitchen else "cờ vàng nắng, ô ăn quan")
+		and _detail().contains("chia xôi" if kitchen else "chơi ô ăn quan"), "The ending lists actual stations and activity.")
+	_press("Tiếp tục chơi")
+	_check_ending(theme)
+	var origin: Vector2 = _game.player.global_position
+	Input.action_press("ui_right")
+	await _wait(0.14)
+	Input.action_release("ui_right")
+	_check(_game.player.global_position.x > origin.x + 2.0, "The player can walk after the ending.")
+	var result: Dictionary = _state.capture()
+	await _continue()
+	_check_ending(theme)
+	_check(_state.capture() == result and not _state.finish("closing"), "Continue preserves the ending and rejects repeated completion.")
+	await _point("festival")
+	_press("Chia xôi cùng Tuấn")
+	_press("Nửa đĩa")
+	_press("Xôi thêm đậu" if kitchen else "Gói xôi")
+	_press("Về sân hội")
+	await _point("festival")
+	_press("Tập ô ăn quan")
+	_play_o_an_quan("Về sân hội")
+	_check(_state.capture() == result and not _game.interaction_manager.is_gameplay_input_locked(), "Free play leaves story progress intact.")
+	_check_ending(theme)
+
+
+func _check_old_festival() -> void:
+	var fixture: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	var raw: Dictionary = fixture["quests"]["main_story"]
+	raw["responses"]["prep_food"] = ""
+	raw["responses"]["prep_flags"] = ""
+	_check(not _quests.can_restore_save_data(fixture["quests"]), "New station choices must be valid.")
+	for version: int in [3, 2, 1]:
+		raw["version"] = version
+		if version < 3:
+			raw["responses"].erase("clear_yard")
+		if version == 1:
+			for step: String in ADDED_MARKET_STEPS:
+				raw["responses"].erase(step)
+		await _continue(JSON.stringify(fixture))
+		_check_ending("kitchen")
+		_check(_story.points["food"].station_layout == "rice" and _story.points["flags"].station_layout == "sun",
+			"Legacy stations restored without redoing the festival: v%d" % version)
+
+
+func _check_festival_extras(checkpoint: String) -> void:
+	await _continue(checkpoint)
+	var side: RefCounted = _quests.slice
+	var now: int = 5 * 1440 + 540
+	_game.world_clock.restore_day(6)
+	_game.world_clock.restore_minutes(540)
+	for id: String in ["q08", "q14", "q05", "q13", "q15"]:
+		_check(side.start(id, now).is_empty(), "Start " + id)
+		for stage: Array in side.definitions[id]["stages"]:
+			for step: Dictionary in stage:
+				_check(side.advance(id, step["id"], now, int(step.get("answer", -1))).is_empty(), "Complete " + step["id"])
+		_check(side.claim(id).is_empty(), "Claim " + id)
+	var wallet: Node = root.get_node("WalletManager")
+	var inventory: Node = root.get_node("InventoryManager")
+	var balance: int = wallet.get_balance()
+	var items: Dictionary = inventory.get_all_items()
+	_game.get_node("LifeRpg").state.relationships["NPC_CoLan"] = {"points": 3, "day": 6}
+	await _advance_until("join_festival")
 	var festival: Area2D = _story.points["festival"]
-	_check(festival.visible and festival.variant and festival.festival_theme == theme, "Festival art shows " + theme)
+	_check(festival.get("_guests")["alley"].is_visible_in_tree() and festival.market_basket and festival.bread_basket,
+		"Q14 brings Bác Tư, Q15 a market basket and friendship a bread basket.")
+	await _advance_until("closing")
+	await _point("tuan")
+	_press("Xem cảnh kết")
+	_check(_detail().contains("Bác Tư") and _detail().contains("giỏ rau") and _detail().contains("bánh cuối mẻ"), "The ending credits side contributions.")
+	await _check_choice_layout()
+	_press("Tiếp tục chơi")
+	await _go(_story.points["river"].global_position)
+	await _wait(2.0)
+	_check(not festival.visible and not festival.get("_guests")["alley"].is_playing(), "Guests suspend outside the loaded yard.")
+	await _go(festival.global_position)
+	_check(festival.get("_guests")["alley"].is_visible_in_tree(), "The additional guest returns with the chunk.")
+	await _continue()
+	festival = _story.points["festival"]
+	_check(festival.get("_guests")["alley"].is_visible_in_tree() and festival.market_basket and festival.bread_basket,
+		"Continue restores all festival contributions.")
+	await _point("tuan")
+	_press("Tiếp tục chơi")
+	_check(not side.claim("q14").is_empty() and not side.claim("q15").is_empty() and wallet.get_balance() == balance
+		and inventory.get_all_items() == items, "Replaying the ending never duplicates money or items.")
+
+
+func _check_ending(theme: String) -> void:
+	var assignment: String = "self_serve" if theme == "kitchen" else "serve"
+	_check(_state.current().is_empty() and _state.response("theme") == assignment, "Completed story with " + assignment)
+	var festival: Area2D = _story.points["festival"]
+	_check(festival.visible and festival.variant and festival.festival_theme == "shared", "Festival art shows the shared party.")
 	_check(_quests.slice.status("q06") == 0 and _quests.slice.status("q15") == 0, "Side quests are optional.")
 	_check(root.get_node("WalletManager").get_balance() == 10000, "Legacy quests paid once, after spending the earlier earnings.")
 
@@ -210,6 +536,11 @@ func _advance_until(stop: String, theme: String = "kitchen") -> void:
 		var step: Dictionary = progress["steps"].front()
 		if step["id"] == stop:
 			return
+		if step["id"] == "start_festival":
+			_prepare_party(0)
+			await _point("festival")
+			await _launch_party()
+			continue
 		if step["id"] == "letter_garden" and theme == "games":
 			step = progress["steps"][1]
 		if step["id"] == "prep_flags" and theme == "games" and _state.did("prep_food"):
@@ -222,18 +553,25 @@ func _advance_until(stop: String, theme: String = "kitchen") -> void:
 		if not options.is_empty():
 			var chosen: String = step.get("answer", options.front()["id"])
 			if step["id"] == "theme":
-				chosen = theme
+				chosen = "self_serve" if theme == "kitchen" else "serve"
 			if step["id"] == "join_festival" and theme == "games":
 				chosen = "play"
 			for option: Dictionary in options:
 				if option["id"] == chosen:
 					button = option["label"]
 		if step.has("tray"):
+			_press(step["title"])
 			_fill_tray(step["tray"])
 		else:
 			_press(button)
-		if step["id"] == "join_festival" and theme == "games":
-			_play_o_an_quan()
+		if step["id"] == "join_festival":
+			if theme == "games":
+				_play_o_an_quan()
+			else:
+				for guest: String in ["invite_lan", "invite_sau", "invite_mai"]:
+					if _state.did(guest):
+						_press(_story.RICE_PORTIONS[guest])
+				_press("Trở lại ngày hội")
 		if not _state.did(step["id"]):
 			_check(false, "Story advances: " + step["id"])
 			return
@@ -318,27 +656,50 @@ func _go(position: Vector2) -> void:
 	await _wait(0.21)
 
 
-func _press(label: String) -> void:
+func _button(label: String) -> Button:
 	for child: Node in _activities.get("_panel").get("_actions").find_children("*", "Button", true, false):
-		if child is Button and child.text.begins_with(label) and not child.disabled:
-			child.pressed.emit()
-			return
-	_check(false, "Button is available: " + label)
+		if child is Button and child.text.begins_with(label):
+			return child as Button
+	return null
+
+
+func _press(label: String) -> void:
+	var button: Button = _button(label)
+	_check(button != null and not button.disabled, "Button is available: " + label)
+	if button != null and not button.disabled:
+		button.pressed.emit()
 
 
 func _detail() -> String:
 	return _activities.get("_panel").get("_description").text
 
 
+func _check_tray_layout() -> void:
+	var initial_size: Vector2i = root.size
+	var panel: Control = _activities.get("_panel")
+	var actions: Control = panel.get("_actions")
+	var scroll: ScrollContainer = panel.get("_scroll")
+	for size: Vector2i in [Vector2i(640, 360), Vector2i(1280, 720)]:
+		root.size = size
+		await process_frame
+		await process_frame
+		var focused: Control = root.gui_get_focus_owner()
+		var submit: Button = _button("Gửi khay")
+		_check(focused != null and actions.is_ancestor_of(focused), "The tray opens with keyboard focus.")
+		_check(submit != null and scroll.get_global_rect().encloses(submit.get_global_rect()),
+			"The submit button is visible at %s." % size)
+	root.size = initial_size
+
+
 func _fill_tray(amounts: Array) -> void:
-	var labels: Array[String] = ["Lá lót", "Xôi", "Đậu"]
+	var labels: Array[String] = ["Thêm lá lót", "Thêm xôi", "Thêm đậu"]
 	for index: int in labels.size():
 		for n: int in int(amounts[index]):
-			_press("%s · %d" % [labels[index], n])
+			_press(labels[index])
 	_press("Gửi khay")
 
 
-func _play_o_an_quan() -> void:
+func _play_o_an_quan(exit_label: String = "Trở lại ngày hội") -> void:
 	_press("1 · 0")
 	_press("2 · 2")
 	_press("Rải sang trái")
@@ -346,7 +707,7 @@ func _play_o_an_quan() -> void:
 	for move: Array in [["2 · 2", "phải"], ["5 · 2", "trái"], ["3 · 4", "phải"]]:
 		_press(move[0])
 		_press("Rải sang " + move[1])
-	_press("Trở lại ngày hội")
+	_press(exit_label)
 
 
 func _key(key: Key) -> void:
@@ -397,3 +758,35 @@ func _check(condition: bool, description: String) -> void:
 	if not condition:
 		_failures += 1
 		push_error("Main story: " + description)
+
+# Seed only prerequisites. The party itself must run through E, the board and its real buttons.
+func _prepare_party(score: int) -> void:
+	var fest: RefCounted = _quests.festival
+	var records := {}
+	var extra := score
+	for quest: Dictionary in fest.quests:
+		if quest.id == "fest_14":
+			continue
+		if quest.type == "P":
+			if extra <= 0:
+				continue
+			extra -= 1
+		var record := {"done": [], "decisions": {}, "claimed": true}
+		for step: Dictionary in quest.steps:
+			record.done.append(step.id)
+			if step.has("options"):
+				record.decisions[step.id] = step.get("answer",step.options[0].id)
+		records[quest.id] = record
+	fest.restore({"version":2,"records":records})
+	_story.refresh()
+	_check(fest.can_open() and fest.sparkle() == score, "Eligible at score %d" % score)
+
+
+func _launch_party() -> void:
+	_press("Xem Bảng Chuẩn bị")
+	_press("Đã đủ mọi thứ")
+	_press("Khai hội ngay")
+	_check(_story.film != null, "Party launched from the yard")
+	while _story.film != null:
+		await process_frame
+	_check(_quests.festival.party_done, "Group photo opens the after-party")

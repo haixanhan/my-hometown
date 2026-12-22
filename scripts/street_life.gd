@@ -1,7 +1,7 @@
 extends Node2D
 
 const SPRITES: Texture2D = preload("res://assets/characters/street_life.png")
-const VISITOR_SPRITES: Texture2D = preload("res://assets/characters/cast/market_visitors.png")
+const VISITOR_SPRITES: Texture2D = preload("res://assets/characters/residents/visitors.png")
 const TOWN_TRAFFIC: Texture2D = preload("res://assets/characters/town_traffic.png")
 const LIVESTOCK: Texture2D = preload("res://assets/characters/suburb_livestock.png")
 const LIVESTOCK_FRAME := Vector2i(64, 48)

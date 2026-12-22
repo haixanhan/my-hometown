@@ -6,6 +6,9 @@ const HUD_ICONS: Texture2D = preload("res://assets/ui/hud_icons.png")
 
 var _heading: Label
 var _description: Label
+var _detail_text := ""
+var _notice_text := ""
+var _journal_key := "J"
 var _actions: VBoxContainer
 var _close: Button
 var _energy: ProgressBar
@@ -28,6 +31,17 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_hud()
 	_build_overlay()
+	var interaction: Node = get_node("../../InteractionManager")
+	if not interaction.input_device_changed.is_connected(_update_panel_hints):
+		interaction.input_device_changed.connect(_update_panel_hints)
+	_update_panel_hints(interaction.using_gamepad)
+
+
+func _update_panel_hints(gamepad: bool) -> void:
+	_close.text = "Đóng  ·  B" if gamepad else "Đóng  ·  Esc"
+	_journal_key = "LB" if gamepad else "J"
+	_description.text = _detail_text.replace("{journal}", _journal_key)
+	_notice.text = _notice_text.replace("{journal}", _journal_key)
 
 
 func set_energy(energy: int) -> void:
@@ -36,7 +50,8 @@ func set_energy(energy: int) -> void:
 
 
 func notify(message: String) -> void:
-	_notice.text = message
+	_notice_text = message
+	_notice.text = message.replace("{journal}", _journal_key)
 	_notice.show()
 	_notice_timer.start()
 
@@ -59,7 +74,8 @@ func display(title: String, detail: String) -> void:
 	elif previous == _close and _heading.text != title:
 		_close.release_focus()
 	_heading.text = title
-	_description.text = detail
+	_detail_text = detail
+	_description.text = detail.replace("{journal}", _journal_key)
 	_description.visible = not detail.is_empty()
 	for child: Node in _actions.get_children():
 		_actions.remove_child(child)
@@ -89,11 +105,11 @@ func add_illustration(texture: Texture2D) -> void:
 	_actions.add_child(picture)
 
 
-func add_action_row(labels: Array[String], callback: Callable, enabled: bool) -> void:
+func add_action_row(labels: Array[String], callback: Callable, enabled: bool, disabled: Array[int] = []) -> void:
 	var row := HBoxContainer.new()
 	_actions.add_child(row)
 	for index: int in labels.size():
-		var button := _button(labels[index], callback.bind(index), enabled)
+		var button := _button(labels[index], callback.bind(index), enabled and not disabled.has(index))
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		row.add_child(button)
@@ -159,15 +175,15 @@ func _update_actions() -> void:
 
 func _build_hud() -> void:
 	var hud := PanelContainer.new()
-	hud.custom_minimum_size.x = 175 if quest_mode else 134
+	hud.custom_minimum_size.x = 216 if quest_mode else 140
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud.add_theme_stylebox_override("panel", _background(Color("#162c2ee8"), 4))
+	hud.theme_type_variation = &"HUDStrip"
 	add_child(hud)
-	hud.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
-	hud.grow_horizontal = GROW_DIRECTION_BEGIN
-	hud.offset_right = -8
-	hud.offset_left = -8 - hud.custom_minimum_size.x
-	hud.offset_top = 68 if quest_mode else 37
+	hud.set_anchors_and_offsets_preset(PRESET_TOP_LEFT if quest_mode else PRESET_TOP_RIGHT)
+	hud.grow_horizontal = GROW_DIRECTION_END if quest_mode else GROW_DIRECTION_BEGIN
+	hud.offset_left = 8 if quest_mode else -8 - hud.custom_minimum_size.x
+	hud.offset_right = hud.offset_left + hud.custom_minimum_size.x
+	hud.offset_top = 72 if quest_mode else 35
 	hud.offset_bottom = hud.offset_top
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 1)
@@ -192,17 +208,26 @@ func _build_hud() -> void:
 		row.add_child(_energy_text)
 		_energy = ProgressBar.new()
 		_energy.show_percentage = false
-		_energy.custom_minimum_size.y = 4
+		_energy.custom_minimum_size.y = 6
 		_energy.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_energy.add_theme_stylebox_override("background", _background(Color("#4d5752"), 0))
-		_energy.add_theme_stylebox_override("fill", _background(Color("#91b88d"), 0))
+		_energy.add_theme_stylebox_override("background", _background(Color("#291e2c"), 0))
+		_energy.add_theme_stylebox_override("fill", _background(Color("#9ed65c"), 0))
 		lines.add_child(_energy)
 	else:
-		var shortcut: Label = _label(9, Color("#d0d9bf"))
+		var quest: Panel = get_parent().get_node("QuestHUD")
+		var reposition := _position_shortcuts.bind(quest, hud)
+		if not quest.resized.is_connected(reposition):
+			quest.resized.connect(reposition)
+		if not quest.visibility_changed.is_connected(reposition):
+			quest.visibility_changed.connect(reposition)
+		_position_shortcuts(quest, hud)
+		var shortcut: Label = _label(10, Color("#fff0c2"))
 		shortcut.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lines.add_child(shortcut)
 		var interaction: Node = get_node("../../InteractionManager")
-		interaction.input_device_changed.connect(_update_shortcuts.bind(shortcut))
+		var update := _update_shortcuts.bind(shortcut)
+		if not interaction.input_device_changed.is_connected(update):
+			interaction.input_device_changed.connect(update)
 		_update_shortcuts(interaction.using_gamepad, shortcut)
 	_notice = _label(11, Color("#fff1cc"))
 	_notice.position = Vector2(432, 238) if quest_mode else Vector2(486, 292)
@@ -219,6 +244,10 @@ func _build_hud() -> void:
 	_notice_timer.wait_time = 3.0
 	add_child(_notice_timer)
 	_notice_timer.timeout.connect(_notice.hide)
+
+
+func _position_shortcuts(quest: Panel, strip: PanelContainer) -> void:
+	strip.position.y = quest.position.y + quest.size.y + 2 if quest.visible else 8
 
 
 func _update_shortcuts(gamepad: bool, shortcut: Label) -> void:
@@ -243,9 +272,17 @@ func _build_overlay() -> void:
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 7)
 	panel.add_child(lines)
+	var header := HBoxContainer.new()
+	lines.add_child(header)
+	var book := TextureRect.new()
+	book.texture = preload("res://assets/ui/neighborhood/book.png")
+	book.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	header.add_child(book)
 	_heading = Label.new()
+	_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_heading.theme_type_variation = &"Heading"
-	lines.add_child(_heading)
+	header.add_child(_heading)
 	_description = _label(12, Color("#d8e3ca"))
 	_description.custom_minimum_size.x = 398 if quest_mode else 338
 	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

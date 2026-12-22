@@ -23,10 +23,16 @@ var _life: Node
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_shop_window()
+	if not interaction_manager.input_device_changed.is_connected(_update_hint):
+		interaction_manager.input_device_changed.connect(_update_hint)
 	hide()
 	if not WalletManager.balance_changed.is_connected(_on_balance_changed):
 		WalletManager.balance_changed.connect(_on_balance_changed)
 	InventoryManager.inventory_changed.connect(_on_inventory_changed)
+
+
+func _update_hint(gamepad: bool) -> void:
+	_close_button.text = "Đóng  ·  B" if gamepad else "Đóng  ·  Esc"
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -157,6 +163,10 @@ func _build_shop_window() -> void:
 
 	var header := HBoxContainer.new()
 	contents.add_child(header)
+	var store := TextureRect.new()
+	store.texture = preload("res://assets/ui/neighborhood/store.png")
+	store.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	header.add_child(store)
 	var title: Label = Label.new()
 	title.text = "Tạp hóa Cô Hoa"
 	title.theme_type_variation = &"Heading"
@@ -201,6 +211,7 @@ func _create_item_row(contents: VBoxContainer, item_id: String) -> void:
 	contents.add_child(row)
 
 	var icon: TextureRect = TextureRect.new()
+	icon.texture_filter = TEXTURE_FILTER_NEAREST
 	icon.custom_minimum_size = Vector2(24.0, 24.0)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

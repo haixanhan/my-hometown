@@ -151,9 +151,13 @@ func _render() -> void:
 		"discovery": _render_discovery(_selected)
 		"story": _story.render_journal()
 		"story_point": _story.render_point(_selected)
+		"story_tray": _story.render_tray(_selected)
 		"story_document": _story.render_document(_selected)
 		"story_ending": _story.render_ending()
 		"story_game": _story.render_game()
+		"story_share": _story.render_sharing()
+		"festival_board": _story.render_festival_board()
+		"festival_quest": _story.render_festival_quest(_selected)
 
 
 func _render_journal() -> void:
@@ -175,7 +179,7 @@ func _render_journal() -> void:
 			sections[2].append(id)
 		else:
 			sections[3].append(id)
-	_panel.display("Nhật ký nhiệm vụ", "%d/%d hoàn thành · Danh tiếng Khu phố %d · Chợ %d\nĐến gần người giao rồi nhấn J để nhận hoặc trả nhiệm vụ." % [
+	_panel.display("Nhật ký nhiệm vụ", "%d/%d hoàn thành · Danh tiếng Khu phố %d · Chợ %d\nĐến gần người giao rồi nhấn {journal} để nhận hoặc trả nhiệm vụ." % [
 		complete, _quests.definitions.size(), QuestManager.get_earned_reputation("neighborhood"), QuestManager.get_earned_reputation("cho")
 	])
 	_story.add_journal_entry()
@@ -586,7 +590,7 @@ func _refresh_points() -> void:
 	var at_market: bool = outdoors and _area.get_current_area_id() == "cho"
 	if at_market:
 		if wallet_visible and not _wallet_visible:
-			_panel.notify("Có một chiếc ví rơi trên lối chợ. Xem mục Chiếc ví thất lạc trong J.")
+			_panel.notify("Có một chiếc ví rơi trên lối chợ. Xem mục Chiếc ví thất lạc trong {journal}.")
 		elif rain_offer and not _rain_offer:
 			_panel.notify("Mưa ở chợ · Ghé mái hiên giúp cất ghế.")
 	_wallet_visible = at_market and wallet_visible

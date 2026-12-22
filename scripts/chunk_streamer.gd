@@ -1,5 +1,7 @@
 extends Node
 
+signal active_chunks_changed
+
 const CATALOG = preload("res://scripts/chunk_catalog.gd")
 const DRAW_MARGIN: float = 64.0
 
@@ -244,6 +246,7 @@ func _start_next_job() -> void:
 			}
 			_loaded.erase(coord)
 			_left_at.erase(coord)
+			active_chunks_changed.emit()
 			return
 
 
@@ -284,6 +287,7 @@ func _activate(coord: Vector2i, chunk: Dictionary, started: int) -> void:
 	loaded_total += 1
 	peak_active = maxi(peak_active, _loaded.size())
 	last_load_ms = (Time.get_ticks_usec() - started) / 1000.0
+	active_chunks_changed.emit()
 
 
 func _write_cell(item: Array, erase: bool) -> void:

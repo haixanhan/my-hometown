@@ -3,6 +3,8 @@ extends Node2D
 const MAP_BUILDER = preload("res://scripts/area_map_builder.gd")
 const ATLAS: Texture2D = preload("res://assets/tilesets/vietnam_world_dressing.png")
 const TONE: Texture2D = preload("res://assets/tilesets/world_terrain_tone.png")
+const TERRAIN: Texture2D = preload("res://assets/block/terrain.png")
+const TERRAIN_INDEX: Texture2D = preload("res://assets/block/terrain_index.png")
 const SURFACE_SHADER: Shader = preload("res://assets/tilesets/world_terrain_tone.gdshader")
 const PLACEMENT_PATH := "res://data/world/outdoor_dressing.json"
 const SIZE := Vector2(80, 56)
@@ -24,6 +26,9 @@ func configure(layout: RefCounted, ground: TileMapLayer, roads: TileMapLayer) ->
 	var surface := ShaderMaterial.new()
 	surface.shader = SURFACE_SHADER
 	surface.set_shader_parameter("terrain_tone", TONE)
+	surface.set_shader_parameter("terrain_atlas", TERRAIN)
+	surface.set_shader_parameter("terrain_index", TERRAIN_INDEX)
+	surface.set_shader_parameter("origin_tile", Vector2(layout.cell_bounds.position))
 	ground.material = surface
 	roads.material = surface
 
