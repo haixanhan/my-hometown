@@ -2,12 +2,12 @@ extends "res://scripts/quest_scene_point.gd"
 
 const STORY_CAST: Texture2D = preload("res://assets/characters/residents/story.png")
 const STORY_ROWS := {"ba_hai": 1, "electric_box": 2, "children": 3, "drum_boy": 4, "market_bench": 5}
-const CHU_BAY: SpriteFrames = preload("res://assets/characters/residents/chu_bay_frames.tres")
+const CHU_BAY: SpriteFrames = preload("res://pixel_chars/cho/chu_bay/frames.tres")
 const RESIDENTS := {"invite_lan": "NPC_CoLan", "invite_sau": "NPC_BaSau", "invite_mai": "NPC_CoMai", "alley": "NPC_BacTu"}
 const GUESTS := {
 	"invite_lan": preload("res://assets/characters/residents/co_lan_frames.tres"),
 	"invite_sau": preload("res://assets/characters/residents/ba_sau_frames.tres"),
-	"invite_mai": preload("res://assets/characters/residents/co_mai_frames.tres"),
+	"invite_mai": preload("res://pixel_chars/cho/co_mai/frames.tres"),
 	"alley": preload("res://assets/characters/residents/bac_tu_frames.tres"),
 }
 const CO_MAN: SpriteFrames = preload("res://assets/characters/residents/co_man_frames.tres")
@@ -131,7 +131,6 @@ func set_market_display(samples: int, sign_type: String) -> void:
 
 func _draw() -> void:
 	if yard_layout:
-		_draw_action_marker()
 		return
 	super._draw()
 	match id:

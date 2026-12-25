@@ -51,7 +51,7 @@ func _physics_process(delta: float) -> void:
 		_steps += 1
 		if _steps % 10 == 0 and life_rpg != null:
 			life_rpg.spend_energy(1)
-	_update_animation(velocity)
+	_update_animation(velocity, sprinting)
 	AudioManager.update_footsteps(
 		delta,
 		not get_real_velocity().is_zero_approx()
@@ -72,14 +72,15 @@ func set_facing(direction: String) -> void:
 	_update_animation(Vector2.ZERO)
 
 
-func _update_animation(direction: Vector2) -> void:
+func _update_animation(direction: Vector2, sprinting: bool = false) -> void:
+	var prefix: String = "idle_"
 	if not direction.is_zero_approx():
+		prefix = "run_" if sprinting else "walk_"
 		if absf(direction.x) > absf(direction.y):
 			last_facing = &"right" if direction.x > 0.0 else &"left"
 		else:
 			last_facing = &"down" if direction.y > 0.0 else &"up"
 
-	var prefix: String = "walk_" if not direction.is_zero_approx() else "idle_"
 	var animation_name: StringName = StringName(prefix + String(last_facing))
 	if animated_sprite.animation != animation_name or not animated_sprite.is_playing():
 		animated_sprite.play(animation_name)

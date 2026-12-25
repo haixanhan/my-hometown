@@ -1,7 +1,7 @@
 [gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/market_vendor.gd" id="1_vendor"]
-[ext_resource type="SpriteFrames" path="res://assets/characters/residents/co_mai_frames.tres" id="2_frames"]
+[ext_resource type="SpriteFrames" path="res://pixel_chars/cho/co_mai/frames.tres" id="2_frames"]
 
 [ext_resource type="Script" path="res://scripts/npc_performance.gd" id="3_performance"]
 

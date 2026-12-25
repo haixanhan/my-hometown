@@ -8,14 +8,14 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var profile := OS.get_environment("MYHOMETOWN_BLOCK_TEST_ROOT").replace("\\", "/")
 	var user_dir := ProjectSettings.globalize_path("user://").replace("\\", "/")
-	if args.size() != 1 or args[0] not in ["ui-before", "ui-after", "ui-backdrop"] or not profile.get_file().begins_with("block-test-") or not user_dir.begins_with(profile + "/"):
+	if args.size() != 1 or args[0] not in ["ui-before", "ui-after", "ui-backdrop", "f6"] or not profile.get_file().begins_with("block-test-") or not user_dir.begins_with(profile + "/"):
 		quit(2)
 		return
 	_prefix = args[0]
 	seed(320640)
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(640, 360)
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_output_dir()))
 	if not root.get_node("SaveManager").begin_new_game() or change_scene_to_file("res://MainMenu.tscn") != OK:
 		quit(1)
 		return
@@ -185,7 +185,11 @@ func _shot(label: String, focus := false) -> void:
 	if focus:
 		_check(root.gui_get_focus_owner() != null, label + " focus")
 	_check(shot.get_size() == Vector2i(640, 360), label + " size")
-	_check(shot.save_png(OUT + _prefix + "-" + label + ".png") == OK, label + " write")
+	_check(shot.save_png(_output_dir() + _prefix + "-" + label + ".png") == OK, label + " write")
+
+
+func _output_dir() -> String:
+	return "res://docs/screenshots/mid_autumn/" if _prefix == "f6" else OUT
 
 
 func _check(ok: bool, label: String) -> void:

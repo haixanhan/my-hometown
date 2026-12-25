@@ -120,6 +120,7 @@ func _next() -> void:
 			_wish_text()
 		5:
 			_line.text = "«Nào, sát lại một chút. Lần này trong ảnh có đủ cả xóm!»"
+	yard.show.add_cinematic_hero()
 	_game.world_clock.preview_festival_light(1050 if stage == 0 else 1140)
 	_game.area_manager.set_festival_lanterns(yard.lighting)
 

@@ -140,14 +140,6 @@ func _draw() -> void:
 			draw_rect(Rect2(-8, -17, 16, 9), DARK)
 			draw_rect(Rect2(-7, -16, 14, 7), GOLD)
 			draw_rect(Rect2(-5, -14, 9, 2), WOOD)
-	_draw_action_marker()
-
-
-func _draw_action_marker() -> void:
-	if actionable:
-		var y: float = -49 if kind in ["stall", "awning", "festival"] else -36
-		draw_colored_polygon(PackedVector2Array([Vector2(0, y - 4), Vector2(4, y), Vector2(0, y + 4), Vector2(-4, y)]), DARK)
-		draw_colored_polygon(PackedVector2Array([Vector2(0, y - 3), Vector2(3, y), Vector2(0, y + 3), Vector2(-3, y)]), GOLD)
 
 
 func _draw_chair() -> void:

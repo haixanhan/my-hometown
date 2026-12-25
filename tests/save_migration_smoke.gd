@@ -49,29 +49,32 @@ func _run() -> void:
 	var file: FileAccess = FileAccess.open(SAVE, FileAccess.WRITE)
 	file.store_string("this is not valid json {{{")
 	file.close()
-	var ok: bool = _save.load_game()
+	var ok: bool = _save.reload_save()
 	_check(not ok, "Corrupted save returns false instead of crashing")
 
 	# T4: Empty save file does not crash
 	file = FileAccess.open(SAVE, FileAccess.WRITE)
 	file.store_string("")
 	file.close()
-	ok = _save.load_game()
+	ok = _save.reload_save()
 	_check(not ok, "Empty save returns false instead of crashing")
 
 	# T5: Valid save round-trips
-	var valid: Dictionary = _quests.get_save_data()
 	_check(_save.save_game(), "Save game writes valid file")
-	var reloaded: Dictionary = _quests.get_save_data()
-	_check(valid.has("inventory") and valid.has("wallet"), "Save contains inventory and wallet")
+	var valid: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	_check(valid.has("inventory") and valid.has("wallet_balance") and _save.reload_save(), "Full v3 round trip")
 
-	# T6: Save with missing top-level fields still loads
+	# T6: Required fields must be present. Optional map data may be absent.
 	var minimal: Dictionary = {"version": 3, "player": {"region": "neighborhood", "tile": [0, 0]}}
 	file = FileAccess.open(SAVE, FileAccess.WRITE)
 	file.store_string(JSON.stringify(minimal))
 	file.close()
-	ok = _save.load_game()
-	_check(ok, "Minimal v3 save loads without crashing")
+	_check(not _save.reload_save(), "Reject incomplete v3 coordinates and inventory")
+	valid.erase("world_map")
+	file = FileAccess.open(SAVE, FileAccess.WRITE)
+	file.store_string(JSON.stringify(valid))
+	file.close()
+	_check(_save.reload_save(), "Valid v3 without optional map data")
 
 	unload_current_scene()
 	await preload("res://tests/audio_cleanup.gd").drain(self)

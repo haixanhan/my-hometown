@@ -80,8 +80,8 @@ func _ready() -> void:
 	_game.world_clock.set_block_signals(true)
 	await get_tree().create_timer(0.35).timeout
 	_build_hud()
-	if args.has("stress"):
-		await _stress()
+	if args.has("stress") or args.has("regions"):
+		await _stress(args.has("regions"))
 	elif args.has("benchmark"):
 		for factor in [1, 2, 3]:
 			get_window().size = Vector2i(640, 360) * int(factor)
@@ -591,7 +591,7 @@ func _check_motion() -> bool:
 	return true
 
 
-func _stress() -> void:
+func _stress(single_lap: bool) -> void:
 	var area: Node = _game.area_manager
 	var rooms: Node = area._interiors
 	var player: Node2D = _game.get_node("Player")
@@ -604,7 +604,8 @@ func _stress() -> void:
 		var now := Time.get_ticks_msec()
 		times.append(now - ticks[0])
 		ticks[0] = now
-	get_tree().process_frame.connect(sample)
+	if not get_tree().process_frame.is_connected(sample):
+		get_tree().process_frame.connect(sample)
 	_hud.hide()
 	_game.get_node("UI").show()
 	_game.interaction_manager.set_gameplay_input_locked(false)
@@ -645,6 +646,8 @@ func _stress() -> void:
 				await rooms._transition("")
 			print("QA ", lap, " ", id, " ", Engine.get_frames_per_second(), " ", OS.get_static_memory_usage(), " ", get_tree().get_node_count(), " ", Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), " ", Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
 		lap += 1
+		if single_lap:
+			break
 	get_tree().process_frame.disconnect(sample)
 	times.sort()
 	print("STRESS ", lap, " ", Time.get_ticks_msec() - start, " ", times.size(), " ", times[times.size()/2], " ", times[int(times.size()*0.95)], " ", times.max())
@@ -653,6 +656,9 @@ func _stress() -> void:
 
 func _finish_preview() -> void:
 	_interactive = false
+	_hud.hide()
+	if _guide.draw.is_connected(_draw_guide):
+		_guide.draw.disconnect(_draw_guide)
 	if is_instance_valid(_game):
 		_game.queue_free()
 		await get_tree().process_frame

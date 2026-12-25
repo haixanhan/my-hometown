@@ -35,6 +35,7 @@ func _run() -> void:
 	await _check_traffic_and_rain(game)
 	await _check_shop_hours(game)
 	await _check_resume(game)
+	await _check_market_poses(current_scene as Node2D)
 	_finishing = true
 	unload_current_scene()
 	for child: Node in root.get_node("AudioManager").get_children():
@@ -54,7 +55,7 @@ func _check_customer_route(game: Node2D) -> void:
 	var customer: Area2D = game.get_node("NPC_KhachHang")
 	var sprite: AnimatedSprite2D = customer.get_node("AnimatedSprite2D")
 	var quests: Node = root.get_node("QuestManager")
-	_check(area.get("_daily_routines").get("_npcs").size() == 8, "all eight NPC schedules load")
+	_check(area.get("_daily_routines").get("_npcs").size() == 14, "all fourteen NPC schedules load")
 	_check(await area.teleport_player(Vector2(904, 255)), "observe the customer from the main road")
 	_check(quests.start_quest("deliver_bread"), "track customer as a quest target")
 	_check(customer.global_position == CUSTOMER_START, "customer begins at the original meeting point")
@@ -202,6 +203,52 @@ func _check_resume(game: Node2D) -> void:
 	_check(customer.global_position.distance_to(CUSTOMER_STOP) > saved_at.distance_to(CUSTOMER_STOP), "the NPC resumes walking after Continue")
 	await _wait(8.7)
 	_check(customer.global_position.distance_to(CUSTOMER_START) < 1.0, "NPC returns without double-applying the saved route offset")
+
+
+func _check_market_poses(game: Node2D) -> void:
+	var area: Node = game.get_node("AreaManager")
+	var clock: Node = game.get_node("WorldClock")
+	var dialogue: CanvasLayer = game.get_node("UI")
+	var positions: Dictionary = area.get_node("NpcStreamer").positions
+	_set_weather(area, clock, 0.0)
+	for id: String in ["NPC_CoMai", "NPC_ChuBay", "NPC_CoHanh"]:
+		clock.restore_minutes(420)
+		await _wait(0.3)
+		_check(await area.teleport_player(positions[id]), "approach " + id)
+		await _wait(1.8)
+		var actor: Area2D = game.get_node(id)
+		var sprite: AnimatedSprite2D = actor.get_node("AnimatedSprite2D")
+		var frames := sprite.sprite_frames
+		_check(frames.get_animation_names().size() == 22, id + " loads all poses")
+		sprite.play(&"idle_down")
+		sprite.call("greet_customer")
+		_check(sprite.animation.begins_with("wave_"), id + " waves")
+		var lines: Array[String] = ["Chào cháu!"]
+		dialogue.start_dialogue(actor.get("display_name"), lines)
+		await _wait(0.12)
+		_check(sprite.animation.begins_with("talk_"), id + " can talk during wave")
+		dialogue.close_dialogue()
+		await dialogue.dialogue_closed
+		await process_frame
+		await process_frame
+		var scale_sprite: Sprite2D = actor.get("_scale_sprite")
+		var stall := scale_sprite.global_position if scale_sprite else Vector2.ZERO
+		for pose: StringName in [&"work", &"work_alt"]:
+			sprite.set("_next_work_pose", pose)
+			sprite.set("_work_wait", 0.0)
+			await _wait(0.85)
+			_check(sprite.animation == pose, id + " " + String(pose))
+			if scale_sprite:
+				_check(scale_sprite.frame == int(pose == &"work"), id + " weighing dial")
+			await _wait(1.0)
+		clock.restore_minutes(740)
+		await _wait(2.0)
+		_check(sprite.animation.begins_with("rest_"), id + " rests at lunch")
+		if scale_sprite:
+			_check(scale_sprite.global_position == stall, id + " leaves scale at stall")
+		clock.restore_minutes(840)
+		await _wait(2.0)
+		_check(not sprite.animation.begins_with("rest_"), id + " resumes after lunch")
 
 
 func _set_weather(area: Node, clock: Node, rain: float) -> void:

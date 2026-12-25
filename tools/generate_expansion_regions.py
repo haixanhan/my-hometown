@@ -7,6 +7,27 @@ from random import Random
 
 
 AREA_DIR = Path(__file__).resolve().parents[1] / "data" / "areas"
+# Shelter anchors, with short walks defined in daily_routines.json.
+GUIDES = {
+	"truong_hoc": ("NPC_CoDiep", "Cô Điệp", [752, 600],
+		"Ngày trước cô dạy lớp Một ở đây. Mấy vạch phấn trong ảnh là trò ô ăn quan, ngay dưới mái ngói sân chờ.",
+		"Tìm chòi Bàu Sen thì theo đường phía tây trường, qua cổng bắc rồi rẽ phải."),
+	"trung_tam": ("NPC_AnhKhoa", "Anh Khoa", [1296, 456],
+		"Anh nhận sửa dây đèn cho sân chung. Bà giữ ảnh hay ngồi ở góc cà phê phía tây Bưu điện.",
+		"Về phố cứ đi lên Hẻm Hoa Giấy, nhìn dãy chậu cây là nhận ra."),
+	"ben_xe": ("NPC_ChiVan", "Chị Vân", [1032, 368],
+		"Chị trực quầy gửi hàng. Phong thư nằm dưới cuốn sổ chuyến cuối, người nhận thường bán lá ở cầu gỗ.",
+		"Qua lối phía bắc bến là chợ. Đi tiếp qua cổng trái cây sẽ ra bờ sông."),
+	"canh_dong": ("NPC_BacNam", "Bác Năm", [632, 576],
+		"Chòi bác chỉ có mái thấp. Hồi hội làng, bác chở nếp từ đây xuống trường, sân ấy mới có dãy mái dài.",
+		"Đi về phía đông qua Xóm Vườn là tới bờ kè."),
+	"ngoai_o": ("NPC_ChiLua", "Chị Lụa", [888, 632],
+		"Chị bó lá chuối giao cho quầy xôi. Tấm ảnh bà gửi chị kẹp dưới tấm bảng ở quầy lá, cạnh đầu Xóm Vườn.",
+		"Qua cầu về phía tây là đồng Bàu Sen. Từ chòi nhìn về nam sẽ thấy đường xuống trường."),
+	"bo_song": ("NPC_ChuLoc", "Chú Lộc", [880, 512],
+		"Chú vẫn vá lưới ở đây. Ván cầu có khe, khác hẳn nền gạch trong tấm ảnh.",
+		"Người bán lá qua đây mỗi sáng. Hết buổi cô ấy về đầu Xóm Vườn phía tây."),
+}
 PAVING = (6, 2, 3)
 ALLEY = (6, 3, 3)
 COBBLES = (5, 6, 2)
@@ -135,12 +156,20 @@ class Region:
 				layers[layer].append({
 					"type": "cells", "source_id": source, "atlas_coords": [col, row], "cells": positions,
 				})
+		npcs = []
+		if self.name == "cong_vien":
+			self.markers["BacTuSpawn"] = [752, 232]
+			npcs.append({"id": "NPC_BacTu", "marker": "BacTuSpawn"})
+		if self.name in GUIDES:
+			actor, name, point, *lines = GUIDES[self.name]
+			npcs.append({"id": actor, "scene_path": "res://scenes/interactables/market_vendor.tscn",
+				"position": point, "display_name": name, "dialogue_lines": lines})
 		document = {
 			"id": self.name, "map_size": {"width": self.width, "height": self.height},
 			"layers": layers, "markers": self.markers, "default_entrance": "landmark",
 			"entrances": {"landmark": {"position": center(*self.landmark), "direction": "down"}},
 			"boundaries": {"thickness": 32, "top": True, "bottom": True, "left": True, "right": True},
-			"npcs": [], "decorations": dict(self.decorations),
+			"npcs": npcs, "decorations": dict(self.decorations),
 		}
 		# Keep each placement on one line to match the existing Region files.
 		parts = ['{', f'  "id": "{self.name}",', f'  "map_size": {json.dumps(document["map_size"])},', '  "layers": {']

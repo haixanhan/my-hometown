@@ -7,6 +7,12 @@
 - Next Task · Đọc [quy trình đo](planning/MYHOMETOWN_120_MIN_PLAN.md#7-cách-đo-thời-lượng) và [F6](festival/MID_AUTUMN_FESTIVAL_MASTER_PLAN.md). Ghi lượt chơi đầu tiên khi có người tham gia.
 - Checkpoint · 22/12/2026. Chưa phát hiện lỗi P0 trong các ca đã chạy. Chưa nghiệm thu phát hành.
 
+## Khám phá nhiệm vụ · 24/12/2026
+
+- Kiểm kê · 8 NPC theo lịch ở 2 khu. Đã lưu danh mục ban đầu, tọa độ runtime và lưới đi bộ 8 px bằng `tests/exploration_walk.gd` trong hồ sơ riêng.
+
+- Thiết kế và triển khai · Bác Tư trông cổng Công viên, Bà Sáu ở phía đông sân, Cô Hạnh về dãy hàng khô. Thêm sáu người chỉ đường, bốn ghi chép K. Giữ nguyên ID bước, điều kiện lựa chọn và sân hội. Đã tạo lại 15 chunk. Lượt đo đầu bị thay đổi chỉ mục giữa chừng, đã loại và đo lại bằng bản sao tách biệt.
+
 ## Project Overview
 
 RPG đời sống Việt Nam, Godot 4.7.2, 640×360. [Menu](../MainMenu.tscn) mở [gameplay](../scenes/neighborhood_gameplay.tscn). Chín khu dùng chung 13 lối nối và 15 chunk. Save ngoài v3, dữ liệu truyện v5 và lễ hội v3.
@@ -24,6 +30,16 @@ RPG đời sống Việt Nam, Godot 4.7.2, 640×360. [Menu](../MainMenu.tscn) m�
 | Đồ họa | 11 | Đang nghiệm thu | 10/11 mục đã đánh dấu | So ảnh, đo phiên dài | [Đồ họa](graphics/GRAPHICS_OVERHAUL_MASTER_PLAN.md) |
 | UI và bản đồ | 09, 7 | Tích hợp | — | Chơi tay ba tỷ lệ | [Bản đồ](ui/WORLD_MAP.md) |
 | Save | v3 | Đạt smoke | — | Giữ fixture cũ | [Migration](technical/SAVE_MIGRATION.md) |
+
+## Dấu giao nhiệm vụ · 24/12/2026
+
+Trong **Cài đặt → Dấu giao nhiệm vụ**, chọn Tất cả NPC có nhiệm vụ mới (mặc định), Chỉ ở gần (80 px thế giới) hoặc Tắt. Cài đặt cũ Chỉ nhiệm vụ tương đương Tất cả. Lựa chọn nằm trong `user://settings.cfg`, mục `ui/interaction_markers`, độc lập với save v3. Phím E và bong bóng hội thoại giữ nguyên.
+
+[InteractionMarker](../scripts/ui/interaction_marker.gd) chỉ đánh dấu NPC đang có ít nhất một nhiệm vụ có thể nhận. Kiểm tra điều kiện mở, giờ nhận việc và chỗ trống cho vật phẩm được cấp. Khi đã nhận hết việc, dấu biến mất, kể cả khi cần quay lại trả nhiệm vụ. [MarkerArt](../scripts/ui/marker_art.gd) tạo dấu 7×11 px và 8×12 px cho nhiệm vụ chính, cách đầu 1–3 px. Khóa điều khiển và hội thoại ẩn cả lớp.
+
+Chạy [marker_capture.gd](../tests/marker_capture.gd) bằng Godot 4.7.2 có cửa sổ với `APPDATA` và `MYHOMETOWN_BLOCK_TEST_ROOT` cùng trỏ tới thư mục tạm mới có tiền tố `block-test-`. Kiểm tra dòng `Marker checks complete.` và ảnh trong `.godot/markers/`. Cảnh lễ hội dùng bố cục ban đêm của chế độ xem thử. Dòng `Window capture` xác nhận ảnh cửa sổ 1280×720, còn `Viewport 2x` báo ảnh phóng từ viewport khi cửa sổ không khả dụng.
+
+[Ảnh kiểm tra](screenshots/markers/) · [Trước](screenshots/markers/before.png) · [Sau](screenshots/markers/street1.png) · [Cận cảnh](screenshots/markers/closeup.png)
 
 ## Documentation Index
 

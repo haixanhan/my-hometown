@@ -12,6 +12,7 @@ const PROMPTS := {
 }
 
 class Site extends Area2D:
+	var trail_sign := false
 	var prompt: String
 	var _hint := false
 
@@ -24,6 +25,12 @@ class Site extends Area2D:
 			queue_redraw()
 
 	func _draw() -> void:
+		if trail_sign:
+			draw_rect(Rect2(-2, -13, 4, 16), Color("#654438"))
+			draw_rect(Rect2(-11, -19, 22, 12), Color("#392e26"))
+			draw_rect(Rect2(-10, -18, 20, 10), Color("#426960"))
+			draw_rect(Rect2(-8, -16, 13, 2), Color("#ffe1a1"))
+			draw_rect(Rect2(-8, -12, 16, 1), Color("#efbc70"))
 		if _hint:
 			draw_rect(Rect2(-2, -19, 5, 5), Color("#314440"))
 			draw_rect(Rect2(-1, -18, 3, 3), Color("#e6d298"))
@@ -88,6 +95,7 @@ static func _pixel_coordinate(value: Variant) -> bool:
 
 func _create_site(id: String, entry: Dictionary) -> void:
 	var site := Site.new()
+	site.trail_sign = id in ["cong_hoa_su", "mai_don", "bien_sua_den"]
 	site.name = id
 	site.position = _area.region_origin(entry["region"]) + Vector2(entry["position"][0], entry["position"][1])
 	site.prompt = "%s · %s" % [PROMPTS[entry["kind"]], entry["title"]]
@@ -148,6 +156,21 @@ func discovered() -> PackedStringArray:
 func discover(id: String) -> String:
 	if _life.state.discovered_places.has(id) or not _near(id):
 		return ""
+	return _record_site(id)
+
+
+func record_story_stop(quest_id: String) -> void:
+	# Keep incidental discoveries local to the stop the player actually visited.
+	if quest_id.is_empty() or _area.is_player_indoors():
+		return
+	for id: String in _sites:
+		if _life.state.discovered_places.has(id) or _entries[id].kind not in ["sign", "lookout"]:
+			continue
+		if site_position(id).distance_to(_player.global_position) <= 88.0:
+			_record_site(id)
+
+
+func _record_site(id: String) -> String:
 	if _life.state.discovered_places.size() >= RULES.DISCOVERY_LIMIT:
 		return "Sổ tay đã đạt giới hạn ghi chép."
 	_life.state.discovered_places[id] = true

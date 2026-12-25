@@ -15,6 +15,8 @@ var _maps: int = 0
 var _route: String
 var _earned := 0
 var _report: FileAccess
+var _text_ms := 0
+var _film_ms := 0
 
 
 func _run() -> void:
@@ -40,7 +42,8 @@ func _run() -> void:
 	_mark("ready")
 	_build_grid()
 	_mark("grid")
-	var theme: String = "games" if _route == "main" else "kitchen"
+	var play := _route != "market"
+	var assignment := "serve" if _route == "main" else "self_serve"
 	for iteration: int in 80:
 		var progress: Dictionary = _state.current()
 		if progress.is_empty() or _failures > 0:
@@ -67,18 +70,19 @@ func _run() -> void:
 		if step["id"] == "help_greens" and steps.size() == 3:
 			# Finish at Mai's stall to ask about the recipe without another trip.
 			step = steps.back() if _route == "main" else steps[1]
-		if step["id"] == "photo_school" and _route != "main":
+		# From Xóm Vườn, take the western field-to-school trail or the riverside branch.
+		if step["id"] == "photo_school" and (_route != "main" or steps.size() == 3):
 			step = steps.back()
-		if step["id"] == "letter_garden" and theme == "games":
+		if step["id"] == "letter_garden" and play:
 			step = steps.back()
-		if step["id"] == "prep_flags" and theme == "games":
+		if step["id"] == "prep_flags" and play:
 			step = steps.back()
 		if _route != "main" and step["id"] in ["market_arrival", "help_fish"]:
 			await _parcel(step["id"] == "market_arrival")
 		if step.id == "start_festival":
 			await _festival()
 		else:
-			await _visit(step, theme)
+			await _visit(step, assignment, play)
 		_check(_state.did(step["id"]), "Finish " + step["id"])
 		_mark(step["id"])
 		if _route == "resume" and step["id"] == "take_photo":
@@ -90,9 +94,17 @@ func _run() -> void:
 			await _enter_game()
 			_check(_state.capture() == before, "Continue keeps the chapter.")
 			_mark("resumed")
-	_check(_state.current().is_empty() and _state.response("theme") == ("serve" if theme == "games" else "self_serve"), "Reach the selected ending.")
+	_check(_state.current().is_empty() and _state.response("theme") == assignment, "Keep stall assignment.")
+	_check(_state.response("join_festival") == ("play" if play else "share"), "After-party activity.")
 	_check(_quests.slice.status("q04") == (0 if _route == "main" else 3), "Parcel status.")
-	_check(root.get_node("WalletManager").get_balance() == _earned + (45000 if _route == "main" else 72000), "Payments once.")
+	var wallet: Node = root.get_node("WalletManager")
+	var expected := _earned + 45000 + (0 if _route == "main" else 27000)
+	_check(wallet.get_balance() == expected, "Core, parcel and board payments.")
+	if not _failures:
+		await _board()
+		await _choose("Nhận thưởng · Đêm Rằm")
+		await _key(KEY_ESCAPE)
+		_check(_quests.festival.did("fest_14") and wallet.get_balance() == expected + 20000, "Manual festival reward.")
 	_check(not _game.interaction_manager.is_gameplay_input_locked(), "Free play.")
 	_mark("end failures=%d" % _failures)
 	unload_current_scene()
@@ -116,6 +128,7 @@ func _enter_game() -> void:
 func _mark(label: String) -> void:
 	var row: String = "%d ms | %d px | reverse %d px | cat %d ms | side %d ms | maps %d | %s" % [
 		Time.get_ticks_msec() - _started, _distance, _reverse, _cat_wait, _side_ms, _maps, label]
+	row += " | text %d ms | film %d ms" % [_text_ms, _film_ms]
 	_report.store_line(row)
 	_report.flush()
 	print(row)
@@ -227,13 +240,20 @@ func _festival() -> void:
 	await _choose("Đã đủ mọi thứ")
 	await _choose("Đợi tới 19 giờ" if _route == "market" else "Khai hội ngay")
 	_mark("film")
+	var start_ms := Time.get_ticks_msec()
+	var stages: Array[int] = []
 	while _story.film != null:
+		if not stages.has(_story.film.stage):
+			stages.append(_story.film.stage)
 		await process_frame
+	_film_ms = Time.get_ticks_msec() - start_ms
+	_check(stages == [0, 1, 2, 3, 4, 5], "Six scenes in order")
+	_check(fest.response("open_party") == ("later" if _route == "market" else "now"), "Opening time")
 	_check(fest.party_done, "Group photo completes party")
 	_mark("party_done")
 
 
-func _visit(step: Dictionary, theme: String) -> void:
+func _visit(step: Dictionary, assignment: String, play: bool) -> void:
 	if _activities.get("_selected") != step["target"]:
 		await _point(step["target"])
 	if step["id"] == "read_welcome":
@@ -249,15 +269,15 @@ func _visit(step: Dictionary, theme: String) -> void:
 	if step.has("options"):
 		var choice: String = step.get("answer", step["options"][0]["id"])
 		if step["id"] == "theme":
-			choice = "serve" if theme == "games" else "self_serve"
-		if step["id"] == "join_festival" and theme == "games":
-			choice = "play"
+			choice = assignment
+		if step["id"] == "join_festival":
+			choice = "play" if play else "share"
 		for option: Dictionary in step["options"]:
 			if option["id"] == choice:
 				label = option["label"]
 	await _choose(label)
 	if step["id"] == "join_festival":
-		if theme == "games":
+		if play:
 			for move: Array in [["2 · 2", "phải"], ["5 · 2", "trái"], ["3 · 4", "phải"]]:
 				await _choose(move[0])
 				await _choose("Rải sang " + move[1])
@@ -275,8 +295,10 @@ func _finish_dialogue() -> void:
 	for iteration: int in 18:
 		if not dialog.dialogue_active:
 			return
+		var waiting := Time.get_ticks_msec()
 		while dialog.dialogue_active and dialog.dialogue_text.visible_ratio < 1.0:
 			await process_frame
+		_text_ms += Time.get_ticks_msec() - waiting
 		await _key(KEY_E)
 		if dialog.closing_dialogue:
 			await _wait(0.28)

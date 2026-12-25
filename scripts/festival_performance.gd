@@ -3,6 +3,7 @@ extends Node2D
 const SHEET = preload("res://assets/festival/festival.png")
 const ATLAS = preload("res://assets/festival/festival.json")
 const POINT = preload("res://scripts/main_story_point.gd")
+const HERO_FRAMES: SpriteFrames = preload("res://pixel_chars/trung_thu/festival.tres")
 const INK := Color("#281934")
 const GOLD := Color("#ffcf65")
 const SKIN := Color("#ffc18b")
@@ -20,6 +21,7 @@ var tier: int
 var reduced: bool
 var route := Curve2D.new()
 var player: Node2D
+var hero: AnimatedSprite2D
 var lamps: Array[Sprite2D] = []
 var bugs: Array[Sprite2D] = []
 var drummer: Texture2D
@@ -51,6 +53,59 @@ func setup(yard: Node2D, points: Dictionary) -> void:
 			busy = true
 	if not busy:
 		drummer = POINT.CHU_BAY.get_frame_texture(&"idle_down", 0)
+
+
+func add_cinematic_hero() -> void:
+	var clip: StringName
+	var foot: Vector2
+	match phase:
+		"sunset":
+			clip = &"hold_down"
+			foot = Vector2(444, 606)
+		"banquet":
+			clip = &"mooncake_down"
+			foot = Vector2(477, 604)
+		"lantern_parade":
+			clip = &"parade_right"
+			foot = Vector2(348, 625)
+		"lion_dance":
+			clip = &"clap_left"
+			foot = Vector2(518, 610)
+		"group_photo":
+			clip = &"greet_down"
+			foot = Vector2(464, 597)
+		_:
+			return
+	hero = AnimatedSprite2D.new()
+	hero.sprite_frames = HERO_FRAMES
+	hero.animation = clip
+	hero.material = material
+	hero.position = foot - position - Vector2(0, 16)
+	add_child(hero)
+	_update_hero()
+
+
+func _update_hero() -> void:
+	# The film pauses the tree and advances this show manually.
+	if hero.sprite_frames != HERO_FRAMES:
+		return
+	var clip := hero.animation
+	var count := HERO_FRAMES.get_frame_count(clip)
+	var frame_time := time * HERO_FRAMES.get_animation_speed(clip)
+	match phase:
+		"banquet":
+			frame_time = maxf(0.0, time - 0.9) * HERO_FRAMES.get_animation_speed(clip)
+		"lantern_parade":
+			hero.position.x = roundf(348.0 + march * 36.0) - position.x
+		"lion_dance":
+			# Frames 2 and 6 are the hand contacts, four frames per drum strike.
+			frame_time = 2.0 + time * 4.0 / beat_period
+	if not HERO_FRAMES.get_animation_loop(clip) and frame_time >= count:
+		hero.sprite_frames = player.get("animated_sprite").sprite_frames
+		hero.animation = &"idle_down"
+		hero.frame = 0
+	else:
+		hero.frame = floori(frame_time) % count
 
 
 func _act() -> String:
@@ -87,6 +142,8 @@ func _process(delta: float) -> void:
 					blocked = true
 		if not blocked:
 			march += delta
+	if hero != null:
+		_update_hero()
 	if phase == "after_party":
 		afternoon = clock != null and clock.get_minutes() >= 840 and clock.get_minutes() < 1320
 	for lamp in lamps:
@@ -126,8 +183,9 @@ func _draw() -> void:
 			_piece("rice", Vector2(523 - roundf(time*5), 588))
 	if phase == "group_photo":
 		_neighbor(0, Vector2(435, 593))
-		var photo: Texture2D = player.get("animated_sprite").sprite_frames.get_frame_texture(&"idle_down", 0)
-		draw_texture(photo, Vector2(464,581) - photo.get_size()*0.5)
+		if hero == null:
+			var photo: Texture2D = player.get("animated_sprite").sprite_frames.get_frame_texture(&"idle_down", 0)
+			draw_texture(photo, Vector2(464,581) - photo.get_size()*0.5)
 		_piece("clap", Vector2(526, 620))
 		if tier >= 1:
 			_neighbor(4, Vector2(421,620))

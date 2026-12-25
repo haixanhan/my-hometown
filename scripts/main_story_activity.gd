@@ -139,7 +139,7 @@ func render_journal() -> void:
 		else:
 			detail += "\nChọn %d trong %d mục tiêu dưới đây." % [remaining, current["steps"].size()]
 		if current["steps"][0]["id"] == "photo_confirm" and not QuestManager.slice.has_done("q14", "open_gate"):
-			detail += "\nTừ Khu phố, theo vỉa hè phía tây xuống phía nam để tới Trung tâm."
+			detail += "\nTheo vỉa hè phía nam Chợ xuống Bến xe, hoặc đi về phía đông từ Trung tâm."
 		if current["steps"][0]["id"] == "letter_garden" and state.did("photo_river"):
 			detail += "\nChị bán lá ở đầu Xóm Vườn. Không cần quay lại cầu gỗ."
 	if chapter == 4 and state.did("theme"):

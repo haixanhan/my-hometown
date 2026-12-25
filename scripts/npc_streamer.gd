@@ -305,6 +305,12 @@ func restore_save_data(saved: Dictionary, layout: RefCounted) -> void:
 			continue
 		var npc: Dictionary = saved[id]
 		var position := Vector2(npc["position"]["x"], npc["position"]["y"])
+		# Only rebase the former homes and their old daily walks. Preserve custom positions.
+		if (id == "NPC_BacTu" and position == Vector2(660, 163)) or (
+			id == "NPC_BaSau" and Rect2(505, 152, 29, 50).has_point(position)) or (
+			id == "NPC_CoHanh" and Rect2(2755, 456, 45, 11).has_point(position)):
+			state.performance = npc["performance"]
+			continue
 		var anchor: Vector2 = state.anchor + (position - state.scene_position)
 		if not layout.region_at(anchor).is_empty():
 			state.scene_position = position

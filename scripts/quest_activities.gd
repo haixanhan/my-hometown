@@ -70,6 +70,9 @@ func configure(game: Node2D, life: Node) -> void:
 	_exploration.name = "TownExploration"
 	add_child(_exploration)
 	_exploration.configure(game, life)
+	for change: Signal in [QuestManager.story.changed, QuestManager.festival.changed]:
+		if not change.is_connected(_exploration.record_story_stop):
+			change.connect(_exploration.record_story_stop, CONNECT_DEFERRED)
 	_hud.update_game_minute(_now())
 	_refresh_points()
 	_quests.check_inventory()
@@ -447,7 +450,7 @@ func _toggle_track(id: String) -> void:
 
 func _guide(target: String) -> void:
 	var position: Vector2 = _target_position(target)
-	if position.is_finite() and _area.set_activity_waypoint(position):
+	if position.is_finite() and _area.set_activity_waypoint(position, "" if _points.has(target) else target):
 		_close()
 		_panel.notify("Đã đặt mốc · " + _target_title(target))
 		SaveManager.save_game()
@@ -472,6 +475,32 @@ func _near(target: String) -> bool:
 
 func _close_to_point(id: String) -> bool:
 	return not _area.is_player_indoors() and _points[id].overlaps_body(_player)
+
+
+func available_npc_offers() -> Dictionary:
+	var offers := {}
+	var now := _now()
+	for id: String in _quests.definitions:
+		var quest: Dictionary = _quests.definitions[id]
+		var npc: String = quest["offer"]
+		if not npc.begins_with("NPC_") or _quests.status(id) != SLICE.Status.NOT_STARTED:
+			continue
+		if not _quests.start_requirement(id, now).is_empty():
+			continue
+		if quest.has("kit") and not InventoryManager.project_trade({}, quest.kit)["ok"]:
+			continue
+		if not offers.has(npc) or id == _quests.tracked:
+			offers[npc] = id
+	var legacy: String = QuestManager.story.current().get("legacy", "")
+	for id: String in MAIN_STORY.START_NPCS:
+		if QuestManager.get_quest_status(id) != QuestManager.QuestStatus.NOT_STARTED:
+			continue
+		if id == "deliver_bread" and not InventoryManager.can_add_item("banh_mi"):
+			continue
+		var npc: String = MAIN_STORY.START_NPCS[id]
+		if id == legacy or not offers.has(npc):
+			offers[npc] = id
+	return offers
 
 
 func _tracked_marker() -> Dictionary:
@@ -528,8 +557,19 @@ func _on_quest_changed(id: String) -> void:
 		_panel.notify("Đã hết hạn · " + QuestManager.get_quest_title(id))
 
 
+func _speaker_id() -> Variant:
+	for actor: Area2D in _interaction.nearby_npcs:
+		if is_instance_valid(actor) and "display_name" in actor and actor.display_name == _dialogue.current_speaker:
+			return String(actor.name)
+	return LIFE.NEIGHBORS.find_key(_dialogue.current_speaker)
+
+
 func _on_dialogue_started() -> void:
-	var npc: Variant = LIFE.NEIGHBORS.find_key(_dialogue.current_speaker)
+	var npc: Variant = _speaker_id()
+	if npc != null and not LIFE.NEIGHBORS.has(npc):
+		for step: Dictionary in QuestManager.story.current().get("steps", []):
+			if step.get("npc") == npc:
+				_dialogue.dialogue_lines.append(step["text"])
 	for id: String in ["q05", "q15"]:
 		if _quests.status(id) == SLICE.Status.ACTIVE:
 			for step: Dictionary in _quests.pending_steps(id):
@@ -540,7 +580,7 @@ func _on_dialogue_started() -> void:
 func _on_dialogue_closed() -> void:
 	if _dialogue.current_line_index < _dialogue.dialogue_lines.size():
 		return
-	var npc: Variant = LIFE.NEIGHBORS.find_key(_dialogue.current_speaker)
+	var npc: Variant = _speaker_id()
 	if npc == null:
 		return
 	_story.hear_neighbor(npc)

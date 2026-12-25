@@ -16,7 +16,10 @@ var regions: Dictionary = {}
 var landmarks: Dictionary
 var junctions: Array[Vector2]
 var npc_positions: Dictionary
-var waypoint: Vector2 = Vector2.INF
+var _waypoint_npc := ""
+var waypoint: Vector2 = Vector2.INF:
+	get:
+		return npc_positions.get(_waypoint_npc, waypoint) if not _waypoint_npc.is_empty() else waypoint
 var minimap_visible: bool = true
 var quest_marker_provider: Callable
 var _discovered: Dictionary = {}
@@ -75,10 +78,11 @@ func is_discovered(id: String) -> bool:
 	return _discovered.has(id)
 
 
-func set_waypoint(position: Vector2) -> bool:
+func set_waypoint(position: Vector2, npc_id: String = "") -> bool:
 	if region_at(position).is_empty():
 		return false
-	if waypoint != position:
+	if waypoint != position or _waypoint_npc != npc_id:
+		_waypoint_npc = npc_id if npc_positions.has(npc_id) else ""
 		waypoint = position
 		changed.emit()
 	return true
@@ -86,6 +90,7 @@ func set_waypoint(position: Vector2) -> bool:
 
 func clear_waypoint() -> void:
 	if waypoint.is_finite():
+		_waypoint_npc = ""
 		waypoint = Vector2.INF
 		changed.emit()
 
@@ -101,6 +106,8 @@ func capture() -> Dictionary:
 	var result: Dictionary = {"discovered_regions": visited, "minimap_visible": minimap_visible}
 	if waypoint.is_finite():
 		result["waypoint"] = {"x": waypoint.x, "y": waypoint.y}
+		if not _waypoint_npc.is_empty():
+			result["waypoint_npc"] = _waypoint_npc
 	return result
 
 
@@ -110,12 +117,16 @@ func restore(data: Dictionary) -> void:
 		if regions.has(id):
 			_discovered[id] = true
 	minimap_visible = data.get("minimap_visible", true)
+	_waypoint_npc = ""
 	waypoint = Vector2.INF
 	if data.has("waypoint"):
 		var saved: Dictionary = data["waypoint"]
 		var point := Vector2(saved["x"], saved["y"])
 		if not region_at(point).is_empty():
 			waypoint = point
+			var id: Variant = data.get("waypoint_npc")
+			if id is String and npc_positions.has(id):
+				_waypoint_npc = id
 	changed.emit()
 
 

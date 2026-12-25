@@ -54,6 +54,13 @@ func configure_player(player: CharacterBody2D) -> void:
 	refresh_prompt()
 
 
+func configure_markers(activities: Node) -> void:
+	var markers := preload("res://scripts/ui/interaction_marker.gd").new()
+	markers.name = "InteractionMarkers"
+	add_child(markers)
+	markers.configure(self, _player, interaction_prompt.get_parent(), activities)
+
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventJoypadMotion and absf(event.axis_value) > 0.55:
 		_set_input_device(true)

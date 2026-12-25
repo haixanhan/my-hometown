@@ -203,7 +203,7 @@ func _activate_catalog(index: Dictionary) -> bool:
 		if marker["id"] == "LostCatSpawn":
 			cat_spawn = marker
 		var node: Marker2D = _spawn_points.get_node_or_null(marker["id"]) as Marker2D
-		if node != null and (marker["region"] == _world.start_region or marker["id"] == "LostCatSpawn"):
+		if node != null and (marker["region"] == _world.start_region or marker["id"] in ["LostCatSpawn", "BacTuSpawn"]):
 			node.position = _point(marker["position"])
 	if start.is_empty() or cat_spawn.is_empty():
 		push_error("Outdoor entity catalog does not define the starting positions.")
@@ -368,8 +368,8 @@ func add_activity_landmark(id: String, title: String, region: String, position: 
 	_map_data.landmarks["activity/" + id] = {"name": title, "region": region, "position": position}
 
 
-func set_activity_waypoint(position: Vector2) -> bool:
-	return _map_data.set_waypoint(position)
+func set_activity_waypoint(position: Vector2, npc_id: String = "") -> bool:
+	return _map_data.set_waypoint(position, npc_id)
 
 
 func set_quest_marker_provider(provider: Callable) -> void:

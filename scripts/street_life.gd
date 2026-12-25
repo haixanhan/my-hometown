@@ -4,6 +4,9 @@ const SPRITES: Texture2D = preload("res://assets/characters/street_life.png")
 const VISITOR_SPRITES: Texture2D = preload("res://assets/characters/residents/visitors.png")
 const TOWN_TRAFFIC: Texture2D = preload("res://assets/characters/town_traffic.png")
 const LIVESTOCK: Texture2D = preload("res://assets/characters/suburb_livestock.png")
+const INSECT_SPRITES: Texture2D = preload("res://assets/characters/field_insects.png")
+const INSECT_FRAME := Vector2i(12, 8)
+const INSECT_SPEED := 18.0
 const LIVESTOCK_FRAME := Vector2i(64, 48)
 const LIVESTOCK_ROWS := {&"buffalo": 0, &"cow": 2}
 const TRAFFIC_FRAME := Vector2i(64, 56)
@@ -55,6 +58,15 @@ class Visitor:
 	var sprite: Sprite2D
 
 
+class Insect:
+	var position: Vector2
+	var velocity: Vector2
+	var kind: int  # 0=butterfly, 1=dragonfly
+	var frame_time: float = 0.0
+	var life: float
+	var sprite: Sprite2D
+
+
 var _rng := RandomNumberGenerator.new()
 var _player: Node2D
 var _terrain: Node
@@ -62,6 +74,7 @@ var _clock: Node
 var _weather: Node
 var _actors: Array[RouteActor] = []
 var _visitors: Array[Visitor] = []
+var _insects: Array[Insect] = []
 var _bird_spots: Array[Vector2] = []
 var _lanes: Array = []
 var _bird_wait: float = 4.0
@@ -76,6 +89,11 @@ var _traffic_speed: float = 1.0
 
 
 func rebuild(layout: Dictionary, player: Node2D, terrain: Node, clock: Node, weather: Node) -> void:
+	for insect: Insect in _insects:
+		if insect.sprite != null:
+			remove_child(insect.sprite)
+			insect.sprite.queue_free()
+	_insects.clear()
 	for actor: RouteActor in _actors:
 		_release_sprite(actor)
 	_actors.clear()
@@ -91,6 +109,13 @@ func rebuild(layout: Dictionary, player: Node2D, terrain: Node, clock: Node, wea
 	_traffic_wait = _rng.randf_range(3.0, 6.0)
 	for point: Array in layout.get("perches", []):
 		_bird_spots.append(_point(point))
+	for point: Array in layout.get("insects", []):
+		var insect := Insect.new()
+		insect.position = _point(point)
+		insect.kind = _rng.randi_range(0, 1)
+		insect.velocity = Vector2(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-0.5, 0.5)).normalized() * INSECT_SPEED
+		insect.life = _rng.randf_range(8.0, 16.0)
+		_insects.append(insect)
 	for pet: Dictionary in layout.get("pets", []):
 		var route: Array[Vector2] = []
 		for point: Array in pet["route"]:
@@ -144,7 +169,47 @@ func _process(delta: float) -> void:
 		else:
 			_release_sprite(actor)
 
-	if minute >= 360 and minute < 1140 and not _weather.is_heavy_rain():
+	# Update insects
+	var near_rect: Rect2 = _terrain.entity_view()
+	for index in range(_insects.size() - 1, -1, -1):
+		var insect: Insect = _insects[index]
+		insect.life -= delta
+		if insect.life <= 0.0:
+			if insect.sprite != null:
+				remove_child(insect.sprite)
+				insect.sprite.queue_free()
+			_insects.remove_at(index)
+			continue
+		# Wander
+		insect.velocity += Vector2(_rng.randf_range(-5.0, 5.0), _rng.randf_range(-3.0, 3.0)) * delta
+		var spd: float = insect.velocity.length()
+		if spd > INSECT_SPEED * 1.5:
+			insect.velocity = insect.velocity.normalized() * INSECT_SPEED * 1.5
+		elif spd < INSECT_SPEED * 0.5:
+			insect.velocity = insect.velocity.normalized() * INSECT_SPEED * 0.5
+		insect.position += insect.velocity * delta
+		insect.frame_time += delta * (6.0 if insect.kind == 0 else 10.0)
+		# Draw if near
+		if near_rect.grow(60.0).has_point(insect.position):
+			if insect.sprite == null:
+				var sprite := Sprite2D.new()
+				sprite.texture = INSECT_SPRITES
+				sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				sprite.region_enabled = true
+				sprite.region_filter_clip_enabled = true
+				sprite.z_index = 2
+				sprite.scale = Vector2(1.0, 1.0)
+				add_child(sprite)
+				insect.sprite = sprite
+			insect.sprite.global_position = insect.position
+			var frame: int = int(insect.frame_time) % 2
+			var col: int = frame + (insect.kind * 2)
+			insect.sprite.region_rect = Rect2(col * INSECT_FRAME.x, insect.kind * INSECT_FRAME.y, INSECT_FRAME.x, INSECT_FRAME.y)
+		else:
+			if insect.sprite != null:
+				remove_child(insect.sprite)
+				insect.sprite.queue_free()
+				insect.sprite = null
 		_bird_wait -= delta
 		if _bird_wait <= 0.0 and not _bird_spots.is_empty():
 			_spawn_birds()
@@ -243,6 +308,7 @@ func _update_visitors(delta: float, minute: int, rain: float, near: Rect2) -> vo
 			continue
 		if visitor.sprite == null:
 			visitor.sprite = Sprite2D.new()
+			visitor.sprite.add_to_group("marker_occluder")
 			visitor.sprite.texture = VISITOR_SPRITES
 			visitor.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			visitor.sprite.region_enabled = true

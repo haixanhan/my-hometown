@@ -50,6 +50,7 @@ func _ready() -> void:
 	activities.name = "QuestActivities"
 	add_child(activities)
 	activities.configure(self, life)
+	interaction_manager.configure_markers(activities)
 	# A complete physics step must run with the newly added tile bodies.
 	await get_tree().physics_frame
 	await get_tree().physics_frame

@@ -16,6 +16,28 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 
+func _check_cat_animation(cat: CharacterBody2D) -> void:
+	var sprite: AnimatedSprite2D = cat.get_node("AnimatedSprite2D")
+	var directions: Array[String] = ["e", "se", "s", "sw", "w", "nw", "n", "ne"]
+	var before: Dictionary = cat.get_save_data()
+	for i in directions.size():
+		var heading := Vector2.from_angle(i * TAU / 8.0)
+		for speed: float in [77.0, 176.0]:
+			var prefix := "walk_" if speed == 77.0 else "run_"
+			var seen := {}
+			for step in 30:
+				cat._update_sprite(heading * speed / 60.0, 1.0 / 60.0)
+				seen[sprite.frame] = true
+			_check(sprite.animation == StringName(prefix + directions[i]) and seen.size() == 8, "cat stride " + prefix + directions[i])
+		cat._update_sprite(Vector2.ZERO, 0.1)
+		_check(sprite.animation == StringName("idle_" + directions[i]), "cat faces last direction")
+		cat._update_sprite(Vector2.ZERO, 2.0)
+		_check(sprite.animation == StringName("wag_" + directions[i]), "cat wags tail")
+		cat._update_sprite(Vector2.ZERO, 1.0)
+		_check(sprite.animation == StringName("sit_" + directions[i]), "cat sits")
+	_check(before == cat.get_save_data(), "cat poses leave quest save intact")
+
+
 func _run() -> void:
 	var sandbox_root: String = OS.get_environment("MYHOMETOWN_PHASE1_TEST_ROOT").replace("\\", "/").trim_suffix("/")
 	var user_dir: String = ProjectSettings.globalize_path("user://").replace("\\", "/")
@@ -33,6 +55,7 @@ func _run() -> void:
 	var game: Node2D = await _load_game()
 	var player: CharacterBody2D = game.get_node("Player")
 	var cat: CharacterBody2D = game.get_node("LostCat")
+	_check_cat_animation(cat)
 	var area: Node = game.get_node("AreaManager")
 	var camera: Camera2D = player.get_node("Camera2D")
 	var weather: Node = area.get("_street_weather")
@@ -70,6 +93,7 @@ func _run() -> void:
 	cat.position = Vector2(1393, 255)
 	Input.action_press("ui_right")
 	await create_timer(0.85).timeout
+	_check(cat.get_node("AnimatedSprite2D").animation == &"run_e", "cat runs east with player")
 	Input.action_release("ui_right")
 	await create_timer(0.6).timeout
 	_check(player.position.x > 1536 and player.position.x < 1630, "walked east across seam")
@@ -82,6 +106,7 @@ func _run() -> void:
 
 	Input.action_press("ui_left")
 	await create_timer(0.95).timeout
+	_check(cat.get_node("AnimatedSprite2D").animation == &"run_w", "cat runs west with player")
 	Input.action_release("ui_left")
 	await create_timer(0.45).timeout
 	_check(player.position.x < 1536 and player.position.x > 1300, "walked west across seam")

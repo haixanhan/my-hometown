@@ -14,7 +14,7 @@
     "white": ["neighborhood", [816, 528], "Mèo trắng Bông", "cat"],
     "west_crossing": ["neighborhood", [144, 208], "Ngã tư đầu phố", "visit"],
     "front_lane": ["neighborhood", [368, 176], "Lối đi tiệm tạp hóa", "visit"],
-    "south_walk": ["neighborhood", [240, 624], "Vỉa hè đường dưới", "visit"],
+    "south_walk": ["neighborhood", [1104, 952], "Dãy chậu Hẻm Hoa Giấy", "visit"],
     "east_gate": ["neighborhood", [1456, 208], "Cổng phía đông", "visit"],
     "market_gate": ["cho", [464, 304], "Cổng vào chợ", "visit"],
     "rain_awning": ["cho", [528, 398], "Mái hiên chợ", "awning"],
@@ -23,10 +23,10 @@
     "chair_c": ["cho", [528, 447], "Ghế đỏ cuối hiên", "chair"],
     "chair_d": ["cho", [570, 430], "Ghế xanh cạnh sạp", "chair"],
     "cashier": ["neighborhood", [464, 224], "Bàn soạn đơn tạp hóa", "desk"],
-    "urgent_drop": ["cho", [880, 400], "Bàn giao đơn gấp", "desk"],
+    "urgent_drop": ["ben_xe", [1112, 368], "Quầy gửi hàng Bến xe", "desk"],
     "veg_trays": ["cho", [253, 223], "Khay phân rau", "produce"],
     "alley_chalk": ["neighborhood", [704, 416], "Dấu phấn trên tường", "clue"],
-    "alley_plan": ["neighborhood", [784, 488], "Sơ đồ của tổ dân phố", "clue"],
+    "alley_plan": ["neighborhood", [1152, 904], "Sơ đồ ở Hẻm Hoa Giấy", "clue"],
     "alley_gate": ["neighborhood", [816, 576], "Cửa lối hẻm", "gate"],
     "weekend_stall": ["cho", [560, 384], "Gian chợ cuối tuần", "festival"]
   },
@@ -112,7 +112,7 @@
       "stages": [[
         {"id": "west", "type": "visit", "target": "west_crossing", "label": "Ghé ngã tư đầu phố", "note": "Đầu phố có đường nối sang khu Trường học."},
         {"id": "lane", "type": "visit", "target": "front_lane", "label": "Ghé lối đi tiệm tạp hóa", "note": "Nhánh vỉa hè dẫn ra khoảng sân trước tiệm Cô Hoa."},
-        {"id": "south", "type": "visit", "target": "south_walk", "label": "Ghé vỉa hè đường dưới", "note": "Đường dưới có nhiều ngõ cụt và một lối về Trung tâm."},
+        {"id": "south", "type": "visit", "target": "south_walk", "label": "Tìm lối tắt Hẻm Hoa Giấy", "note": "Qua dãy chậu cây phía nam là lối tắt xuống Trung tâm. Đi về tây qua quảng trường sẽ gặp Công viên."},
         {"id": "east", "type": "visit", "target": "east_gate", "label": "Ghé cổng phía đông", "note": "Cổng phía đông nối trực tiếp sang đường chợ."},
         {"id": "market", "type": "visit", "target": "market_gate", "label": "Ghé cổng vào chợ", "note": "Từ cổng chợ có thể rẽ tới các sạp mà vẫn ở ngoài trời."}
       ]]
@@ -142,8 +142,8 @@
     },
     {
       "id": "q11", "title": "Chuyến giao hàng khẩn", "offer": "NPC_CoHoa", "finish": "urgent_drop", "after": ["q04"], "minutes": 75,
-      "description": "Giao đơn gấp tới bàn nhận ở Chợ trong 75 phút trong game. Khi hết hạn, quay lại Cô Hoa nhận lượt mới.",
-      "thanks": "Đơn tới trước giờ xe rời chợ. Cháu nhận tiền công ở đây nhé.",
+      "description": "Giao đơn gấp tới quầy gửi hàng Bến xe, qua Hẻm Hoa Giấy rồi rẽ đông trong 75 phút trong game. Khi hết hạn, quay lại Cô Hoa nhận lượt mới.",
+      "thanks": "Đơn tới trước giờ xe rời bến. Cháu nhận tiền công ở đây nhé.",
       "region": "cho", "money": 33000, "rep": 6, "friends": {"NPC_CoHoa": 2, "NPC_ChuBay": 1},
       "kit": {"goi_giao_gap": 1},
       "stages": [[{"id": "rush", "type": "point", "target": "urgent_drop", "label": "Giao gói hàng trước hạn", "take": {"goi_giao_gap": 1}}]]
@@ -174,7 +174,7 @@
       "stages": [
         [
           {"id": "chalk", "type": "point", "target": "alley_chalk", "label": "Đọc hàng dấu phấn", "note": "Dấu phấn đánh dấu hình chiếc lá."},
-          {"id": "plan", "type": "point", "target": "alley_plan", "label": "Đọc sơ đồ chốt cửa", "note": "Sơ đồ ghi gạt chốt có hình trùng với dấu phấn trên tường."}
+          {"id": "plan", "type": "point", "target": "alley_plan", "label": "Đọc sơ đồ chốt cửa ở Hẻm Hoa Giấy", "note": "Sơ đồ ghi gạt chốt có hình trùng với dấu phấn trên tường."}
         ],
         [{"id": "open_gate", "type": "game", "target": "alley_gate", "label": "Ghép manh mối và mở cửa", "detail": "Sơ đồ bảo gạt chốt có hình trùng với dấu phấn. Dấu phấn vẽ một chiếc lá.", "options": ["Chốt hình tròn", "Chốt hình chiếc lá", "Chốt hình giọt nước"], "answer": 1}]
       ]

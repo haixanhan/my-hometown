@@ -2,6 +2,26 @@
   "version": 1,
   "sites": [
     {
+      "id": "cong_hoa_su", "region": "cong_vien", "position": [704, 232], "kind": "sign",
+      "title": "Bảng hẹn cổng Hoa Sứ",
+      "note": "Bác Tư giữ một cái giỏ mây dưới biển công viên. Từ đây theo lối đá về phía tây sẽ gặp bồn hoa nơi mèo trốn."
+    },
+    {
+      "id": "ghe_buu_dien", "region": "trung_tam", "position": [784, 656], "kind": "lookout",
+      "title": "Ghế đá của bà đưa thư",
+      "note": "Chiếc túi của bà còn dính một mẩu lá khô. Qua Hẻm Hoa Giấy, đi tiếp về phía bắc Khu phố là tới Xóm Vườn."
+    },
+    {
+      "id": "mai_don", "region": "ben_xe", "position": [736, 512], "kind": "sign",
+      "title": "Lịch xe cạnh mái đón khách",
+      "note": "Sau bảng giờ xe có ba chữ viết chì “Gửi chị Lụa”. Sổ chuyến cuối cất ở quầy gửi hàng về phía đông."
+    },
+    {
+      "id": "bien_sua_den", "region": "trung_tam", "position": [1264, 472], "kind": "sign",
+      "title": "Tiệm sửa đèn",
+      "note": "Dây đèn của sân chung được cuộn quanh một miếng bìa cũ. Mặt sau là tờ chương trình múa lân từ mười năm trước."
+    },
+    {
       "id": "san_tra_da", "region": "neighborhood", "position": [420, 584], "kind": "rest",
       "title": "Ghế sân chung",
       "note": "Hàng xóm kê ghế quanh bàn trà. Chừa khoảng sân lát gạch để trẻ con vẽ phấn và chơi ô ăn quan."

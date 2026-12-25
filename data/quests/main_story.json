@@ -7,12 +7,12 @@
     "Lễ hội thị trấn"
   ],
   "points": {
-    "notice": ["neighborhood", 294, 318, "Bảng chào khu phố", "board"],
+    "notice": ["neighborhood", 616, 440, "Bảng chào khu phố", "board"],
     "lan": ["neighborhood", 98, 180, "Tiệm bánh Cô Lan", "note"],
-    "sau": ["neighborhood", 515, 170, "Góc bếp Bà Sáu", "note"],
+    "sau": ["neighborhood", 904, 440, "Góc bếp Bà Sáu", "note"],
     "tuan": ["neighborhood", 447, 606, "Tuấn · sân chung", "tuan"],
     "park": ["cong_vien", 554, 411, "Tuấn · đài phun Hoa Sứ", "tuan"],
-    "tuan_center": ["trung_tam", 988, 576, "Tuấn · Quảng trường Bưu điện", "tuan"],
+    "tuan_center": ["ben_xe", 704, 512, "Tuấn · mái đón khách Bến xe", "tuan"],
     "hoa": ["neighborhood", 409, 195, "Ghi chú của Cô Hoa", "note"],
     "market": ["cho", 404, 270, "Bảng phân việc đầu chợ", "board"],
     "greens": ["cho", 220, 297, "Góc rau của Cô Mai", "table"],
@@ -20,16 +20,16 @@
     "dry": ["cho", 664, 277, "Dãy hàng khô của Cô Hạnh", "table"],
     "market_desk": ["cho", 379, 424, "Quầy thử sân chợ", "table"],
     "market_leaves": ["cho", 542, 490, "Bàn ráo lá chuối", "table"],
-    "market_steamer": ["cho", 694, 437, "Quầy cho mượn xửng", "table"],
-    "market_bench": ["cho", 477, 489, "Bà khách bên quầy thử", "guest"],
+    "market_steamer": ["cho", 656, 608, "Quầy cho mượn xửng", "table"],
+    "market_bench": ["trung_tam", 752, 656, "Bà khách · cà phê Bưu điện", "guest"],
     "school": ["truong_hoc", 864, 589, "Sân chờ Hoa Sen", "board"],
     "river": ["bo_song", 1042, 488, "Lối xuống cầu gỗ", "note"],
     "field": ["canh_dong", 716, 566, "Chòi nông cụ Bàu Sen", "note"],
     "garden": ["ngoai_o", 970, 603, "Đầu Xóm Vườn", "note"],
-    "archive": ["trung_tam", 939, 552, "Góc cà phê Bưu điện", "note"],
+    "archive": ["ben_xe", 1080, 408, "Sổ chuyến cuối · quầy gửi hàng", "note"],
     "shared_yard": ["neighborhood", 477, 595, "Sân chung", "yard"],
     "invite_lan": ["neighborhood", 110, 168, "Lời mời cho Cô Lan", "note"],
-    "invite_sau": ["neighborhood", 521, 181, "Lời mời cho Bà Sáu", "note"],
+    "invite_sau": ["neighborhood", 952, 456, "Lời mời cho Bà Sáu", "note"],
     "invite_mai": ["cho", 247, 297, "Lời mời ở sạp rau", "note"],
     "food": ["neighborhood", 497, 560, "Bàn món nhà làm", "stall"],
     "flags": ["neighborhood", 442, 554, "Cột treo cờ sân chung", "table"],
@@ -50,7 +50,7 @@
               "id": "read_welcome",
               "target": "notice",
               "title": "Đọc bảng chào khu phố · E",
-              "text": "Chào người mới! Bà Sáu ở gần tiệm tạp hóa. Chào bà rồi ghé tiệm bánh bên trái, tiện nhận việc của Cô Lan.\nMở J chọn Cốt truyện để ghim điểm đến. Nhấn M để xem đường.",
+              "text": "Chào người mới! Bếp Bà Sáu ở phía đông sân chung, dọc lối sau tiệm hoa. Chào bà rồi ghé tiệm bánh bên trái, tiện nhận việc của Cô Lan.\nMở J chọn Cốt truyện để ghim điểm đến. Nhấn M để xem đường.",
               "action": "Đọc lời chào"
             }
           ]
@@ -107,7 +107,7 @@
               "id": "park_tuan",
               "target": "park",
               "title": "Dấu phấn cạnh vòi phun",
-              "text": "Tuấn: «Bác Tư vừa hỏi mình có thấy mèo không. Nó chạy khi cháu tới gần, nhưng hay vòng qua lối đá. Thử đón ở đoạn rẽ và nhấn E khi áp sát. Gần vòi phun còn thùng đèn cũ, lát nữa mình xem nhé.»",
+              "text": "Tuấn: «Bác Tư đang đợi ở cổng bắc Công viên, dưới bảng Hoa Sứ. Nó chạy khi cháu tới gần, nhưng hay vòng qua lối đá. Thử đón ở đoạn rẽ và nhấn E khi áp sát. Gần vòi phun còn thùng đèn cũ, lát nữa mình xem nhé.»",
               "action": "Qua gặp Bác Tư"
             }
           ]
@@ -122,7 +122,7 @@
       "stages": [
         {
           "legacy": "find_lost_cat",
-          "text": "Gặp Bác Tư, tìm mèo ở Công viên, dẫn về vùng trước nhà bác rồi nói chuyện để nhận thưởng."
+          "text": "Gặp Bác Tư ở cổng bắc Công viên. Tìm mèo trên lối dạo phía tây rồi dẫn về cổng gặp bác."
         },
         {
           "need": 1,
@@ -131,7 +131,7 @@
               "id": "yard_invite",
               "target": "tuan",
               "title": "Cuộc hẹn sau khi đưa mèo về",
-              "text": "Tuấn nhắn «Bà Sáu đang cần mua nước mắm. Giúp bà xong, ghé lấy danh sách các sạp ở tiệm Cô Hoa rồi mình ra chợ nhé. Bọn trẻ ngoài Công viên cũng đang hỏi cách làm đèn.»",
+              "text": "Tuấn nhắn «Bà Sáu ở phía đông sân chung đang cần mua nước mắm. Giúp bà xong, ghé lấy danh sách các sạp ở tiệm Cô Hoa rồi mình ra chợ nhé. Bọn trẻ ngoài Công viên cũng đang hỏi cách làm đèn.»",
               "action": "Nhận lời ra chợ"
             }
           ]
@@ -360,7 +360,7 @@
               "id": "market_guest",
               "target": "market_bench",
               "title": "Người khách nhớ buổi hội",
-              "text": "Bà khách để phần xôi lên đùi và mở chiếc túi vải. «Hồi trước bà phụ ghi tên người mang đồ tới. Có người gửi bà một tấm ảnh rồi đi mất. Bà gửi nó ở quầy, cháu về đó lấy nhé.»",
+              "text": "Bà khách ngồi cạnh quán cà phê Bưu điện, mở chiếc túi vải. «Hồi trước bà phụ ghi tên người mang đồ tới. Có người gửi bà một tấm ảnh rồi đi mất. Bà gửi ảnh ở quầy lá của chị Lụa, đầu Xóm Vườn. Theo Hẻm Hoa Giấy lên phía bắc, qua Khu phố là tới.»",
               "action": "Hẹn nhận ảnh ở quầy"
             }
           ]
@@ -370,9 +370,10 @@
           "steps": [
             {
               "id": "take_photo",
-              "target": "market_desk",
-              "title": "Tấm ảnh sau tấm bảng",
-              "text": "Cô Mai lật tấm ảnh. «Cháu thử lên cầu gỗ phía bắc chợ, rồi men qua Ngoại ô tới Cánh đồng. Từ đó xuống trường được đấy.»\nCất ảnh vào sổ K. Chỉ cần đối chiếu ở hai nơi.",
+              "npc": "NPC_ChiLua",
+              "target": "garden",
+              "title": "Tấm ảnh ở quầy lá Xóm Vườn",
+              "text": "Chị Lụa lật tấm ảnh. «Qua cầu phía tây là Cánh đồng, từ chòi đi xuống trường. Hoặc men bờ kè phía đông tới cầu gỗ. Tuấn đợi ở mái đón khách Bến xe.»\nCất ảnh vào sổ K. Chỉ cần đối chiếu ở hai nơi.",
               "action": "Cất ảnh vào sổ tay",
               "document": "photo"
             }
@@ -384,13 +385,14 @@
       "chapter": 3,
       "id": "story_07",
       "title": "Tấm ảnh cũ",
-      "summary": "Xem ba dấu trong ảnh ở sổ K. Ghé hai nơi rồi gặp Tuấn ở Trung tâm.",
+      "summary": "Xem ba dấu trong ảnh ở sổ K. Ghé hai nơi rồi gặp Tuấn ở mái đón khách Bến xe.",
       "stages": [
         {
           "need": 2,
           "steps": [
             {
               "id": "photo_school",
+              "npc": "NPC_CoDiep",
               "target": "school",
               "title": "Vạch phấn ở trường Hoa Sen",
               "text": "Từ mép sân nhìn lên, dãy mái ngói vừa khít góc ảnh. Hai vạch phấn vẫn nằm trên nền gạch. Mấy đứa nhỏ đang kẻ thêm ô để chơi trong lúc chờ bố mẹ.",
@@ -400,6 +402,7 @@
             },
             {
               "id": "photo_river",
+              "npc": "NPC_ChuLoc",
               "target": "river",
               "title": "Tay cầu và bụi lau",
               "text": "Sau bụi lau là sàn ván, khác nền gạch trong ảnh. Chị bán lá chuối gánh hai sọt qua cầu. «Chị bán ở đây, nhà thì ngay đầu Xóm Vườn.»",
@@ -409,6 +412,7 @@
             },
             {
               "id": "photo_field",
+              "npc": "NPC_BacNam",
               "target": "field",
               "title": "Mái chòi Bàu Sen",
               "text": "Mái chòi thấp và nhìn thẳng ra ruộng. Nó không phải dãy mái dài trong ảnh. Bác gác chòi nhớ có người mang rổ đồ lên trường vào ngày hội.",
@@ -425,7 +429,7 @@
               "id": "photo_confirm",
               "target": "tuan_center",
               "title": "Tuấn ghép lại đường đi",
-              "text": "Tuấn hỏi «Nếu đứng đúng chỗ người chụp, mình sẽ thấy cả ba dấu. Cậu chọn chỗ nào?»",
+              "text": "Tuấn hỏi «Chụp từ đâu mới thấy cả ba dấu?»",
               "action": "Đọc địa chỉ ở Bưu điện",
               "answer": "school",
               "options": [
@@ -450,6 +454,7 @@
           "steps": [
             {
               "id": "read_letter",
+              "npc": "NPC_ChiVan",
               "target": "archive",
               "title": "Phong thư chưa gửi",
               "text": "«Gửi người mang lá chuối qua cầu. Nếu hội lại mở, mình xin giữ một bàn nhỏ ở sân chung để mọi người còn chỗ ngồi.» Mặt sau chỉ ghi: đầu Xóm Vườn, cạnh lối xuống cầu.",

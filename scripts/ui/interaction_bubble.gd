@@ -8,9 +8,16 @@ const LIVE_DOT := Color("#3b655c")
 
 var _elapsed: float
 var _step: int
+var marker_clearance := 0:
+	set(value):
+		if marker_clearance != value:
+			marker_clearance = value
+			queue_redraw()
 
 
 func set_active(active: bool) -> void:
+	if not active:
+		marker_clearance = 0
 	if active and not visible:
 		_step = 0
 		_elapsed = 0.0
@@ -29,6 +36,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	draw_set_transform(Vector2.UP * marker_clearance)
 	draw_rect(Rect2(-9, -11, 18, 11), INK)
 	draw_rect(Rect2(-10, -9, 20, 7), INK)
 	draw_colored_polygon(PackedVector2Array([Vector2(-4, -1), Vector2(-1, 4), Vector2(4, -1)]), INK)

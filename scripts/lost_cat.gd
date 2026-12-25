@@ -11,7 +11,9 @@ const FOLLOW_STALL_SECONDS: float = 1.0
 const ALERT_DISTANCE: float = 106.0
 const TROT_SPEED: float = 77.0
 const FLEE_SPEED: float = 176.0
-const FRAME_SIZE := Vector2(48, 32)
+const FACINGS: Array[String] = ["e", "se", "s", "sw", "w", "nw", "n", "ne"]
+const WALK_STRIDE := 32.0
+const RUN_STRIDE := 48.0
 
 @onready var body_collision_shape: CollisionShape2D = \
 	get_node_or_null("CollisionShape2D") as CollisionShape2D
@@ -22,7 +24,7 @@ const FRAME_SIZE := Vector2(48, 32)
 @onready var interaction_manager: Node = \
 	get_node_or_null("../UI/InteractionManager")
 @onready var _area_manager: Node = get_node_or_null("../AreaManager")
-@onready var _sprite: Sprite2D = $Sprite2D
+@onready var _sprite: AnimatedSprite2D = $AnimatedSprite2D
 
 var player: CharacterBody2D
 var player_nearby: bool = false
@@ -40,6 +42,9 @@ var _pause_left: float
 var _burst_left: float
 var _trot_left: float = 3.1
 var _sprite_phase: float
+var _facing := "se"
+var _action := "idle"
+var _rest_time := 0.0
 var _follow_stall: float = 0.0
 
 
@@ -224,11 +229,33 @@ func _sample_route(offset: float) -> Vector2:
 
 
 func _update_sprite(motion: Vector2, delta: float) -> void:
-	var moving: bool = motion.length_squared() > 0.01
-	if moving and absf(motion.x) > 0.1:
-		_sprite.flip_h = motion.x < 0.0
-	_sprite_phase = fposmod(_sprite_phase + (minf(motion.length() * 0.35, 1.0) if moving else delta * 5.0), 6.0)
-	_sprite.region_rect.position = Vector2(floorf(_sprite_phase) * FRAME_SIZE.x, 0.0 if moving else FRAME_SIZE.y)
+	var distance := motion.length()
+	var speed := distance / delta
+	# Ignore recovery jumps. Turning keeps the same point in the stride.
+	var moving := speed > 1.0 and speed <= FLEE_SPEED * 1.1
+	var action := "idle"
+	if moving:
+		_facing = FACINGS[posmod(roundi(motion.angle() / (TAU / 8.0)), 8)]
+		_rest_time = 0.0
+		action = "run" if speed >= (100.0 if _action == "run" else 110.0) else "walk"
+	else:
+		_rest_time = fposmod(_rest_time + delta, 9.0)
+		if _rest_time >= 3.0:
+			action = "sit"
+		elif _rest_time >= 2.0:
+			action = "wag"
+	if action != _action:
+		_sprite_phase = 0.0
+		_action = action
+	var clip := StringName(action + "_" + _facing)
+	var frames := _sprite.sprite_frames
+	var count := frames.get_frame_count(clip)
+	var advance := delta * frames.get_animation_speed(clip)
+	if moving:
+		advance = distance * count / (RUN_STRIDE if action == "run" else WALK_STRIDE)
+	_sprite_phase = fposmod(_sprite_phase + advance, count)
+	_sprite.animation = clip
+	_sprite.frame = floori(_sprite_phase)
 
 
 func interact_with_cat() -> void:

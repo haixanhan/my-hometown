@@ -3,7 +3,7 @@ extends RefCounted
 const PATH := "res://data/quests/vertical_slice.json"
 const ITEMS = preload("res://scripts/item_database.gd")
 const LIFE = preload("res://scripts/life_state.gd")
-const REGIONS := ["neighborhood", "cho"]
+const REGIONS := ["neighborhood", "cho", "ben_xe"]
 const POINT_KINDS := ["produce", "door", "stall", "wallet", "desk", "cat", "visit", "awning", "chair", "clue", "gate", "festival"]
 const STEP_TYPES := ["buy", "bring", "point", "talk", "visit", "choice", "game"]
 

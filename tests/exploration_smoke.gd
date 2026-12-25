@@ -78,7 +78,7 @@ func _bind() -> void:
 
 
 func _check_sites() -> void:
-	_check(_explore.total() == 13, "all authored exploration points load")
+	_check(_explore.total() == 17, "all authored exploration points load")
 	for id: String in _explore.get("_entries"):
 		var position: Vector2 = _explore.site_position(id)
 		var region: String = _explore.entry(id)["region"]

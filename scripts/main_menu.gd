@@ -49,7 +49,35 @@ func _ready() -> void:
 	music_volume_slider.value_changed.connect(_on_music_volume_changed)
 	sfx_volume_slider.value_changed.connect(_on_sfx_volume_changed)
 	_update_volume_labels()
+	_add_marker_setting()
 	_focus_main_action()
+
+
+func _add_marker_setting() -> void:
+	var row := HBoxContainer.new()
+	var contents := settings_back_button.get_parent()
+	contents.get_node("Title").text = settings_button.text
+	contents.add_child(row)
+	contents.move_child(row, settings_back_button.get_index())
+	var title := Label.new()
+	title.text = "Dấu giao nhiệm vụ"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(title)
+	var options := OptionButton.new()
+	options.name = "InteractionMarkers"
+	options.add_item("Tất cả", AudioManager.MarkerMode.ALL)
+	options.add_item("Chỉ ở gần", AudioManager.MarkerMode.NEARBY)
+	options.add_item("Tắt", AudioManager.MarkerMode.OFF)
+	var index := options.get_item_index(AudioManager.marker_mode())
+	options.select(maxi(0, index)) # Old Quest Only saves now match All.
+	row.add_child(options)
+	var save_mode := func(i: int) -> void: AudioManager.set_marker_mode(options.get_item_id(i))
+	if not options.item_selected.is_connected(save_mode):
+		options.item_selected.connect(save_mode)
+	sfx_volume_slider.focus_neighbor_bottom = sfx_volume_slider.get_path_to(options)
+	options.focus_neighbor_top = options.get_path_to(sfx_volume_slider)
+	options.focus_neighbor_bottom = options.get_path_to(settings_back_button)
+	settings_back_button.focus_neighbor_top = settings_back_button.get_path_to(options)
 
 	if get_tree().has_meta(STARTUP_ERROR):
 		get_tree().remove_meta(STARTUP_ERROR)

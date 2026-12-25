@@ -20,6 +20,10 @@ const FOOTSTEP_PATH: String = "res://assets/audio/sfx/footstep.ogg"
 const PURCHASE_PATH: String = "res://assets/audio/sfx/purchase.ogg"
 const FOOTSTEP_INTERVAL: float = 0.36
 
+signal marker_mode_changed(mode: int)
+
+enum MarkerMode { ALL, QUEST, NEARBY, OFF }
+
 var _music_volume: float = DEFAULT_MUSIC_VOLUME
 var _sfx_volume: float = DEFAULT_SFX_VOLUME
 var _settings: ConfigFile = ConfigFile.new()
@@ -63,6 +67,18 @@ func _ready() -> void:
 	set_process(false)
 	_footstep_player.stream = _load_optional_stream(FOOTSTEP_PATH)
 	_purchase_player.stream = _load_optional_stream(PURCHASE_PATH)
+
+
+func marker_mode() -> int:
+	var value: Variant = _settings.get_value("ui", "interaction_markers", MarkerMode.ALL)
+	return value if value is int and value in MarkerMode.values() else MarkerMode.ALL
+
+
+func set_marker_mode(mode: int) -> void:
+	if mode in MarkerMode.values():
+		_settings.set_value("ui", "interaction_markers", mode)
+		_save_settings()
+		marker_mode_changed.emit(mode)
 
 
 func get_music_volume() -> float:

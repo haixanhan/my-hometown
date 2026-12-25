@@ -462,6 +462,11 @@ play rules.
 
 ## Assets
 
+Prefer `$nb3-pixel-character-craft` for pixel art, sprite sheets, NPCs,
+characters, pets and 2D animation. Follow [the local guide](docs/PIXEL_CHARACTER_SKILL.md)
+and the existing Godot frame conventions. Use local tools by default.
+Ask before sending images to an external service or spending API credits.
+
 - Gameplay character sprites and frame resources are in
   `assets/characters/cast/`. Run `python -B tools/generate_neighborhood_cast.py`
   to regenerate them. Each NPC has a separate work animation.

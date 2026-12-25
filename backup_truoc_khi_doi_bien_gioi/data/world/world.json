@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "id": "vietnam_town",
+  "tile_size": 32,
+  "chunk_size": 32,
+  "streaming": {
+    "load_radius": 1,
+    "retain_radius": 1,
+    "unload_delay_seconds": 0.6,
+    "cells_per_tick": 512
+  },
+  "start_region": "neighborhood",
+  "regions": {
+    "neighborhood": {"origin": [0, 0], "display_name": "Khu phố"},
+    "cho": {"origin": [48, -3], "display_name": "Chợ khu phố"},
+    "truong_hoc": {"origin": [-34, 0], "display_name": "Trường học"},
+    "cong_vien": {"origin": [-34, 32], "display_name": "Công viên"},
+    "trung_tam": {"origin": [0, 32], "display_name": "Trung tâm"},
+    "ben_xe": {"origin": [48, 25], "display_name": "Bến xe"},
+    "canh_dong": {"origin": [-34, -26], "display_name": "Cánh đồng"},
+    "ngoai_o": {"origin": [0, -28], "display_name": "Ngoại ô"},
+    "bo_song": {"origin": [48, -28], "display_name": "Bờ sông"}
+  },
+  "seams": [
+    {
+      "regions": ["neighborhood", "cho"],
+      "edge": [[48, 6], [48, 10]]
+    },
+    {"regions": ["truong_hoc", "neighborhood"], "edge": [[0, 6], [0, 10]]},
+    {"regions": ["ngoai_o", "neighborhood"], "edge": [[19, 0], [23, 0]]},
+    {"regions": ["neighborhood", "trung_tam"], "edge": [[5, 32], [9, 32]]},
+    {"regions": ["canh_dong", "truong_hoc"], "edge": [[-25, 0], [-21, 0]]},
+    {"regions": ["truong_hoc", "cong_vien"], "edge": [[-15, 32], [-11, 32]]},
+    {"regions": ["canh_dong", "ngoai_o"], "edge": [[0, -13], [0, -9]]},
+    {"regions": ["ngoai_o", "bo_song"], "edge": [[48, -15], [48, -11]]},
+    {"regions": ["bo_song", "cho"], "edge": [[56, -3], [60, -3]]},
+    {"regions": ["cho", "ben_xe"], "edge": [[84, 25], [88, 25]]},
+    {"regions": ["cong_vien", "trung_tam"], "edge": [[0, 42], [0, 46]]},
+    {"regions": ["trung_tam", "ben_xe"], "edge": [[48, 43], [48, 47]]},
+    {"regions": ["neighborhood", "trung_tam"], "edge": [[34, 32], [36, 32]], "charted": false}
+  ]
+}

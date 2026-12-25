@@ -1,9 +1,18 @@
 extends Area2D
 
+const SCALE_TEXTURE: Texture2D = preload("res://pixel_chars/cho/scale.png")
+var _scale_sprite: Sprite2D
+
 const VENDOR_FRAMES: Dictionary = {
-	"NPC_CoMai": preload("res://assets/characters/residents/co_mai_frames.tres"),
-	"NPC_ChuBay": preload("res://assets/characters/residents/chu_bay_frames.tres"),
-	"NPC_CoHanh": preload("res://assets/characters/residents/co_hanh_frames.tres"),
+	"NPC_CoDiep": preload("res://assets/characters/residents/co_hoa_frames.tres"),
+	"NPC_AnhKhoa": preload("res://assets/characters/residents/customer_frames.tres"),
+	"NPC_ChiVan": preload("res://assets/characters/residents/co_hanh_frames.tres"),
+	"NPC_BacNam": preload("res://assets/characters/residents/bac_tu_frames.tres"),
+	"NPC_ChiLua": preload("res://assets/characters/residents/co_mai_frames.tres"),
+	"NPC_ChuLoc": preload("res://assets/characters/residents/chu_bay_frames.tres"),
+	"NPC_CoMai": preload("res://pixel_chars/cho/co_mai/frames.tres"),
+	"NPC_ChuBay": preload("res://pixel_chars/cho/chu_bay/frames.tres"),
+	"NPC_CoHanh": preload("res://pixel_chars/cho/co_hanh/frames.tres"),
 }
 
 var display_name: String = ""
@@ -51,10 +60,22 @@ func configure_from_area_data(npc_data: Dictionary) -> bool:
 		_sprite.sprite_frames = VENDOR_FRAMES[npc_data["id"]]
 		_sprite.play(&"idle_down")
 	_sprite.set("speaker_name", display_name)
+	if npc_data.get("id") in ["NPC_ChuBay", "NPC_CoHanh"] and _scale_sprite == null:
+		_scale_sprite = Sprite2D.new()
+		_scale_sprite.texture = SCALE_TEXTURE
+		_scale_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_scale_sprite.hframes = 2
+		_scale_sprite.centered = false
+		add_child(_scale_sprite)
+		_scale_sprite.top_level = true
+		var home: Array = npc_data["position"]
+		_scale_sprite.global_position = Vector2(home[0], home[1]) + Vector2(2, 8)
 	return true
 
 
 func _process(_delta: float) -> void:
+	if _scale_sprite != null:
+		_scale_sprite.frame = int(_sprite.animation == &"work" and _sprite.frame in [3, 4])
 	if not Input.is_action_pressed("interact"):
 		can_interact = true
 	if not player_nearby or dialogue_manager == null:
@@ -87,6 +108,7 @@ func _on_body_entered(body: Node2D) -> void:
 	if not body.is_in_group("player"):
 		return
 	player_nearby = true
+	_sprite.call("greet_customer")
 	if interaction_manager != null:
 		interaction_manager.call("register_npc", self)
 

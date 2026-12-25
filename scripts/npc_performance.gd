@@ -81,12 +81,36 @@ func restore_streaming_state(state: Dictionary) -> void:
 	_speaking = state["speaking"]
 
 
+func greet_customer() -> void:
+	if _activity != ROUTINES.Activity.WORK or _is_interacting() or not is_playing():
+		return
+	if animation.begins_with("idle_") and sprite_frames.has_animation(&"wave_down"):
+		_play_pose(_gesture("wave", _facing_player()))
+
+
+func _gesture(kind: String, facing: StringName) -> StringName:
+	return StringName(kind + "_" + String(facing).get_slice("_", 1))
+
+
 func _process(delta: float) -> void:
 	if _is_interacting():
 		_speaking = true
 		offset = _rest_offset
-		_play_pose(_facing_player())
+		var facing := _facing_player()
+		var talk := _gesture("talk", facing)
+		_play_pose(talk if sprite_frames.has_animation(talk) else facing)
 		return
+	if _activity == ROUTINES.Activity.REST and sprite_frames.has_animation(&"rest_down"):
+		_speaking = false
+		_play_pose(_gesture("rest", animation))
+		return
+	if animation.begins_with("rest_"):
+		_play_pose(_gesture("idle", animation))
+	if animation.begins_with("wave_"):
+		if _activity == ROUTINES.Activity.WORK and is_playing():
+			return
+		_play_pose(_gesture("idle", animation))
+		_work_wait = randf_range(1.1, 3.6)
 	if _speaking or (_is_work_pose() and not is_playing()):
 		_speaking = false
 		_work_wait = randf_range(1.1, 3.6)

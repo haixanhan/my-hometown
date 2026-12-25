@@ -9,14 +9,14 @@
   },
   "points": {
     "lantern_box": ["cong_vien", 590, 430, "Thùng đèn cũ", "lantern"],
-    "children": ["cong_vien", 624, 444, "Bọn trẻ làm đèn", "guest"],
+    "children": ["cong_vien", 808, 576, "Bọn trẻ · sân chơi phía đông", "guest"],
     "co_man": ["cho", 774, 330, "Cô Mận · sạp chè", "co_man"],
-    "chu_bay": ["ben_xe", 180, 220, "Chú Bảy · Bến xe", "guest"],
+    "chu_bay": ["ben_xe", 952, 472, "Chú Bảy · sân đón xe", "guest"],
     "drum_lion": ["truong_hoc", 820, 520, "Trống và đầu lân", "note"],
-    "electric_box": ["cong_vien", 500, 400, "Hộp điện sân chung", "note"],
-    "ba_hai": ["cong_vien", 480, 420, "Bà Hai · sân chung", "guest"],
-    "drum_boy": ["cong_vien", 520, 440, "Cậu bé trống", "guest"],
-    "co_thuy": ["cong_vien", 540, 410, "Cô Thủy · an toàn pháo hoa", "guest"]
+    "electric_box": ["trung_tam", 1240, 456, "Dây đèn · tiệm sửa điện", "note"],
+    "ba_hai": ["cong_vien", 336, 512, "Bà Hai · vườn cây phía tây", "guest"],
+    "drum_boy": ["cong_vien", 672, 280, "Cậu bé trống · cổng Hoa Sứ", "guest"],
+    "co_thuy": ["trung_tam", 848, 560, "Cô Thủy · quảng trường Bưu điện", "guest"]
   },
   "quests": [
     {
@@ -97,17 +97,17 @@
       ]
     },
     {"id": "fest_07", "chapter": 3, "type": "B", "pillar": "lion", "title": "Tiếng trống ở Bến xe", "summary": "Gặp Chú Bảy, tìm trống và đầu lân cũ tại trường học.", "after_fest": ["fest_05"], "reward_money": 15000, "steps": [
-      {"id": "meet_chu_bay", "target": "chu_bay", "title": "Gặp Chú Bảy ở Bến xe", "text": "Chú Bảy đang sửa lái xe giới thiệu. «Trống hội cũ để ở trường học, bên sân chờ Hoa Sen. Đầu lân cũng còn đó, nhưng bụi đã phủ kín.»", "action": "Gặp Chú Bảy"},
+      {"id": "meet_chu_bay", "target": "chu_bay", "title": "Gặp Chú Bảy ở Bến xe", "text": "Chú Bảy vừa nhận chuyến hàng ở bến xe. «Trống hội cũ để ở trường học, bên sân chờ Hoa Sen. Đầu lân cũng còn đó, nhưng bụi đã phủ kín.»", "action": "Gặp Chú Bảy"},
       {"id": "find_drum", "target": "drum_lion", "title": "Tìm trống và đầu lân", "text": "Tại trường học, bạn tìm thấy chiếc trống lớn và đầu lân rách một bên. Chú Bảy sẽ sửa lại sau khi hội bắt đầu.", "action": "Tìm kiếm"}
     ]},
     {"id": "fest_08", "chapter": 3, "type": "B", "pillar": "light", "title": "Dây đèn và hộp điện", "summary": "Sửa hộp điện sân chung với Anh Khoa. Chọn đúng chuẩn hoặc nhanh.", "after_fest": ["fest_07"], "reward_money": 15000, "steps": [
-      {"id": "fix_electric", "target": "electric_box", "title": "Sửa hộp điện sân chung", "text": "Anh Khoa mở hộp điện. «Dây nháy cần tính công suất. Chúng ta có thể làm đúng chuẩn, mất nhiều thời gian hơn, hoặc gắn nhanh để kèm giờ khai hội.»", "action": "Sửa điện", "options": [
+      {"id": "fix_electric", "target": "electric_box", "title": "Sửa hộp điện sân chung", "text": "Ở tiệm sửa điện, anh Khoa nhận kiểm tra hộp điện sân chung. «Dây nháy cần tính công suất. Chúng ta có thể làm đúng chuẩn, mất nhiều thời gian hơn, hoặc gắn nhanh để kèm giờ khai hội.»", "action": "Sửa điện", "options": [
         {"id": "standard", "label": "Làm đúng chuẩn điện", "feedback": "Ánh sáng ổn định, đèn không chập chờn trong đêm hội."},
         {"id": "quick", "label": "Gắn nhanh để kèm giờ", "feedback": "Đèn bật kịp khai hội, nhưng có thể nhấp nháy giữa đêm."}
       ]}
     ]},
     {"id": "fest_09", "chapter": 3, "type": "B", "pillar": "union", "title": "Lời xin lỗi muộn mười năm", "summary": "Hòa giải giữa Bà Hai và Chú Bảy. Tuấn nói thật với ông.", "after_fest": ["fest_08"], "reward_money": 15000, "steps": [
-      {"id": "reconcile", "target": "ba_hai", "title": "Hòa giải Bà Hai và Chú Bảy", "text": "Bà Hai ngồi dưới tán cây. «Chú Bảy tức tôi vì việc năm xưa. Nếu cháu nói chuyện với ông, hãy để tôi biết lý do thực sự.»", "action": "Hòa giải", "options": [
+      {"id": "reconcile", "target": "ba_hai", "title": "Hòa giải Bà Hai và Chú Bảy", "text": "Bà Hai ngồi dưới tán cây phía tây đài phun Hoa Sứ. «Chú Bảy tức tôi vì việc năm xưa. Nếu cháu nói chuyện với ông, hãy để tôi biết lý do thực sự.»", "action": "Hòa giải", "options": [
         {"id": "via_chu_bay", "label": "Nói với Chú Bảy trước", "feedback": "Chú Bảy nhẹ nhàng hơn khi biết Bà Hai vẫn nhớ chuyện cũ."},
         {"id": "direct", "label": "Nói trực tiếp với Bà Hai", "feedback": "Bà Hai gật đầu: «Mười năm quá lâu để giận nhau.»"}
       ]}

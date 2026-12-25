@@ -20,16 +20,16 @@ const LIGHTING_TIMES: Array[int] = [
 	MINUTES_PER_DAY
 ]
 const LIGHTING_COLORS: Array[Color] = [
-	Color("#4e5686"),
+	Color("#59618c"),
 	Color("#77769c"),
 	Color("#ffe7c5"),
 	Color("#fff7e6"),
 	Color(1.0, 1.0, 1.0),
 	Color("#fff6e6"),
 	Color("#ffcc99"),
-	Color("#565f9a"),
-	Color("#495286"),
-	Color("#4e5686")
+	Color("#636da4"),
+	Color("#606a99"),
+	Color("#59618c")
 ]
 
 @onready var time_label: Label = \
@@ -176,7 +176,7 @@ func _update_lighting(time_minutes: float) -> void:
 		return
 	var sky := _get_lighting_color(time_minutes)
 	# Cloud cover scatters the low sun and reduces its orange cast.
-	var overcast := Color("#505785").lerp(Color("#adbfd2"), smoothstep(0.35, 0.92, sky.g))
+	var overcast := Color("#59648c").lerp(Color("#adbfd2"), smoothstep(0.4, 0.92, sky.g))
 	world_lighting.color = sky.lerp(overcast, weather_cloud_cover)
 
 

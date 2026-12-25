@@ -56,6 +56,13 @@
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "github"
     },
+    "nb3-pixel-character-craft": {
+      "commit": "519beae0b306bdc26e19b371b8ad16fd8456d641",
+      "computedHash": "aaed0264fb2235e4fe846e9fab4a373a08d2bf7ab7574096de92b9111a95c437",
+      "skillPath": "SKILL.md",
+      "source": "cayden970207/nb3-pixel-character-craft",
+      "sourceType": "github"
+    },
     "router": {
       "commit": "70affc740b0922045f13f673e582c9605b3e7069",
       "computedHash": "74096a49ec371c600fd3c65486eb9d075b87a685e9c879a6778538c05b801356",

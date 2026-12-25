@@ -81,15 +81,27 @@ func _route(score: int) -> void:
 	var mid := ""
 	var seen: Array[int] = []
 	var last := -1
+	var captured_stage := -1
+	var hero_frames: Dictionary = {}
+	var player_frames: SpriteFrames = _game.player.animated_sprite.sprite_frames
 	var minute: int = _game.world_clock.get_minutes()
 	if score == 6:
 		_check(minute == 1140, "Later begins at 19:00")
 	while _story.film != null:
 		var film: Node = _story.film
 		var i: int = film.stage
+		var hero: AnimatedSprite2D = _story.yard.show.hero
+		if hero != null:
+			hero_frames.get_or_add(hero.animation, {})[hero.frame] = true
 		if i != last:
 			last = i
 			seen.append(i)
+			var clip: StringName = [&"hold_down", &"mooncake_down", &"parade_right", &"clap_left", &"", &"greet_down"][i]
+			_check(not _game.player.visible, "Real player hidden during film")
+			if clip == &"":
+				_check(hero == null, "Sky cutaway has no duplicate player")
+			else:
+				_check(hero != null and hero.animation == clip and hero.is_visible_in_tree(), "Hero plays " + String(clip))
 			if i == 2:
 				_check(not fest.claim("fest_14").is_empty() and _save.save_game(), "No mid-scene reward")
 				mid = FileAccess.get_file_as_string(SAVE)
@@ -106,10 +118,15 @@ func _route(score: int) -> void:
 					else:
 						await _key(KEY_RIGHT)
 				await _key(KEY_E)
-			if _record:
-				await _wait([3.6,2.0,2.4,1.45,0.96,2.4][i])
-				await _shot(film.PHASES[i])
+		# Keep sampling animation frames while waiting for the capture pose.
+		if _record and captured_stage != i and film.elapsed >= [3.6, 1.56, 2.4, 1.45, 0.96, 0.72][i]:
+			captured_stage = i
+			await _shot(film.PHASES[i])
 		await process_frame
+	for clip: StringName in [&"hold_down", &"mooncake_down", &"parade_right", &"clap_left", &"greet_down"]:
+		_check(hero_frames.get(clip, {}).size() == 8, "All frames of " + String(clip))
+	_check(hero_frames.has(&"idle_down"), "Return to idle for the photo")
+	_check(_game.player.visible and _game.player.animated_sprite.sprite_frames == player_frames, "Restore original player")
 	_check(seen == [0,1,2,3,4,5] and fest.party_done and fest.wish == fest.WISHES[score%3], "All scenes and wish")
 	_check(not paused and not _game.interaction_manager.is_gameplay_input_locked() and _game.get_node("UI").visible, "HUD and control")
 	_check(_game.world_clock.get_minutes() == minute and _story.yard.phase == "after_party", "Clock and yard")
