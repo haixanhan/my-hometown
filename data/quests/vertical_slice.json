@@ -33,15 +33,17 @@
   "quests": [
     {
       "id": "q01", "title": "Thiếu nguyên liệu", "offer": "NPC_CoLan", "finish": "NPC_CoLan",
-      "description": "Cô Lan sắp làm mẻ bánh mới nhưng đã hết rau thơm. Mua một bó ở sạp rau Cô Mai rồi mang về.",
+      "description": "Mẻ bánh mới của Cô Lan còn thiếu rau thơm. Ra chợ mua một bó ở sạp Cô Mai rồi mang về tiệm bánh.",
+      "ready_objective": "Mang rau thơm về tiệm bánh Cô Lan",
       "thanks": "Có rau tươi rồi. Cháu ở lại một chút, cô vừa nướng xong mẻ bánh đầu tiên.",
       "region": "neighborhood", "money": 24000, "rep": 3, "friends": {"NPC_CoLan": 2, "NPC_CoMai": 1},
-      "stages": [[{"id": "herb_order", "type": "buy", "target": "herbs", "label": "Mua một bó rau thơm", "price": 4000, "give": {"rau_thom": 1}}]],
+      "stages": [[{"id": "herb_order", "type": "buy", "target": "herbs", "label": "Mua một bó rau thơm", "hud": "Mua 1 bó rau thơm ở sạp Cô Mai", "price": 4000, "give": {"rau_thom": 1}}]],
       "turn_in": {"rau_thom": 1}
     },
     {
       "id": "q02", "title": "Ba ổ bánh mì", "offer": "NPC_CoLan", "finish": "NPC_CoLan",
-      "description": "Giao ba phần bánh đã gói đến ba địa chỉ. Dây buộc trên mỗi gói giúp phân biệt chúng với ổ bánh giao cho khách cũ.",
+      "description": "Cô Lan buộc dây sẵn ba gói bánh. Nhà có giàn cây, nhà góc ngã ba và quầy ăn ở cổng chợ mỗi nơi nhận một gói. Xong việc, về báo cô.",
+      "ready_objective": "Về báo Cô Lan đã giao đủ 3 gói bánh",
       "thanks": "Cả ba nhà đều nhận đủ. Mai cô lại để sẵn bánh cho cháu nhé.",
       "region": "neighborhood", "money": 29000, "rep": 4, "friends": {"NPC_CoLan": 2},
       "kit": {"goi_banh_mi": 3},
@@ -53,15 +55,17 @@
     },
     {
       "id": "q03", "title": "Bữa cơm chiều", "offer": "NPC_BaSau", "finish": "NPC_BaSau",
-      "description": "Bà Sáu chuẩn bị canh cho cả nhà. Hãy có một giỏ rau canh rồi mang tới cho bà.",
+      "description": "Bà Sáu còn thiếu rau để nấu canh chiều. Mang cho bà một giỏ rau canh. Nếu chưa có, bạn ghé sạp Cô Mai ở chợ mua nhé.",
+      "ready_objective": "Mang giỏ rau canh về cho Bà Sáu",
       "thanks": "Canh tối nay đủ vị rồi. Bà để phần cho cháu một bát.",
       "region": "neighborhood", "money": 19000, "rep": 3, "friends": {"NPC_BaSau": 3},
-      "stages": [[{"id": "greens", "type": "bring", "target": "herbs", "label": "Có một giỏ rau canh trong túi", "has": {"rau_canh": 1}}]],
+      "stages": [[{"id": "greens", "type": "bring", "target": "herbs", "label": "Có một giỏ rau canh trong túi", "hud": "Mua 1 giỏ rau canh ở sạp Cô Mai", "has": {"rau_canh": 1}}]],
       "turn_in": {"rau_canh": 1}
     },
     {
       "id": "q04", "title": "Chuyến hàng ra chợ", "offer": "NPC_CoHoa", "finish": "fish_stall",
-      "description": "Cô Hoa gửi một kiện hàng niêm phong cho Chú Bảy. Giao ở quầy cá để chú kiểm lại.",
+      "description": "Cô Hoa nhờ bạn chuyển một kiện hàng còn nguyên niêm phong. Mang thẳng đến quầy cá ở chợ để Chú Bảy kiểm hàng.",
+      "ready_objective": "Nhận tiền công ở quầy cá Chú Bảy",
       "thanks": "Kiện hàng còn nguyên dấu niêm. Chú gửi cháu tiền công, để chú báo lại cho Cô Hoa.",
       "region": "cho", "money": 27000, "rep": 4, "friends": {"NPC_CoHoa": 2, "NPC_ChuBay": 2},
       "kit": {"kien_cho": 1},
@@ -69,7 +73,8 @@
     },
     {
       "id": "q05", "title": "Những người bạn ở chợ", "offer": "NPC_CoMai", "finish": "NPC_CoMai",
-      "description": "Cô Mai nhờ cháu ghé nghe chuyện ở ba sạp. Nói chuyện bằng E và đọc đến hết lời của từng người.",
+      "description": "Chuyện ở chợ, mỗi sạp kể một kiểu. Ghé nghe hết chuyện của Cô Mai, Chú Bảy và Cô Hạnh, rồi về kể lại cho Cô Mai.",
+      "ready_objective": "Về gặp Cô Mai ở sạp rau",
       "thanks": "Từ nay ghé chợ cứ gọi tên từng người. Ai cũng nhớ mặt cháu rồi.",
       "region": "cho", "money": 12000, "rep": 5, "friends": {"NPC_CoMai": 2, "NPC_ChuBay": 2, "NPC_CoHanh": 2},
       "stages": [[
@@ -80,7 +85,9 @@
     },
     {
       "id": "q06", "title": "Chiếc ví thất lạc", "offer": "wallet", "finish": "", "event": "wallet",
-      "description": "Một chiếc ví rơi trên lối chợ. Lấy ví lên, đọc tấm ảnh bên trong rồi chọn người nhận giữ hoặc trả lại.",
+      "description": "Ai đánh rơi ví trên lối đi giữa chợ thế nhỉ? Nhặt ví rồi đến bàn thông tin. Xem tấm ảnh và phiếu mua hàng trong ví trước khi quyết định cách trả.",
+      "active_note": "Mang ví đến bàn thông tin chợ. Xem tấm ảnh và phiếu mua hàng rồi chọn cách trả ví.",
+      "ready_objective": "Nhận thưởng trong nhật ký · Xem J",
       "thanks": "Chiếc ví đã có người giữ an toàn. Cách cháu xử lý sẽ được nhớ trong chợ.",
       "region": "cho", "money": 0, "rep": 0, "friends": {},
       "kit": {"vi_that_lac": 1},
@@ -95,7 +102,8 @@
     },
     {
       "id": "q07", "title": "Những chú mèo trong hẻm", "offer": "NPC_BacTu", "finish": "NPC_BacTu",
-      "description": "Bác Tư muốn biết mèo hoang thường lui tới đâu. Hãy đến gần ba cá thể, nhấn E quan sát và ghi vào sổ K.",
+      "description": "Bác Tư muốn biết ba chú mèo thường quanh quẩn ở đâu. Quan sát Mơ dưới giàn cây, Gừng trong hẻm và Mướp ở chợ rồi về kể cho bác.",
+      "ready_objective": "Kể cho Bác Tư về 3 chú mèo",
       "thanks": "Mơ, Gừng và Mướp đều có chỗ trú rồi. Bác sẽ để bát nước gần nơi cháu gặp chúng.",
       "region": "neighborhood", "money": 12000, "rep": 4, "friends": {"NPC_BacTu": 2},
       "stages": [[
@@ -106,7 +114,8 @@
     },
     {
       "id": "q08", "title": "Một vòng khu phố", "offer": "NPC_BacTu", "finish": "NPC_BacTu",
-      "description": "Bác Tư chỉ năm mốc để cháu quen đường. Đi bộ đến gần mỗi mốc để ghi nhận.",
+      "description": "Để bạn quen đường, Bác Tư chỉ năm mốc từ đầu phố đến cổng chợ. Đi sát từng mốc để ghi vào sổ rồi về gặp bác.",
+      "ready_objective": "Về báo Bác Tư đã ghé đủ 5 mốc",
       "thanks": "Cháu đã quen cả lối từ đường dưới ra chợ rồi. Có khách hỏi đường thì chỉ giúp bác nhé.",
       "region": "neighborhood", "money": 16000, "rep": 5, "friends": {"NPC_BacTu": 1},
       "stages": [[
@@ -119,7 +128,8 @@
     },
     {
       "id": "q09", "title": "Cơn mưa bất chợt", "offer": "rain_awning", "finish": "rain_awning", "event": "rain",
-      "description": "Một cơn mưa vừa kéo qua. Giúp hàng quán cất bốn ghế ở quanh mái hiên, sau đó quay lại báo.",
+      "description": "Mưa xuống, bốn chiếc ghế vẫn còn ngoài hiên chợ. Giúp các cô chú cất cả bốn rồi quay lại mái hiên báo đã xong.",
+      "ready_objective": "Quay lại mái hiên chợ báo đã cất ghế",
       "thanks": "Cả bốn ghế đã khô ráo dưới mái. Cảm ơn cháu đã giúp một tay.",
       "region": "cho", "money": 18000, "rep": 5, "friends": {"NPC_CoMai": 1},
       "stages": [[
@@ -131,7 +141,8 @@
     },
     {
       "id": "q10", "title": "Một ngày phụ bán", "offer": "NPC_CoHoa", "finish": "NPC_CoHoa",
-      "description": "Cô Hoa cần người soạn ba đơn trên bàn tạp hóa. Đọc phiếu rồi chọn đúng món và số lượng.",
+      "description": "Ba phiếu đặt hàng đang chờ trên bàn soạn đơn ở tiệm Cô Hoa. Đọc từng phiếu, lấy đúng món và đủ số lượng rồi báo cô.",
+      "ready_objective": "Báo Cô Hoa đã soạn đủ 3 đơn",
       "thanks": "Ba đơn đều khớp. Cháu giúp cô qua được lúc đông khách nhất.",
       "region": "neighborhood", "money": 30000, "rep": 5, "friends": {"NPC_CoHoa": 3},
       "stages": [
@@ -142,22 +153,27 @@
     },
     {
       "id": "q11", "title": "Chuyến giao hàng khẩn", "offer": "NPC_CoHoa", "finish": "urgent_drop", "after": ["q04"], "minutes": 75,
-      "description": "Giao đơn gấp tới quầy gửi hàng Bến xe, qua Hẻm Hoa Giấy rồi rẽ đông trong 75 phút trong game. Khi hết hạn, quay lại Cô Hoa nhận lượt mới.",
+      "description": "Cô Hoa nhờ bạn giao gấp một gói hàng tới quầy gửi hàng ở Bến xe. Bạn có 75 phút trong game, tính từ lúc nhận đơn. Trễ chuyến thì về gặp cô nhận lại.",
+      "active_note": "Qua Hẻm Hoa Giấy rồi rẽ về phía đông. Trễ chuyến thì về gặp Cô Hoa nhận lại đơn.",
+      "ready_objective": "Nhận tiền công ở quầy gửi hàng Bến xe",
       "thanks": "Đơn tới trước giờ xe rời bến. Cháu nhận tiền công ở đây nhé.",
       "region": "cho", "money": 33000, "rep": 6, "friends": {"NPC_CoHoa": 2, "NPC_ChuBay": 1},
       "kit": {"goi_giao_gap": 1},
-      "stages": [[{"id": "rush", "type": "point", "target": "urgent_drop", "label": "Giao gói hàng trước hạn", "take": {"goi_giao_gap": 1}}]]
+      "stages": [[{"id": "rush", "type": "point", "target": "urgent_drop", "label": "Giao gói hàng trước hạn", "hud": "Giao gói hàng ở quầy gửi hàng Bến xe", "take": {"goi_giao_gap": 1}}]]
     },
     {
       "id": "q12", "title": "Người bạn ban đêm", "offer": "NPC_BacTu", "finish": "NPC_BacTu", "after": ["q07"],
-      "description": "Bác Tư thấy mèo trắng gần đầu hẻm. Nó thường xuất hiện từ 19:00 đến 05:00, bên lối có dấu phấn.",
+      "description": "Bông là con mèo trắng có một tai xám. Từ 19:00 đến trước 05:00 sáng hôm sau, ghé đầu hẻm có dấu phấn để quan sát Bông rồi về kể cho Bác Tư.",
+      "ready_objective": "Kể cho Bác Tư về mèo Bông",
       "thanks": "Bông thường ra khi khu phố im ắng. Bác sẽ nhắc mọi người đi ngang nhẹ chân.",
       "region": "neighborhood", "money": 13000, "rep": 4, "friends": {"NPC_BacTu": 3},
-      "stages": [[{"id": "cat_white", "type": "point", "target": "white", "label": "Quan sát Bông từ 19:00 đến 05:00", "hours": [1140, 300], "note": "Bông có lông trắng và một tai xám. Nó thích đoạn hẻm vắng xe ban đêm."}]]
+      "stages": [[{"id": "cat_white", "type": "point", "target": "white", "label": "Quan sát Bông từ 19:00 đến 05:00", "hud": "19:00–05:00 · Quan sát Bông ở đầu hẻm", "hours": [1140, 300], "note": "Bông có lông trắng và một tai xám. Nó thích đoạn hẻm vắng xe ban đêm."}]]
     },
     {
       "id": "q13", "title": "Sạp rau buổi sáng", "offer": "NPC_CoMai", "finish": "NPC_CoMai", "hours": [420, 660],
-      "description": "Từ 07:00 đến 11:00, nhận ca sắp rau ở Cô Mai. Đọc nhãn trên khay rồi xếp ba mẻ đúng chỗ.",
+      "description": "Từ 07:00 đến trước 11:00, ghé sạp Cô Mai nhận ca sáng. Đọc nhãn từng khay rồi xếp ba mẻ rau giúp cô.",
+      "active_note": "Đọc nhãn từng khay rồi xếp ba mẻ rau giúp Cô Mai.",
+      "ready_objective": "Gặp Cô Mai sau khi xếp rau",
       "thanks": "Rau lên sạp gọn rồi. Mai khách đến sẽ dễ chọn ngay.",
       "region": "cho", "money": 27000, "rep": 5, "friends": {"NPC_CoMai": 3},
       "stages": [
@@ -168,7 +184,8 @@
     },
     {
       "id": "q14", "title": "Bí mật con hẻm", "offer": "NPC_BacTu", "finish": "alley_gate", "after": ["q08"],
-      "description": "Một cửa ngách cũ bị cài chốt. Bác Tư nhớ có dấu phấn và sơ đồ chỉ cách mở. Tìm đủ hai manh mối trước khi thử cửa.",
+      "description": "Cánh cửa cũ trong hẻm có ba chốt lạ. Xem dấu phấn trên tường và sơ đồ ở Hẻm Hoa Giấy rồi quay lại chọn đúng chốt để mở cửa.",
+      "ready_objective": "Nhận thưởng tại cửa lối hẻm",
       "thanks": "Cửa đã mở. Tấm bảng và khoảng sân nhỏ sau cửa nay có thể ghé qua.",
       "region": "neighborhood", "money": 22000, "rep": 7, "friends": {"NPC_BacTu": 2},
       "stages": [
@@ -181,7 +198,8 @@
     },
     {
       "id": "q15", "title": "Phiên chợ cuối tuần", "offer": "NPC_CoMai", "finish": "weekend_stall", "after": ["q05", "q13"],
-      "description": "Gặp ba tiểu thương để chuẩn bị phiên chợ ngày 6 mỗi tuần. Khi đã xong, tới gian chợ từ 08:00 đến 12:00. Có thể chờ đến giờ tại gian.",
+      "description": "Bàn chuyện mở sạp với Cô Mai, Chú Bảy và Cô Hạnh. Ngày 6 mỗi tuần, ghé gian chợ cuối tuần từ 08:00 đến trước 12:00. Đến sớm có thể chờ ngay tại gian.",
+      "ready_objective": "Nhận thưởng ở gian chợ cuối tuần",
       "thanks": "Phiên chợ đã khai trương. Hàng quán vẫn họp đều đặn vào ngày 6 mỗi tuần.",
       "region": "cho", "money": 40000, "rep": 9, "friends": {"NPC_CoMai": 2, "NPC_ChuBay": 2, "NPC_CoHanh": 2}, "reward": {"banh_bao": 2},
       "stages": [

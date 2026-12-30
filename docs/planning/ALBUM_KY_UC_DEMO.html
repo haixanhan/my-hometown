@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lưu bút khu phố · Một Góc Phố Nhỏ</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#09181a;color:#fff2d3;font-family:"Segoe UI",sans-serif;min-height:100svh;display:grid;place-items:center}
+main{width:min(100%, 1400px, 177.7778svh);container-type:inline-size}
+#screen{position:relative;overflow:hidden;aspect-ratio:16/9;background:radial-gradient(ellipse at 30% 40%,#28494060,transparent 55%),radial-gradient(ellipse at 80% 68%,#26394590,transparent 64%),#10272a;isolation:isolate}
+#screen::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 3px,#091c1c22 3px 4px),repeating-linear-gradient(transparent 0 3px,#16343833 3px 4px);pointer-events:none}
+#screen::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0c2023 0%,transparent 7%,transparent 85%,#0c2023 98%)}
+.rail{position:absolute;inset:0 2.7%;border-inline:1px solid #deb7773d;pointer-events:none}
+.star{position:absolute;left:0;top:0;color:#e6b466;opacity:.5;font-size:1.55cqw;line-height:1}
+#roll{will-change:transform}
+header,footer{text-align:center;display:grid;align-content:center;justify-items:center}
+header{height:21cqw;padding-top:1.6cqw}
+header p,footer p{margin:0;color:#dfb175;font-size:1.74cqw;letter-spacing:.36cqw;font-weight:600;text-transform:uppercase}
+h1,footer h2{font:normal 6.1cqw/1.15 "Times New Roman",serif;margin:.48cqw 0 .35cqw;letter-spacing:-.07cqw}
+.ornament{display:flex;width:26cqw;align-items:center;justify-content:center;gap:1.2cqw;color:#edbd79;font-size:1.7cqw}
+.ornament:before,.ornament:after{content:"";height:1px;background:linear-gradient(90deg,transparent,#edbd79);flex:1}
+.ornament:after{transform:scaleX(-1)}
+article{height:32cqw;display:flex;justify-content:space-between;align-items:center;width:84cqw;margin:0 auto}
+article:nth-of-type(even){flex-direction:row-reverse}
+figure{background:#f9edcd;padding:.88cqw .88cqw 1.8cqw;margin:0;position:relative;width:44.6cqw;transform:rotate(-2.1deg);box-shadow:0 .65cqw 1.3cqw #05141388,inset 0 0 .5cqw #b19155a8}
+article:nth-of-type(even) figure{transform:rotate(2deg)}
+figure:before,figure:after{content:"";width:9.2cqw;height:2.15cqw;position:absolute;background:#e3ca97ba;box-shadow:inset 0 0 .2cqw #baa47b;z-index:1;transform:rotate(-34deg);top:.86cqw;left:-2.6cqw}
+figure:after{left:auto;top:auto;right:-2.5cqw;bottom:1.05cqw;transform:rotate(-34deg)}
+.crop{position:relative;overflow:hidden;aspect-ratio:2;background:#294344}
+.crop img{display:block;position:absolute;image-rendering:pixelated;max-width:none}
+section{width:34.2cqw}
+h2{font:normal 3.45cqw/1.12 "Times New Roman",serif;margin:.72cqw 0 .95cqw;color:#fff2d3}
+section p{font:italic 2.42cqw/1.37 "Times New Roman",serif;color:#e1e8d7;margin:0;text-wrap:pretty}
+small{font-size:1.68cqw;color:#eabc79;letter-spacing:.15cqw;font-weight:600;text-transform:uppercase}
+footer{height:16cqw;gap:.65cqw}
+footer h2{font-size:4cqw;font-style:italic}
+nav{position:absolute;z-index:3;bottom:0;left:0;right:0;background:linear-gradient(0deg,#0c2023 18%,#0c2023bb 68%,transparent);display:flex;align-items:center;justify-content:center;gap:2.8cqw;padding:1.7cqw 0 .7cqw}
+button{font:500 1.82cqw/1.4 "Segoe UI",sans-serif;cursor:pointer;background:transparent;border:1px solid transparent;color:#d5dece;padding:.35cqw .6cqw;border-radius:.3cqw}
+button:hover,button:focus-visible{color:#ffdf99;border-color:#c4aa70;outline:none;background:#163034}
+b{font-weight:600;color:#edc080;padding-right:.45cqw}
+#progress{position:absolute;bottom:0;left:0;height:2px;width:100%;transform:scaleX(0);transform-origin:0 0;background:#e0b472;z-index:4}
+#closed{position:absolute;inset:0;background:#11292b;z-index:6;align-content:center;text-align:center}
+#closed button{border-color:#b49964;margin-top:1.5cqw}
+#closed p{font-size:2.1cqw}
+@media (max-aspect-ratio:1/1){button{font-size:2.35cqw}nav{gap:1.2cqw}}
+</style>
+<main>
+<div id="screen" aria-label="Lưu bút tự cuộn. Dùng phím cách để dừng, phím lên xuống để xem lại.">
+<div class="rail" aria-hidden="true"></div>
+<div id="roll">
+<header><p>Một Góc Phố Nhỏ</p><h1>Lưu bút khu phố</h1><div class="ornament">✦</div></header>
+<footer><div class="ornament">✦</div><h2>“Mai ghé nữa nhé.”</h2><p>Tuấn · Sân chung</p></footer>
+</div>
+<nav aria-label="Điều khiển lưu bút">
+<button id="toggle" aria-keyshortcuts="Space"><b>⏸</b> Tạm dừng</button>
+<button id="prev" aria-keyshortcuts="ArrowUp"><b>↑</b> Ảnh trước</button>
+<button id="next" aria-keyshortcuts="ArrowDown"><b>↓</b> Ảnh sau</button>
+<button id="restart" aria-keyshortcuts="Home"><b>↺</b> Từ đầu</button>
+<button id="close" aria-keyshortcuts="Escape"><b>Esc</b> Đóng</button>
+</nav>
+<div id="progress"></div>
+<div id="closed" hidden><h2>Sổ tay khu phố</h2><p>Bản xem thử · Ảnh minh họa từ trò chơi</p><button id="open">Mở Lưu bút khu phố</button></div>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id), roll=$('roll'), screenBox=$('screen')
+const journey=[
+ ['../../assets/ui/menu_neighborhood.png',0,0,640,'Khu phố','Ngày mình đến','Hồi mới tới, mình chỉ nhớ đường về nhà nhờ mùi bánh mì của Cô Lan.'],
+ ['../images/graphics-overhaul/cast-after-cat.png',90,78,286,'Công viên Hoa Sứ','Tìm mèo cho bác','Bác Tư cứ đứng ngóng ở cổng. Còn mình thì chạy hết một vòng công viên.'],
+ ['quest_exploration/cho.png',201,83,256,'Chợ khu phố','Chuyện xửng xôi','Cô Hạnh nhớ phần đậu xanh. Cô Mai nhớ phải ngâm nếp từ đêm hôm trước.'],
+ ['fishing/pier.png',256,65,376,'Bờ sông','Phao chìm rồi!','Lúc chờ cá cắn câu, mình thuộc cả đường đi của chiếc thuyền dưới cầu.'],
+ ['quest_exploration/NPC_ChiLua.png',228,77,316,'Xóm Vườn','Tấm ảnh cũ','Chị Lụa đưa mình tấm ảnh. Tuấn nhìn mái ngói, còn mình cứ nhìn hai vạch phấn.'],
+ ['quest_exploration/ben_xe.png',134,82,256,'Bến xe','Lá thư chưa gửi','Trong sổ chuyến cuối có một lá thư. Người viết chỉ xin giữ một chiếc bàn nhỏ ở sân chung.'],
+ ['fishing/banquet.png',55,42,528,'Sân chung','Mâm cỗ đêm Rằm','Cá mình câu được Chú Bảy chiên giòn. Lúc mình ngồi xuống, Tuấn đã ăn đến miếng thứ ba.'],
+ ['mid_autumn/f5_lantern_parade.png',47,42,538,'Sân chung','Rước đèn','Mấy đứa nhỏ giơ đèn lên cao. Đi đến đâu, mấy ngôi sao đi theo đến đó.'],
+ ['mid_autumn/f5_group_photo.png',40,34,560,'Sân chung','Đủ mặt cả xóm','Ngày mới tới, mình chưa biết tên ai. Bây giờ đứng chen mãi mới lọt vào khung hình.']
+]
+// Một lần tải trang mô phỏng một lượt chơi. Tua và mở lại dùng cùng một dải ảnh.
+const encounters=[
+ [1,'../images/graphics-overhaul/cast-after-lan.png',176,91,238,'Tiệm bánh Cô Lan','Ghé chơi một lát','Cô Lan dặn rảnh thì ghé chơi. Bữa nay mình ghé thật, hai tay chẳng cầm ổ bánh nào.'],
+ [2,'../images/graphics-overhaul/rooms-after-counter.png',238,91,240,'Tạp hóa Cô Hoa','Một chiếc bánh bao','Đang đi ngang thì bụng réo. Mình tạt vào tiệm Cô Hoa mua cái bánh bao.'],
+ [3,'../images/graphics-overhaul/cast-after-market.png',171,75,270,'Chợ khu phố','Ly trà giữa buổi chợ','Mình đem ly trà đá sang cho Cô Mai. Con mèo ở sạp rau cũng mon men lại gần.'],
+ [4,'../images/graphics-overhaul/district-after-fish.png',204,71,276,'Sạp cá Chú Bảy','Tiền cá trong túi','Mình bán cá cho Chú Bảy. Lúc về, cái giỏ nhẹ đi một chút, túi quần nặng thêm một chút.'],
+ [6,'quest_exploration/cong_vien.png',209,83,256,'Công viên Hoa Sứ','Lại gặp Bác Tư','Mình ghé hỏi thăm Bác Tư. Nghe bác bảo con mèo về nhà an toàn rồi, mình mới yên tâm.']
+]
+const scenes=journey.slice()
+const picked=[]
+while(picked.length<3){
+ const at=Math.floor(Math.random()*encounters.length)
+ picked.push(encounters.splice(at,1)[0])
+}
+// Chèn từ cuối về đầu để giữ đúng thứ tự phát sinh trong hành trình mẫu.
+for(const [after,...photo] of picked.sort((a,b)=>b[0]-a[0]))scenes.splice(after,0,photo)
+for (const [file,x,y,w,place,title,caption] of scenes) {
+ const entry=document.createElement('article')
+ entry.innerHTML='<figure><div class="crop"><img alt="" draggable="false"></div></figure><section><small></small><h2></h2><p></p></section>'
+ const img=entry.querySelector('img')
+ img.src=file.startsWith('../')?file:'../screenshots/'+file
+ img.alt=title+' · '+place
+ Object.assign(img.style,{width:64000/w+'%',left:-x*100/w+'%',top:-y*200/w+'%'})
+ entry.querySelector('small').textContent=place
+ entry.querySelector('h2').textContent=title
+ entry.querySelector('p').textContent=caption
+ roll.insertBefore(entry,roll.lastElementChild)
+}
+for(const [x,y] of [[6,20],[14,11],[93,18],[83,9],[5,72],[94,68],[47,52],[55,88]]){
+ const s=document.createElement('span');s.className='star';s.textContent='✦'
+ s.setAttribute('aria-hidden','true');s.style.left=x+'%';s.style.top=y+'%'
+ screenBox.insertBefore(s,roll)
+}
+let pos=0,limit=0,marks=[],playing=false,wait=0,last=0
+function paint(){
+ roll.style.transform='translateY('+(-pos*screenBox.clientWidth/640)+'px)'
+ $('progress').style.transform='scaleX('+(limit?pos/limit:0)+')'
+}
+function measure(){
+ const scale=640/screenBox.clientWidth
+ limit=Math.max(0,roll.getBoundingClientRect().height*scale-318)
+ marks=[0,...Array.from(roll.querySelectorAll('article'),row=>
+ (row.offsetTop+row.offsetHeight/2)*scale-166).filter(n=>n>3&&n<limit-5),limit]
+ pos=Math.min(pos,limit);paint()
+}
+function play(state){
+ playing=state
+ $('restart').hidden=pos>=limit
+ $('toggle').innerHTML=playing?'<b>Ⅱ</b> Tạm dừng':pos>=limit?'<b>↺</b> Xem lại':'<b>▶</b> Tiếp tục'
+}
+function start(){
+ $('closed').hidden=true;pos=0;measure();wait=1.6;play(true)
+}
+function toggle(){
+ if(pos>=limit)start()
+ else{wait=0;play(!playing)}
+}
+function seek(value){
+ pos=Math.max(0,Math.min(limit,value));wait=0;play(false);paint()
+}
+function step(direction){
+ seek(direction>0?marks.find(v=>v>pos+2)??limit:[...marks].reverse().find(v=>v<pos-2)??0)
+}
+function closeBook(){play(false);$('closed').hidden=false;$('open').focus()}
+function frame(t){
+ const dt=last?Math.min(.08,(t-last)/1000):0;last=t
+ if(playing&&!document.hidden){
+  if(wait>0)wait-=dt
+  else{pos=Math.min(limit,pos+dt*26);paint();if(pos>=limit)play(false)}
+ }
+ requestAnimationFrame(frame)
+}
+$('toggle').onclick=toggle;$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1)
+$('restart').onclick=start;$('close').onclick=closeBook
+$('open').onclick=()=>{start();$('toggle').focus()}
+window.addEventListener('resize',measure)
+window.addEventListener('keydown',e=>{
+ if(!$('closed').hidden||e.metaKey||e.ctrlKey||e.altKey)return
+ const keys={' ':toggle,ArrowUp:()=>step(-1),ArrowDown:()=>step(1),Home:start,End:()=>seek(limit),Escape:closeBook}
+ if(!Object.hasOwn(keys,e.key))return
+ e.preventDefault()
+ if(!e.repeat||e.key.startsWith('Arrow'))keys[e.key]()
+})
+screenBox.addEventListener('wheel',e=>{
+ if(!$('closed').hidden)return
+ e.preventDefault();seek(pos+e.deltaY*(e.deltaMode?16:0.48))
+},{passive:false})
+start();requestAnimationFrame(frame)
+</script>
+</html>

@@ -94,18 +94,18 @@ func deliver_bread() -> void:
 		)
 		return
 
-	var lines: Array[String] = [
-		"Chú nhận được bánh mì rồi. Cảm ơn cháu nhé.",
-		"Cháu quay lại báo với Cô Lan giúp chú."
-	]
+	QuestManager.set_ready_to_complete(BREAD_QUEST_ID)
+	var reward: int = QuestManager.complete_quest(BREAD_QUEST_ID)
+	var lines: Array[String] = ["Chú nhận được bánh mì rồi. Bánh còn nóng hổi!"]
+	if reward > 0:
+		WalletManager.add_money(reward)
+		lines.append("Cô Lan nhờ chú gửi cháu " + WalletManager.format_vnd(reward) + " tiền công. Cảm ơn cháu nhé!")
+	else:
+		lines.append("Cháu quay lại báo với Cô Lan giúp chú.")
 
 	dialogue_manager.start_dialogue(
 		"Khách hàng",
 		lines
-	)
-
-	QuestManager.set_ready_to_complete(
-		BREAD_QUEST_ID
 	)
 
 

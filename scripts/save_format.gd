@@ -62,6 +62,7 @@ static func is_valid(data: Dictionary, legacy: bool = false) -> bool:
 		or not _nonempty_string(data.get("area_id")) or not _valid_position(data.get("player_position"))
 		or not _valid_facing(data.get("player_facing"))
 		or not _valid_inventory(data.get("inventory"))
+		or (data.has("inventory_layout") and not InventoryManager.valid_layout(data.inventory_layout, data.inventory))
 		or not _integer_in_range(data.get("wallet_balance"), 0.0, WalletManager.MAX_BALANCE)
 		or not QuestManager.can_restore_save_data(data.get("quests"))
 		or not _integer_in_range(data.get("selected_hotbar_index"), 0.0, 8.0)

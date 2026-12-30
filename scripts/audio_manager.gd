@@ -23,6 +23,12 @@ const FOOTSTEP_INTERVAL: float = 0.36
 signal marker_mode_changed(mode: int)
 
 enum MarkerMode { ALL, QUEST, NEARBY, OFF }
+var density := 2
+var chatter := true
+const READING_SPEEDS: Array[float] = [24.0, 45.0, 80.0, 0.0]
+var large_text := false
+var menu_motion := false
+var reading_speed := 1
 
 var _music_volume: float = DEFAULT_MUSIC_VOLUME
 var _sfx_volume: float = DEFAULT_SFX_VOLUME
@@ -40,6 +46,14 @@ var _footstep_timer: float = 0.0
 
 func _ready() -> void:
 	_load_settings()
+	var sync: Variant = _settings.get_value("display", "vsync", "default")
+	if sync is bool and not OS.get_cmdline_args().has("--disable-vsync"):
+		_apply_vsync(sync)
+	_load_reading_options()
+	menu_motion = _settings.get_value("ui", "menu_motion", false) == true
+	var level: Variant = _settings.get_value("environment","density",2)
+	density = level if level is int and level in [0,1,2] else 2
+	chatter = _settings.get_value("environment","chatter",true) != false
 	_apply_bus_volume(MUSIC_BUS, _music_volume)
 	_apply_bus_volume(SFX_BUS, _sfx_volume)
 
@@ -67,6 +81,50 @@ func _ready() -> void:
 	set_process(false)
 	_footstep_player.stream = _load_optional_stream(FOOTSTEP_PATH)
 	_purchase_player.stream = _load_optional_stream(PURCHASE_PATH)
+
+
+func _load_reading_options() -> void:
+	var size_option: Variant = _settings.get_value("ui", "large_text", false)
+	var speed_option: Variant = _settings.get_value("ui", "reading_speed", 1)
+	large_text = size_option is bool and size_option
+	reading_speed = speed_option if speed_option is int and speed_option >= 0 and speed_option < READING_SPEEDS.size() else 1
+
+
+func _apply_vsync(enabled: bool) -> void:
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if enabled else DisplayServer.VSYNC_DISABLED)
+
+
+func set_vsync(enabled: bool) -> void:
+	_apply_vsync(enabled)
+	_settings.set_value("display", "vsync", enabled)
+	_save_settings()
+
+
+func set_menu_motion(enabled: bool) -> void:
+	menu_motion = enabled
+	_settings.set_value("ui", "menu_motion", enabled)
+	_save_settings()
+
+
+func set_reading_options(large: bool, speed: int) -> void:
+	if speed < 0 or speed >= READING_SPEEDS.size():
+		return
+	large_text = large
+	reading_speed = speed
+	_settings.set_value("ui", "large_text", large_text)
+	_settings.set_value("ui", "reading_speed", reading_speed)
+	_save_settings()
+
+
+func set_environment_option(choice: int, option: int) -> void:
+	if option == 0:
+		density = clampi(choice,0,2)
+	else:
+		chatter = choice != 0
+	_settings.set_value("environment","density",density)
+	_settings.set_value("environment","chatter",chatter)
+	_save_settings()
 
 
 func marker_mode() -> int:
@@ -99,6 +157,14 @@ func set_sfx_volume(volume: float) -> void:
 	_sfx_volume = clampf(volume, 0.0, 1.0)
 	_apply_bus_volume(SFX_BUS, _sfx_volume)
 	_save_settings()
+
+
+func pause_menu_music(paused: bool) -> void:
+	_music_player.stream_paused = paused
+
+
+func stop_menu_music() -> void:
+	_music_player.stop()
 
 
 func enter_gameplay() -> void:

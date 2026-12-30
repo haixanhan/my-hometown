@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phố Nhà Mình · Sổ quan sát D10</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:24px 16px 80px;max-width:960px;background:#f7f2e3;color:#193d39;font:16px/1.5 system-ui}
+header,section{border-radius:14px;padding:clamp(16px,3vw,28px);margin:14px 0}
+header{background:#123d38;color:#fffaeb;border-top:6px solid #df9d46}
+h1,h2,p{margin:0 0 10px}h1{font: bold clamp(26px,5vw,40px) Georgia}
+h2{font-size:19px}section{background:#fffdf8;border:1px solid #d6d5c3}
+nav,.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:14px}
+button,input,select,textarea{font:inherit;border:1px solid #839c91;border-radius:7px;padding:9px;color:inherit;background:white}
+input,textarea,select{display:block;width:100%;margin-top:5px}
+button{cursor:pointer;font-weight:650;padding-inline:16px}
+button[aria-pressed=true],button:hover{background:#165348;color:white}
+button:disabled{opacity:.55;cursor:default}
+#status,.gold{color:#ffda89}#timer{font:bold 24px monospace}
+a{color:#145e53}small{display:block;margin-top:10px}
+:focus-visible{outline:3px solid #b75521;outline-offset:2px}
+</style>
+<header>
+<b class="gold">PHỐ NHÀ MÌNH &nbsp; / &nbsp; D10 · 9EEBF5C7</b>
+<h1>Sổ quan sát người chơi</h1>
+<p id="status" aria-live="polite"></p>
+<div id="counts"></div>
+</header>
+<p>Dùng hồ sơ mới cho từng người. Chỉ ghi mã, không ghi thông tin nhận dạng. Để trống nếu chưa quan sát. Ghi 0 khi đã đếm và không có lỗi.</p>
+<nav aria-label="Người chơi"></nav>
+<section>
+<h2 id="heading"></h2>
+<p>“Bạn cứ chơi như khi tự mở game ở nhà. Mình sẽ quan sát trong 15 phút.” Bắt đầu khi nhân vật nhận điều khiển. Không gợi ý đường đi.</p>
+<div class="row"><output id="timer">00:00</output><button id="start">Bắt đầu</button><button id="stamp">Ghi giây đọc bảng</button></div>
+<p id="cue"></p>
+<div class="grid" id="first"></div>
+</section>
+<section>
+<h2>Sau 15 phút</h2>
+<p>“Bạn nghĩ mình đang cần làm gì, và điều gì trong game khiến bạn nghĩ thế?” Sau câu trả lời, yêu cầu tìm đích trên bản đồ rồi quay lại, mua một món và lưu thoát. Nếu chưa mở bảng, thử riêng thao tác thoát.</p>
+<div class="grid" id="after"></div>
+</section>
+<section>
+<h2><a href="journal_ab.html" target="_blank" rel="noopener">Thử hai mẫu sổ ↗</a> · <span id="order"></span></h2>
+<p>Dùng cùng nhiệm vụ. Ghi thời gian và lỗi trước khi hỏi lý do chọn.</p>
+<div class="grid" id="ab"></div>
+</section>
+<div class="row"><button id="download">Xuất cả nhóm ra JSON</button><button id="upload">Nhập JSON</button>
+<input hidden style="display:none" id="file" type="file" accept=".json"></div>
+<small id="storage"></small>
+<script src="closed_beta.js"></script>
+</html>

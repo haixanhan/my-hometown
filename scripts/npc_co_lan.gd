@@ -69,7 +69,7 @@ func start_first_conversation() -> void:
 		"Chào cháu, hôm nay cô đông khách quá.",
 		"Cháu giúp cô giao bánh mì cho khách ở cuối đường nhé?",
 		"Khách mặc áo màu xanh và đang đứng gần công viên.",
-		"Cô gửi cháu 1 ổ bánh mì để giao nhé (banh_mi x1)."
+		"Cô gửi cháu một ổ bánh mì. Chú ấy sẽ đưa tiền công cho cháu luôn nhé."
 	]
 
 	dialogue_manager.start_dialogue(
@@ -124,7 +124,8 @@ func start_finished_conversation() -> void:
 
 	dialogue_manager.start_dialogue(
 		"Cô Lan",
-		lines
+		lines,
+		"NPC_CoLan"
 	)
 
 

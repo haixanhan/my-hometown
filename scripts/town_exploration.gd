@@ -198,7 +198,7 @@ func rest_available() -> bool:
 func rest(id: String) -> String:
 	if not _near(id) or _entries[id]["kind"] != "rest":
 		return "Hãy đến gần ghế để nghỉ."
-	return _life.rest_outdoors()
+	return _life.rest_outdoors(site_position(id))
 
 
 func tea_price() -> int:

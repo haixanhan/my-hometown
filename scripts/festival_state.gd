@@ -3,7 +3,12 @@ extends RefCounted
 signal changed(fest_id: String)
 
 const PATH := "res://data/quests/festival.json"
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
+enum Program { UNSET = -1, BASIC, PARADE, FIREWORKS }
+const PARADE_REPUTATION := 20
+const FIREWORKS_REPUTATION := 50
+const PROGRAM_NAMES := ["Trung thu ấm cúng", "Trung thu rộn ràng", "Trung thu đáng nhớ"]
+var program: int = Program.UNSET
 var party_done := false
 var wish := ""
 const WISHES := ["together", "home", "dream"]
@@ -170,7 +175,13 @@ func active_at(target: String) -> Dictionary:
 	return {}
 
 
-func advance(id: String, step_id: String, option_id: String = "") -> String:
+static func program_for(reputation: int) -> int:
+	if reputation >= FIREWORKS_REPUTATION:
+		return Program.FIREWORKS
+	return Program.PARADE if reputation >= PARADE_REPUTATION else Program.BASIC
+
+
+func advance(id: String, step_id: String, option_id: String = "", reputation: int = -1) -> String:
 	if step_id == "watch":
 		return "Hãy xem hết đêm hội."
 	if id == "fest_14" and step_id == "check_board" and option_id == "wait" and status(id) == ACTIVE and pending_step(id).get("id") == step_id:
@@ -194,6 +205,11 @@ func advance(id: String, step_id: String, option_id: String = "") -> String:
 		var cost: int = int(selected.get("cost", 0))
 		if cost > 0 and not _wallet.spend_money(cost):
 			return "Chưa đủ tiền mua vật liệu. Có thể chọn ngồi dạy bọn trẻ thay vì mua."
+		if step_id == "open_party":
+			if reputation < 0 or program != Program.UNSET:
+				return "Hãy kiểm tra lại chương trình trước khi khai hội."
+			# Freeze before changed emits, including saves taken during the film.
+			program = program_for(reputation)
 		_records[id]["decisions"][step_id] = option_id
 	_records[id]["done"].append(step_id)
 	changed.emit(id)
@@ -259,6 +275,7 @@ func pillar_progress(pillar: String) -> Dictionary:
 func capture() -> Dictionary:
 	return {} if _records.is_empty() and not party_done else {
 		"version": SAVE_VERSION, "records": _records.duplicate(true), "party_done": party_done, "wish": wish,
+		"program": program,
 	}
 
 
@@ -269,20 +286,34 @@ func can_restore(data: Variant) -> bool:
 		return true
 	if data.get("version") == 1:
 		return data.get("responses") is Dictionary and data["responses"].keys().all(func(id: Variant) -> bool: return definitions.has(str(id)))
-	if data.get("version") == SAVE_VERSION:
+	# JSON numbers are floats. Normalize before matching an integer array.
+	var raw: Variant = data.get("version")
+	if not (raw is int or raw is float) or raw != floorf(raw):
+		return false
+	var version := int(raw)
+	if version in [3, SAVE_VERSION]:
 		if not data.get("party_done") is bool or data.get("wish") not in ["", "together", "home", "dream"]:
 			return false
 		if not data.party_done and not data.wish.is_empty():
 			return false
-	if (data.get("version") != 2 and data.get("version") != SAVE_VERSION) or not data.get("records") is Dictionary:
+	if version not in [2, 3, SAVE_VERSION] or not data.get("records") is Dictionary:
 		return false
-	if data.get("version") == SAVE_VERSION and data.party_done and not data.wish.is_empty():
+	if version in [3, SAVE_VERSION] and data.party_done and not data.wish.is_empty():
 		var party: Variant = data.records.get("fest_14")
 		if not party is Dictionary or party.get("done") != ["check_board", "open_party"]:
 			return false
 	for id: Variant in data["records"]:
 		if not definitions.has(str(id)) or not _valid_record(definitions[str(id)], data["records"][id]):
 			return false
+	if version == SAVE_VERSION:
+		var opening: Dictionary = data.records.get("fest_14", {})
+		var confirmed: bool = "open_party" in opening.get("done", [])
+		if confirmed != (opening.get("decisions", {}).get("open_party") in ["now", "later"]) and not data.party_done:
+			return false
+		var level: Variant = data.get("program")
+		if data.party_done or confirmed:
+			return level == Program.BASIC or level == Program.PARADE or level == Program.FIREWORKS
+		return level == Program.UNSET
 	return true
 
 
@@ -300,6 +331,10 @@ func restore(data: Dictionary) -> void:
 	_records.clear()
 	party_done = data.get("party_done", _story.call("did", "start_festival"))
 	wish = data.get("wish", "")
+	# Previous releases always showed the complete program, even at zero sparkle.
+	program = Program.FIREWORKS if party_done else Program.UNSET
+	if data.get("version") == SAVE_VERSION:
+		program = int(data.program)
 	if data.get("version") == 1:
 		for id: Variant in data.get("responses", {}):
 			var quest_id := str(id)
@@ -311,6 +346,7 @@ func restore(data: Dictionary) -> void:
 				}
 		if _records.has("fest_14") and not party_done:
 			_records.fest_14.decisions = {"check_board": "ready", "open_party": "now"}
+			program = Program.FIREWORKS
 		return
 	_records = data.get("records", {}).duplicate(true)
 	# Older builds could mark the board ready without showing the party.
@@ -320,6 +356,8 @@ func restore(data: Dictionary) -> void:
 			old.decisions = {"check_board": "ready", "open_party": "now"}
 		else:
 			_records.erase("fest_14")
+	if data.get("version") != SAVE_VERSION and response("open_party") in ["now", "later"]:
+		program = Program.FIREWORKS
 
 
 func _id(value: Variant) -> bool:

@@ -1,3 +1,33 @@
-build/
+# Godot editor cache and local export credentials
 .godot/
+.import/
+export_credentials.cfg
+
+# Game builds and exported resource packs
+build/*
 *.exe
+*.pck
+
+# Only explicitly prepared Windows playtest files may be added to Git.
+!/build/playtest/
+/build/playtest/*
+!/build/playtest/PhoNhaMinh.exe
+!/build/playtest/PhoNhaMinh.pck
+!/build/playtest/PhoNhaMinh-*-Windows.zip
+
+# Python tools and tests
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Temporary files and local logs
+*.tmp
+*.log
+*.swp
+*~
+
+# OS metadata
+.DS_Store
+Thumbs.db
+Desktop.ini

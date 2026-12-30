@@ -81,6 +81,13 @@ func restore_streaming_state(state: Dictionary) -> void:
 	_speaking = state["speaking"]
 
 
+var _glance := 0.0
+
+
+func glance_at_player() -> void:
+	_glance = 2.6
+
+
 func greet_customer() -> void:
 	if _activity != ROUTINES.Activity.WORK or _is_interacting() or not is_playing():
 		return
@@ -93,6 +100,12 @@ func _gesture(kind: String, facing: StringName) -> StringName:
 
 
 func _process(delta: float) -> void:
+	if _glance>0:
+		_glance = maxf(0,_glance-delta)
+		if _activity==ROUTINES.Activity.WORK and not _is_interacting():
+			_play_pose(_facing_player())
+			_work_wait = 0.5
+			return
 	if _is_interacting():
 		_speaking = true
 		offset = _rest_offset
@@ -102,6 +115,9 @@ func _process(delta: float) -> void:
 		return
 	if _activity == ROUTINES.Activity.REST and sprite_frames.has_animation(&"rest_down"):
 		_speaking = false
+		# Preserve paused loops across streaming. Finished work and wave poses still transition.
+		if not is_playing() and (animation.begins_with("idle_") or animation.begins_with("rest_")):
+			return
 		_play_pose(_gesture("rest", animation))
 		return
 	if animation.begins_with("rest_"):

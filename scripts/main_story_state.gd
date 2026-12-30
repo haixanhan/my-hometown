@@ -20,6 +20,27 @@ var tracked_target: String = ""
 var _responses: Dictionary = {}
 var party_guard: Callable
 var _legacy_status: Callable
+# Session-only hint. Continue always has a permanent meeting point.
+var photo_meeting := false
+var p7 := preload("res://scripts/p7_state.gd").new()
+const NOTES := ["market_list", "recipe_mai", "recipe_hanh", "photo_school", "photo_field",
+	"photo_river", "yard_lan", "yard_sau", "recipe_sau"]
+var notes: Array[String] = []
+
+
+func remember(id: String) -> void:
+	if id in NOTES and not notes.has(id) and not did(id):
+		notes.append(id)
+		changed.emit("")
+
+
+func step_data(id: String) -> Dictionary:
+	for quest: Dictionary in quests:
+		for stage: Dictionary in quest.stages:
+			for step: Dictionary in stage.get("steps", []):
+				if step.id == id:
+					return step
+	return {}
 
 
 func configure(legacy: Dictionary, status: Callable) -> bool:
@@ -58,6 +79,11 @@ func configure(legacy: Dictionary, status: Callable) -> bool:
 				continue
 			if not stage.get("steps") is Array or int(stage.get("need", 0)) not in range(1, stage["steps"].size() + 1):
 				return false
+			if stage.has("group_hud"):
+				var hints: Variant = stage["group_hud"]
+				var count := mini(int(stage["need"]), stage["steps"].size() - 1)
+				if not hints is Array or hints.size() != count or not hints.all(_text):
+					return false
 			var first: Variant = stage["steps"][0]
 			var tray_stage: bool = first is Dictionary and first.has("tray")
 			if tray_stage and int(stage["need"]) != stage["steps"].size():
@@ -82,6 +108,8 @@ func configure(legacy: Dictionary, status: Callable) -> bool:
 
 func _valid_step(step: Variant, ids: Dictionary, locations: Dictionary) -> bool:
 	if not step is Dictionary or not locations.has(step.get("target")):
+		return false
+	if step.has("hud") and not _text(step["hud"]):
 		return false
 	for key: String in ["id", "title", "text", "action"]:
 		if not _text(step.get(key)):
@@ -122,9 +150,14 @@ func current() -> Dictionary:
 					return {"quest": quest, "legacy": stage["legacy"], "text": stage["text"], "steps": []}
 				continue
 			var pending: Array = stage["steps"].filter(func(step: Dictionary) -> bool: return not _responses.has(step["id"]))
-			var remains: int = int(stage["need"]) - (stage["steps"].size() - pending.size())
+			var done: int = stage["steps"].size() - pending.size()
+			var remains: int = int(stage["need"]) - done
 			if remains > 0:
-				return {"quest": quest, "steps": pending, "remaining": remains}
+				var current := {"quest": quest, "steps": pending, "remaining": remains,
+					"intro": stage == quest["stages"].front() and done == 0}
+				if pending.size() > 1 and stage.has("group_hud"):
+					current["group_hud"] = stage["group_hud"][done]
+				return current
 	return {}
 
 
@@ -134,6 +167,11 @@ func response(id: String) -> String:
 
 func did(id: String) -> bool:
 	return _responses.has(id)
+
+
+func helped_market_stalls() -> bool:
+	# Any two stalls in story_04 unlock the neighborhood's optional errands.
+	return int(did("help_greens")) + int(did("help_dry")) + int(did("help_fish")) >= 2
 
 
 func document_notes(document: String) -> PackedStringArray:
@@ -169,9 +207,15 @@ func set_tracked(value: bool, target: String = "") -> void:
 
 
 func capture() -> Dictionary:
-	return {} if _responses.is_empty() and not tracked else {
+	var past := p7.capture()
+	var result := {} if _responses.is_empty() and not tracked and notes.is_empty() and past.is_empty() else {
 		"version": SAVE_VERSION, "responses": _responses.duplicate(), "tracked": tracked, "target": tracked_target,
 	}
+	if not notes.is_empty():
+		result.notes = notes.duplicate()
+	if not past.is_empty():
+		result.p7 = past
+	return result
 
 
 func can_restore(data: Variant, core: Dictionary) -> bool:
@@ -179,6 +223,12 @@ func can_restore(data: Variant, core: Dictionary) -> bool:
 		return false
 	if data.is_empty():
 		return true
+	if data.has("notes"):
+		if not data.notes is Array or data.notes.size() > NOTES.size():
+			return false
+		for key in data.notes:
+			if not key is String or key not in NOTES or data.notes.count(key) != 1:
+				return false
 	var version: Variant = data.get("version")
 	if version != 1 and version != 2 and version != 3 and version != 4 and version != SAVE_VERSION:
 		return false
@@ -211,6 +261,9 @@ func can_restore(data: Variant, core: Dictionary) -> bool:
 
 
 func restore(data: Dictionary) -> void:
+	photo_meeting = false
+	p7.restore(data.get("p7"))
+	notes.assign(data.get("notes", []))
 	_responses = _restored_responses(data)
 	tracked = data.get("tracked", false)
 	tracked_target = data.get("target", "")

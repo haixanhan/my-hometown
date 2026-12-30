@@ -183,14 +183,39 @@ def deck(d,n):
             d.point((x+2,y+2),"#f6daaf")
 
 
+LANES = {"concrete":"#bdb09a", "gravel":"#bf996b", "shoulder":"#cba46e"}
+
+
+def lane(d,kind,n):
+    # Small groups of aggregate, with open ground around the player.
+    paved = kind=="concrete"
+    sun,shade = ("#d9cbb1","#a79989") if paved else ("#ebc285","#a67950")
+    if n in (0,3,7,10):
+        patch(d,3,4+n,22,7,"#b6a995" if paved else "#b98e61",n%2)
+    for j in range(4 if paved else 13 if kind=="gravel" else 7):
+        x,y = 2+(n*17+j*11)%27, 3+(n*5+j*j*3+j)%26
+        d.line((x,y,x+j%3,y),shade)
+        d.line((x,y-1,x+j%2,y-1),sun)
+    if paved and n in (2,9):
+        d.line([(4,20),(10,17),(13,17),(16,13),(21,12),(24,9)],"#978878")
+        d.line((14,16,19,18),"#a49885")
+        d.line((5,21,10,18),sun)
+    if kind=="gravel" and n%3:
+        stone(d,8+n,12+n)
+    if kind=="shoulder" and n%4==1:
+        tuft(d,8+n,19,n)
+
+
 @lru_cache(None)
 def tile(kind,n):
     bases = {"grass":GRASS,"earth":EARTH,"water":WATER,"asphalt":TAR,"young":"#648c71",
              "ripe":"#929447","pier":"#8c513b","bridge":"#8c513b","court":"#749786"}
-    base = bases.get(kind) or PAVEMENT[kind][1]
+    base = bases.get(kind) or LANES.get(kind) or PAVEMENT[kind][1]
     im = Image.new("RGB",(32,32),base)
     d = ImageDraw.Draw(im)
-    if kind in PAVEMENT:
+    if kind in LANES:
+        lane(d,kind,n)
+    elif kind in PAVEMENT:
         paving(d,kind,n)
     elif kind in ("young","ripe"):
         rice(d,n,kind=="ripe")

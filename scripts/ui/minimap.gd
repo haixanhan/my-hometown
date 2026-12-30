@@ -135,6 +135,13 @@ func _draw_symbols() -> void:
 		var offset: Vector2 = (_map.landmarks[id]["position"] - origin) * SCALE
 		if offset.length() < MAP_RADIUS - 7.0:
 			SYMBOLS.marker(_overlay, (CENTER + offset).round(), MAP_DATA.landmark_kind(id))
+	for bench: Vector2 in _map.rest_spots.values():
+		var relative := (bench - origin) * SCALE
+		if _is_inside_face(bench - origin):
+			SYMBOLS.marker(_overlay, (CENTER + relative).round(), "bench", _map.rest_used)
+	if _map.courier.is_finite():
+		var delivery: Vector2 = (_map.courier - origin) * SCALE
+		SYMBOLS.marker(_overlay, (CENTER + delivery.limit_length(34)).round(), "courier")
 	var markers: Array[Dictionary] = _map.quest_markers()
 	for quest: Dictionary in markers:
 		var offset: Vector2 = (quest["position"] - origin) * SCALE

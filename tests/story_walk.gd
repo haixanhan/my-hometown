@@ -2,7 +2,9 @@ extends "res://tests/main_story_smoke.gd"
 
 # Input-driven walk. Use a fresh APPDATA matching MYHOMETOWN_WALK_ROOT.
 # MYHOMETOWN_ROUTE: main, market, or resume. Never use --fixed-fps for timing.
+# Optional -- --mixed holds Shift for the first 256 px of each 1,024 px on footpaths.
 const CELL := 8
+const ITEMS = preload("res://scripts/item_database.gd")
 const KEYS: Array[StringName] = [&"ui_right", &"ui_left", &"ui_down", &"ui_up"]
 
 var _grid := AStarGrid2D.new()
@@ -13,6 +15,9 @@ var _cat_wait: int = 0
 var _side_ms: int = 0
 var _maps: int = 0
 var _route: String
+var _travel_meals := 0
+var _mixed := false
+var _sprint_distance := 0.0
 var _earned := 0
 var _report: FileAccess
 var _text_ms := 0
@@ -23,6 +28,9 @@ func _run() -> void:
 	var sandbox: String = OS.get_environment("MYHOMETOWN_WALK_ROOT").replace("\\", "/").trim_suffix("/")
 	var directory: String = ProjectSettings.globalize_path("user://").replace("\\", "/")
 	_route = OS.get_environment("MYHOMETOWN_ROUTE")
+	_mixed = "--mixed" in OS.get_cmdline_user_args()
+	# Run the main route without buying food. Keep the shopping check on side routes.
+	_travel_meals = 0 if _route == "main" else 4
 	if not sandbox.contains("pacing-test-") or not directory.begins_with(sandbox + "/") or FileAccess.file_exists(SAVE) or _route not in ["main", "market", "resume"]:
 		push_error("Use an isolated, empty pacing-test- profile and a known route.")
 		quit(2)
@@ -98,7 +106,13 @@ func _run() -> void:
 	_check(_state.response("join_festival") == ("play" if play else "share"), "After-party activity.")
 	_check(_quests.slice.status("q04") == (0 if _route == "main" else 3), "Parcel status.")
 	var wallet: Node = root.get_node("WalletManager")
-	var expected := _earned + 45000 + (0 if _route == "main" else 27000)
+	var meals := _travel_meals * int(ITEMS.get_definition("banh_bao")["price"])
+	var energy: int = _game.player.life_rpg.state.energy
+	_mark("energy=%d travel_meals=%d sprint_px=%d" % [energy, _travel_meals, _sprint_distance])
+	if _mixed and _route == "main":
+		_check(_sprint_distance > 0.22 * _distance and _sprint_distance < 0.28 * _distance, "Run about one quarter of the route")
+		_check(energy == 100 - floori(_sprint_distance / 192.0), "Only sprint distance costs energy on the main route")
+	var expected := _earned + 45000 + (0 if _route == "main" else 27000) - meals
 	_check(wallet.get_balance() == expected, "Core, parcel and board payments.")
 	if not _failures:
 		await _board()
@@ -137,6 +151,8 @@ func _mark(label: String) -> void:
 func _record_motion(previous: Vector2) -> void:
 	var current: Vector2 = _game.player.global_position
 	_distance += previous.distance_to(current)
+	if Input.is_physical_key_pressed(KEY_SHIFT):
+		_sprint_distance += previous.distance_to(current)
 	var a := Vector2i((previous / 16.0).floor())
 	var b := Vector2i((current / 16.0).floor())
 	if a != b:
@@ -212,6 +228,9 @@ func _festival() -> void:
 		await _choose("Nhận · " + quest.title)
 		await _key(KEY_ESCAPE)
 		for step: Dictionary in quest.steps:
+			if fest.pending_step(quest.id).get("id") != step.id:
+				_check(step.id in _state.notes, "Only skip a heard story")
+				continue
 			if _failures:
 				return
 			if _activities.get("_selected") != step.target:
@@ -238,16 +257,20 @@ func _festival() -> void:
 	await _point("festival")
 	await _choose("Xem Bảng Chuẩn bị")
 	await _choose("Đã đủ mọi thứ")
-	await _choose("Đợi tới 19 giờ" if _route == "market" else "Khai hội ngay")
+	var wait_label := "Đợi tới 19 giờ" if _game.world_clock.get_minutes() < 19 * 60 else "Đợi thêm 30 phút"
+	await _choose(wait_label if _route == "market" else "Khai hội ngay")
 	_mark("film")
 	var start_ms := Time.get_ticks_msec()
 	var stages: Array[int] = []
 	while _story.film != null:
+		if _story.film.stage == 5 and _story.film.photo.scene.countdown < 0:
+			await _key(KEY_SPACE)
 		if not stages.has(_story.film.stage):
 			stages.append(_story.film.stage)
 		await process_frame
 	_film_ms = Time.get_ticks_msec() - start_ms
-	_check(stages == [0, 1, 2, 3, 4, 5], "Six scenes in order")
+	var expected := [0, 1, 4, 5] if _game.get_node("LifeRpg").reputation() < 20 else [0, 1, 2, 3, 4, 5]
+	_check(stages == expected, "Festival scenes follow reputation")
 	_check(fest.response("open_party") == ("later" if _route == "market" else "now"), "Opening time")
 	_check(fest.party_done, "Group photo completes party")
 	_mark("party_done")
@@ -275,6 +298,8 @@ func _visit(step: Dictionary, assignment: String, play: bool) -> void:
 		for option: Dictionary in step["options"]:
 			if option["id"] == choice:
 				label = option["label"]
+	if step.id == "park_tuan":
+		label = "Nhận lời tìm mèo ngay cùng Tuấn"
 	await _choose(label)
 	if step["id"] == "join_festival":
 		if play:
@@ -327,7 +352,18 @@ func _walk_to(position: Vector2, tolerance: float) -> void:
 	var start: Vector2 = _game.player.global_position
 	var path: PackedVector2Array = _grid.get_point_path(_sample(start), _sample(position))
 	_check(not path.is_empty(), "Physical walking route from %s to %s" % [start, position])
+	var running := false
 	for target: Vector2 in path:
+		if _mixed:
+			var sprint := fposmod(_distance, 1024.0) < 256.0
+			if sprint != running:
+				_hold_shift(sprint)
+				running = sprint
+		# Eat from the hotbar on long trips, including after Continue.
+		if _game.player.life_rpg.state.energy <= 66 and _game.screen_ui.get_selected_item_id() == "banh_bao":
+			await _key(KEY_1 + _game.screen_ui.get_selected_hotbar_index())
+			await create_timer(2.05).timeout
+			_mark("meal")
 		for step: int in 12:
 			var delta: Vector2 = target - _game.player.global_position
 			if delta.length() < 3.8:
@@ -341,6 +377,8 @@ func _walk_to(position: Vector2, tolerance: float) -> void:
 			_record_motion(previous)
 			for action: StringName in KEYS:
 				Input.action_release(action)
+	if running:
+		_hold_shift(false)
 	_check(_game.player.global_position.distance_to(position) < tolerance, "Reach physical position %s (at %s)" % [position, _game.player.global_position])
 	await _wait(0.13)
 
@@ -367,26 +405,38 @@ func _legacy(id: String) -> void:
 		await _key(KEY_E)
 		var shop: Control = _game.get_node("UI/ScreenUI/ShopWindow")
 		await _activate(shop.get("_buy_buttons")["nuoc_mam"])
+		for i in _travel_meals:
+			await _activate(shop.get("_buy_buttons")["banh_bao"])
+		_check(root.get_node("InventoryManager").get_item_quantity("banh_bao") == _travel_meals, "Check food for the walk.")
 		await _key(KEY_ESCAPE)
 		await _talk("NPC_BaSau")
 		return
 	if id != CAT:
 		await _talk("NPC_CoLan")
 		await _talk("NPC_KhachHang")
-		await _talk("NPC_CoLan")
 		return
-	await _talk("NPC_BacTu")
+	if _quests.get_quest_status(id) == 0:
+		await _talk("NPC_BacTu")
 	var cat: CharacterBody2D = _game.lost_cat
-	await _go(cat.global_position)
+	# Approach from inside the loop, then cut across the bend during a burst.
+	await _go(cat.global_position.move_toward(_story.points["park"].global_position, 96.0))
+	var running := false
 	for frame: int in 1600:
-		var delta: Vector2 = cat.global_position - _game.player.global_position
 		if _game.interaction_manager.get_prompt_target() == cat.interaction_area:
 			await _key(KEY_E)
 			await _finish_dialogue()
 			if cat.is_following:
 				break
-		if frame % 90 == 89:
-			await _go(cat.global_position)
+		var target := cat.global_position
+		var burst: float = cat.get("_burst_left")
+		if burst > 0.0:
+			var lead := minf(160.0, burst * cat.get_script().FLEE_SPEED)
+			target = cat._sample_route(cat.get("_route_offset") + lead * cat.get("_route_direction"))
+		var delta: Vector2 = target - _game.player.global_position
+		var sprint := burst > 0.0 or delta.length() < 100.0
+		if running != sprint:
+			_hold_shift(sprint)
+			running = sprint
 		if absf(delta.x) > 4:
 			Input.action_press(KEYS[0] if delta.x > 0 else KEYS[1])
 		if absf(delta.y) > 4:
@@ -396,6 +446,7 @@ func _legacy(id: String) -> void:
 		_record_motion(previous)
 		for action: StringName in KEYS:
 			Input.action_release(action)
+	_hold_shift(false)
 	_check(cat.is_following, "Physically caught the cat.")
 	await _go(_game.get_node("NPC_BacTu").position + Vector2(0, 24))
 	var waiting: int = Time.get_ticks_msec()
@@ -405,6 +456,15 @@ func _legacy(id: String) -> void:
 		await physics_frame
 	_cat_wait += Time.get_ticks_msec() - waiting
 	await _talk("NPC_BacTu")
+
+
+func _hold_shift(pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.keycode = KEY_SHIFT
+	event.physical_keycode = KEY_SHIFT
+	event.shift_pressed = pressed
+	event.pressed = pressed
+	Input.parse_input_event(event)
 
 
 func _npc(id: String) -> void:

@@ -21,6 +21,8 @@ var prompt_rest_position: Vector2
 var prompt_tween: Tween
 var _player: CharacterBody2D
 var _shown_target: Area2D
+var notices: Label
+var guidance: Node
 
 
 func _ready() -> void:
@@ -137,8 +139,13 @@ func get_prompt_target() -> Area2D:
 		var anchor: Vector2 = _anchor(candidate)
 		var offset: Vector2 = anchor - origin
 		var score: float = offset.length() - facing.dot(offset.normalized()) * FACING_WEIGHT
-		if door:
+		if candidate.is_in_group("street_toy"):
+			score += 1000.0
+		elif door:
 			score -= 1000.0
+		elif candidate.is_in_group("paid_delivery"):
+			# Keep a waiting order reachable even beside a job board or shop counter.
+			score -= 100.0
 		elif candidate.has_method("is_quest_interaction") and candidate.call("is_quest_interaction"):
 			score -= QUEST_WEIGHT
 		if score < best and _has_clear_path(candidate, origin, anchor):

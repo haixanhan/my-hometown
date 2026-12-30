@@ -1,5 +1,39 @@
 # Đêm Rằm ở sân chung · Một Góc Phố Nhỏ
 
+## Danh tiếng và chương trình Đêm Rằm
+
+Từ 27/12/2026, chương trình phụ thuộc vào **danh tiếng tổng** lúc người chơi
+chọn giờ khai hội ở sân chung. Năm mục chuẩn bị, 15 nhiệm vụ và tiền thưởng
+giữ nguyên. Các ghi chép F1–F6 dưới đây mô tả phiên bản trước thay đổi này.
+
+| Điểm | Chương trình | Ảnh trong game |
+|---|---|---|
+| 0–19 | Trung thu ấm cúng. Thắp đèn, ăn cỗ, gửi điều ước và chụp ảnh. | [Mâm cỗ](../screenshots/mid_autumn/rep_19_banquet.png) · [Ngắm trăng](../screenshots/mid_autumn/rep_19_moonlight.png) |
+| 20–49 | Trung thu rộn ràng. Ba em nhỏ cầm pháo bông chạy quanh sân sau bữa ăn, rồi đến rước đèn, múa lân và gõ trống. | [Bảng chuẩn bị](../screenshots/mid_autumn/rep_20_board.png) · [Pháo bông trong sân](../screenshots/mid_autumn/rep_20_sparkler_run.png) · [Múa lân](../screenshots/mid_autumn/rep_20_lion_dance.png) |
+| Từ 50 | Trung thu đáng nhớ. Giữ các tiết mục mức 2, thêm pháo hoa, thả đèn trời và lời cảm ơn của Tuấn. | [Pháo hoa](../screenshots/mid_autumn/rep_50_fireworks.png) · [Thả đèn trời](../screenshots/mid_autumn/rep_50_watch_sky.png) |
+
+Hai hoạt cảnh nằm trong đoạn mâm cỗ và đoạn gửi điều ước. Khi bật
+`--reduced-fx`, mỗi que pháo bông có ít tia sáng hơn và bầu trời có ít đèn hơn.
+
+Trong cảnh **Mâm cỗ chung**, ba bàn ăn đặt trước bàn trà và quầy bánh.
+Mức 1 có [chín khách ngồi ăn](../screenshots/mid_autumn/rep_19_banquet.png).
+Từ mức 2, bàn giữa đón thêm một người. Bà Sáu mời trà, các bàn lần lượt
+[nâng chén chúc nhau](../screenshots/mid_autumn/rep_50_toast.png).
+Các bàn chỉ xuất hiện trong cảnh ăn cỗ, dành lại khoảng sân cho trẻ em và đội lân.
+
+Nhấn **J** mở Bảng Chuẩn bị. Thanh tiến độ chỉ số điểm tới mốc kế tiếp.
+Chọn **Chuẩn bị thêm** để ra ngoài làm việc. Nếu bị chủ vườn bắt khi hái quả,
+điểm phạt có thể làm giảm quy mô hội. Cả hai lựa chọn giờ đều chốt chương trình.
+Tiếp tục từ giữa phim sẽ chiếu lại từ đầu theo mức đã chốt. Xem lại sau khi
+hoàn thành vẫn giữ mức này. Điểm Rực rỡ quyết định trang trí độc lập với chương trình.
+
+Trên Godot 4.7.2, chạy `tests/festival_party_smoke.gd` với `--headless --fixed-fps 60`
+trong hồ sơ trống có tên bắt đầu bằng `story-test-`. Đặt `APPDATA` và
+`MYHOMETOWN_STORY_TEST_ROOT` cùng trỏ tới thư mục đó. Kiểm tra 0, 19, 20, 49,
+50 và 80 điểm, hoãn khai hội, phạt sát ngưỡng, tải giữa phim và xem lại.
+Kết quả mong đợi là `F5 party smoke failures: 0`. Để chụp lại ảnh minh họa,
+chạy có cửa sổ trong hồ sơ trống mới và thêm `-- --reputation` cuối lệnh.
+
 ## EXECUTION STATE
 
 | Trường | Kết quả ngày 22/12/2026 |

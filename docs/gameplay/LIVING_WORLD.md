@@ -50,6 +50,122 @@ vũng nước và chó, mèo cảnh tiếp tục dùng các tuyến và hiệu �
 trời hiện có. **F3** trong bản debug hiển thị số xe đang chạy, số đang
 hiện hình và giới hạn xe mới theo thời điểm.
 
+## Gà và vịt
+
+Từ 06:00 đến trước 19:00, khi mưa dưới 0,65, có thể gặp đàn gà hoặc vịt
+trong vườn ở Ngoại ô, ven Cánh đồng và Bờ sông. Vịt còn bơi ở sông Xóm Vườn
+và gần bến thuyền. Mỗi đàn có 2–4 con, tối đa một đàn trên cạn và một đàn
+dưới nước trong vùng nhìn. Con non đi theo đường con lớn vừa đi qua.
+
+[Đàn gà trong vườn](../screenshots/wildlife/garden_fowl.png) ·
+[Vịt trên cạn](../screenshots/wildlife/meadow_fowl.png) ·
+[Cầu gỗ](../screenshots/wildlife/bridge_fowl.png) ·
+[Bến thuyền](../screenshots/wildlife/river_fowl.png)
+
+`StreetLife` cập nhật [GardenFlocks](../../scripts/garden_flocks.gd) theo camera.
+Các đàn chỉ được vẽ, dùng bộ sinh số ngẫu nhiên riêng và được dọn khi đổi khu.
+Không có va chạm, tương tác, thay đổi danh tiếng hay trạng thái lưu.
+Chạy `python -B tools/generate_poultry.py` để tái tạo 56 khung pixel 32×24.
+Chạy `tests/garden_flocks_smoke.gd` trong hồ sơ Phase 8 riêng. Thêm
+`-- --capture` ở cuối lệnh Godot có cửa sổ để cập nhật bốn ảnh trên.
+Kết quả mong đợi là `Poultry smoke failures: 0`.
+
+## Người đi đường và lời thoại
+
+![Sân thể dục giờ ra chơi](../screenshots/ambient/playground.gif)
+
+[Sân trường](../screenshots/ambient/school.png) ·
+[Công viên](../screenshots/ambient/park.png) ·
+[Bong bóng thoại](../screenshots/ambient/talk.png) ·
+[Khu phố](../screenshots/ambient/neighbor.png) ·
+[Cài đặt](../screenshots/ambient/settings.png)
+
+Chạy F5 và chọn Chơi mới hoặc Tiếp tục. Thử đứng cách người đi đường
+khoảng ba đến năm ô, tránh đứng sát cửa hoặc NPC có lời nhắc tương tác.
+Mở Cài đặt trong menu chính hoặc nhấn Esc trong game để đổi **Mật độ môi
+trường** giữa Thấp, Vừa và Cao, hoặc tắt **Hội thoại đời thường**. Hai
+tùy chọn lưu vào `user://settings.cfg`. Mặc định là Cao và Bật.
+
+| Nơi quan sát | Thời điểm trong game | Hoạt động |
+|---|---|---|
+| Trường học | Ngày 1–5 mỗi tuần, 06:00–07:15, 08:45–09:15, 11:00–11:45, 13:00–13:30, 15:00–15:30, 16:30–17:30 | Học sinh đeo cặp, phụ huynh, nhóm chơi cầu lông, đá cầu, đá bóng, đuổi bắt, nhảy dây hoặc thổi bong bóng. |
+| Công viên | Cuối tuần từ 06:15 đến trước 18:50. Ngày thường trước giờ học, buổi trưa và sau 16:30 | Trẻ em chơi theo nhóm, người chạy bộ, đọc sách hoặc tập thể dục. |
+| Khu phố và Chợ | Buổi sáng ít mưa | Người xách giỏ, hàng rong, lời rao theo mặt hàng và hàng xóm trò chuyện. |
+| Trung tâm, Bến xe | Ban ngày | Người đi làm, hành khách kéo vali và khách chụp ảnh. |
+| Cánh đồng, Ngoại ô, Bờ sông | Sáng và chiều | Người mang rau, đi bộ, ngắm sông và côn trùng bay. |
+
+[PedestrianManager](../../scripts/pedestrian_manager.gd) sử dụng 24 mẫu nhân vật
+với hai phiên bản hình ảnh. Các nhóm di chuyển trên 95 tuyến dựng sẵn từ
+bản đồ. Tối đa 10 nhân vật nền được tái sử dụng, kể cả trong lúc mờ dần.
+Số nhân vật được chọn giảm khi mưa, gần quán phở, khách chợ hoặc khi diễn
+ra hội. Họ nhường đường, không có thân va chạm hoặc vùng tương tác, không
+thêm chấm lên bản đồ, không lưu vào tiến độ hay lưu bút.
+
+[Các cảnh tình cờ](../../scripts/street_encounters.gd) gồm đàn bướm bay lên,
+chó đuổi bướm, trẻ chạy theo bóng, người dừng che mưa, hàng xóm chào nhau,
+trẻ chạy tới xe kem, nón bay, chim bay lên, khách chụp ảnh và giũ ô sau mưa.
+Các cảnh xuất hiện theo tình huống, mỗi lần một cảnh. Tiếng chuông xe kem
+dùng kênh Hiệu ứng. Tiếng rao là chữ trong bong bóng.
+
+[Kho lời thoại](../../data/world/ambient_dialogue.json) gồm 200 mục, trong đó
+có những đoạn hai người nói luân phiên. [AmbientDialogue](../../scripts/ambient_dialogue.gd)
+chỉ đọc trạng thái truyện, thời tiết và sinh hoạt. Một bong bóng có tối đa
+hai dòng, hiện khoảng 2,5–3,5 giây ở khoảng cách 60–220 px. Sau mỗi lượt
+có khoảng nghỉ 12–25 giây. Khi có lời nhắc tương tác, cửa sổ, hội thoại
+chính hoặc bản đồ, bong bóng ẩn đi. Không cần nhấn phím để đọc.
+
+### Kiểm tra và dựng lại
+
+F3 trong bản debug hiển thị số người đi bộ, sinh vật và lời thoại. Kiểm tra
+ở độ phân giải 640×360 rồi đi qua ranh giới hai khu, vào nhà và quay ra.
+Không cần chỉnh scene trong Editor. Ảnh động phía trên được ghi trong
+Godot, phóng camera 2×, ẩn HUD và cố định hai môn chơi để dễ đối chiếu.
+Khi chơi bình thường các nhóm chọn hoạt động ngẫu nhiên.
+
+Sau khi đổi bản đồ và biên dịch chunk, chạy
+`python -B tools/generate_pedestrian_routes.py`. Thêm `--check` để phát
+hiện dữ liệu cũ. Hai công cụ `tools/generate_ambient_cast.py` và
+`tools/generate_field_insects.py` dựng lại bộ hình và chuông tại máy.
+
+Chạy kiểm tra bằng Godot 4.7.2 với hồ sơ riêng trong PowerShell.
+
+```powershell
+$d = Join-Path ([IO.Path]::GetTempPath()) ('story-test-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $d | Out-Null
+$env:APPDATA = $d
+$env:MYHOMETOWN_STORY_TEST_ROOT = $d
+godot --headless --fixed-fps 60 --path . --script tests/ambient_smoke.gd
+```
+
+Kiểm tra Output có `Outdoor world ready.`, `Routes 95 points 1061`,
+chín dòng `probe` và `Ambient failures: 0`. Muốn ghi hình, chạy lại
+với thư mục mới, thay `--headless` bằng `--resolution 640x360` và thêm
+`-- --roll` cuối lệnh. Ảnh được ghi trong thư mục thử.
+
+## Bướm, chuồn chuồn và ếch
+
+Năm kiểu bướm và bốn kiểu chuồn chuồn xuất hiện từ 06:00 đến trước
+19:00 ở cả chín khu khi mưa dưới 0,65. Chúng bay tránh khi người chơi
+đến gần trong một ô. Ngoài đồng và ngoại ô còn có ếch. Trong phố,
+côn trùng có thể đậu trên vỉa hè thoáng. Buổi tối có thêm đom đóm ở trường.
+
+Ở Cánh đồng Bàu Sen và Ngoại ô, quan sát ruộng lúa và bãi cỏ cạnh đàn
+trâu bò. Từ 06:00 đến trước 19:00 khi mưa dưới 0,65, tối đa năm con
+xuất hiện trong vùng nhìn. Bướm lượn, chuồn chuồn bay nhanh rồi dừng
+trên không. Ếch co chân, bật nhảy rồi nghỉ từ một đến ba giây. Đêm
+hoặc mưa lớn chỉ còn tối đa hai con ếch sau khi côn trùng mờ đi.
+
+[FieldWildlife](../../scripts/field_wildlife.gd) dùng bộ sinh số ngẫu
+nhiên riêng, chọn điểm trên các ô lúa, cỏ hoặc vỉa hè đã nạp, tránh lòng đường,
+công trình và đạo cụ cứng. Mỗi con tồn tại 9–17 giây nếu còn gần
+camera. Khi rời khu, danh sách được dọn và không ghi vào save. Không
+có va chạm, phần thưởng hay tương tác. Bộ đếm chim chạy một lần mỗi
+khung đủ điều kiện, độc lập với số sinh vật ở đồng.
+
+[Xem chuyển động phóng lớn](../screenshots/wildlife/motion.gif) ·
+[Đối chiếu đồng lúa](../screenshots/wildlife/fields.png) ·
+[Đối chiếu đồng cỏ, mưa tối và phố](../screenshots/wildlife/meadow.png)
+
 [Lệnh kiểm thử Phase 8](../../AGENTS.md#phase-8-verification)
 
 ## Không khí ngoài trời

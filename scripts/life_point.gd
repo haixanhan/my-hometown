@@ -9,7 +9,7 @@ var _interaction: Node
 var _lantern_phase: float = 0.0
 
 
-func configure(point_id: String, label: String, player: CharacterBody2D, interaction: Node) -> void:
+func configure(point_id: String, label: String, player: CharacterBody2D, interaction: Node, radius := 23.0) -> void:
 	id = point_id
 	title = label
 	_player = player
@@ -19,11 +19,13 @@ func configure(point_id: String, label: String, player: CharacterBody2D, interac
 	monitorable = false
 	var collider := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
-	circle.radius = 23.0
+	circle.radius = radius
 	collider.shape = circle
 	add_child(collider)
-	body_entered.connect(_on_enter)
-	body_exited.connect(_on_exit)
+	if not body_entered.is_connected(_on_enter):
+		body_entered.connect(_on_enter)
+	if not body_exited.is_connected(_on_exit):
+		body_exited.connect(_on_exit)
 	set_process(false)
 
 

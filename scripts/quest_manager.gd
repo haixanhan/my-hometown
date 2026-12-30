@@ -137,6 +137,8 @@ func complete_quest(quest_id: String) -> int:
 	_states[quest_id]["status"] = QuestStatus.COMPLETED
 	_record_quest_update(quest_id)
 	_log_transition(quest_id, QuestStatus.COMPLETED)
+	if quest_id == "buy_fish_sauce":
+		InventoryManager.grant_ticket()
 
 	quest_updated.emit(
 		quest_id,
@@ -190,7 +192,7 @@ func _log_transition(quest_id: String, new_status: int) -> void:
 			QuestStatus.ACTIVE:
 				print("Đã nhận nhiệm vụ: ", _definitions[quest_id]["title"])
 			QuestStatus.READY_TO_COMPLETE:
-				print("Đã giao bánh mì. Hãy quay lại gặp Cô Lan.")
+				print("Đã giao bánh mì.")
 			QuestStatus.COMPLETED:
 				print("Đã hoàn thành nhiệm vụ: ", _definitions[quest_id]["title"])
 				print("Phần thưởng: ", int(_definitions[quest_id]["reward_money"]), " đồng")
@@ -250,6 +252,18 @@ func get_earned_reputation(region: String = "") -> int:
 		if _states[id]["status"] == QuestStatus.COMPLETED and (region.is_empty() or definition.get("reputation_region") == region):
 			total += int(definition.get("reputation_reward", 0))
 	return total + (slice.reputation(region) if slice != null else 0)
+
+
+func core_reward_summary(id: String) -> String:
+	if not _definitions.has(id):
+		return ""
+	var quest: Dictionary = _definitions[id]
+	var parts := PackedStringArray(["+" + WalletManager.format_vnd(quest.reward_money)])
+	if quest.get("reputation_reward", 0) > 0:
+		parts.append("+%d danh tiếng" % quest.reputation_reward)
+	if id == "buy_fish_sauce":
+		parts.append("+1 phiếu giao hàng")
+	return " · ".join(parts)
 
 
 func get_quest_advance(quest_id: String) -> int:
@@ -379,6 +393,8 @@ func _record_quest_update(quest_id: String) -> void:
 
 
 func get_quest_title(quest_id: String) -> String:
+	if festival != null and festival.definitions.has(quest_id):
+		return festival.definitions[quest_id]["title"]
 	if story != null and story.titles.has(quest_id):
 		return story.titles[quest_id]
 	if slice != null and slice.definitions.has(quest_id):
@@ -395,19 +411,43 @@ func get_quest_description(quest_id: String) -> String:
 	if not _definitions.has(quest_id):
 		return ""
 
-	return _definitions[quest_id]["description"]
+	var description: String = _definitions[quest_id]["description"]
+	if description.contains("{advance}"):
+		var advance := WalletManager.format_vnd(get_quest_advance(quest_id))
+		return description.replace("{advance}", advance.trim_suffix(" đ") + " đồng")
+	return description
+
+
+func get_story_objective(current: Dictionary) -> String:
+	if current.has("legacy"):
+		var objective := get_quest_objective(current["legacy"])
+		return current["text"] if objective.is_empty() else objective
+	var steps: Array = current["steps"]
+	var step: Dictionary = steps.front()
+	if steps.size() > 1:
+		for candidate: Dictionary in steps:
+			if candidate["target"] == story.tracked_target:
+				return candidate.get("hud", candidate["title"])
+		return current.get("group_hud", "Còn %d mục tiêu · Xem J" % current["remaining"])
+	if step.id == "photo_confirm" and story.photo_meeting:
+		return "Hỏi Tuấn tại đây hoặc ở Bến xe"
+	if step["id"] == "start_festival" and festival.can_open():
+		return "Ra sân chung chọn giờ khai hội"
+	return step.get("hud", step["title"])
 
 
 func get_quest_objective(quest_id: String, now: int = -1) -> String:
 	if slice != null and slice.definitions.has(quest_id):
 		var status: int = slice.status(quest_id)
 		if status == QuestStatus.ACTIVE:
-			var objective: String = slice.pending_steps(quest_id).front()["label"]
-			if now >= 0 and slice.remaining(quest_id, now) >= 0:
-				objective = "%d phút · %s" % [slice.remaining(quest_id, now), objective]
+			var step: Dictionary = slice.pending_steps(quest_id).front()
+			var objective: String = step.get("hud", step["label"])
+			var remaining: int = slice.remaining(quest_id, now) if now >= 0 else -1
+			if remaining >= 0:
+				objective = "%d phút · %s" % [remaining, objective]
 			return objective
 		if status == QuestStatus.READY_TO_COMPLETE:
-			return "Sẵn sàng nhận thưởng · J mở nhật ký"
+			return slice.definitions[quest_id]["ready_objective"]
 		return "Nhiệm vụ đã hoàn thành." if status == QuestStatus.COMPLETED else ""
 	if not _states.has(quest_id):
 		return ""
@@ -452,7 +492,7 @@ func _party_guard(step: String) -> bool:
 	return festival.party_done
 
 func _valid_party_progress(saved: Dictionary, answers: Dictionary) -> bool:
-	if saved.get("version") != FESTIVAL.SAVE_VERSION:
+	if saved.get("version") != 3 and saved.get("version") != FESTIVAL.SAVE_VERSION:
 		return true
 	if saved.party_done:
 		return answers.has("start_festival")

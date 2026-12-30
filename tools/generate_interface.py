@@ -66,6 +66,42 @@ def surfaces():
     save("paper", paper)
 
 
+def hud_actions():
+    # Four 16px glyphs. Brass cog, tiled roof, dismiss and confirm.
+    strip = Image.new("RGBA", (64, 16))
+    d = ImageDraw.Draw(strip)
+    for x, y in [(6, 1), (6, 11), (1, 6), (11, 6), (2, 2), (10, 2), (2, 10), (10, 10)]:
+        end = 3 if x == 6 or y == 6 else 2
+        d.rectangle((x, y, x+end, y+end), GOLD)
+        d.line((x, y, x+end, y), IVORY)
+    d.ellipse((3, 3, 12, 12), GOLD)
+    d.ellipse((3, 3, 12, 11), SUN)
+    d.arc((3, 3, 12, 12), 180, 270, IVORY)
+    d.ellipse((5, 5, 10, 10), PINE, WOOD)
+    d.line((6, 10, 9, 10), IVORY)
+    d.rectangle((19, 7, 28, 13), SUN)
+    d.rectangle((19, 7, 28, 9), WOOD)
+    d.rectangle((22, 10, 24, 13), BARK)
+    d.rectangle((26, 10, 27, 11), JADE)
+    d.polygon([(17, 7), (23, 1), (24, 1), (30, 7), (30, 8), (17, 8)], RED)
+    d.line([(17, 7), (23, 1), (24, 1), (30, 7)], SUN)
+    d.line((17, 8, 30, 8), GOLD)
+    d.line((21, 5, 25, 5), "#F07A41")
+    for points, hi, lo in [
+        ([(36, 4), (43, 11)], IVORY, WOOD),
+        ([(43, 4), (36, 11)], IVORY, WOOD),
+        ([(50, 8), (54, 12), (61, 4)], "#BEF7AD", JADE),
+    ]:
+        d.line([(x, y+1) for x, y in points], lo, 3)
+        d.line(points, hi, 3)
+    # One-pixel silhouette against the jade button.
+    result = Image.new("RGBA", strip.size)
+    for dx, dy in [(0, 1), (-1, 0), (1, 0), (0, -1)]:
+        result.paste(INK, (dx, dy, 64+dx, 16+dy), strip.getchannel("A"))
+    result.alpha_composite(strip)
+    save("hud_actions", result)
+
+
 def slot():
     tile = panel([(INK,INK), (IVORY,BARK), (GOLD,WOOD), (WOOD,CLAY),
                           ("#D99752",SUN), ("#F4CC85","#F4CC85")])
@@ -176,6 +212,7 @@ def sprig():
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     surfaces()
+    hud_actions()
     emblems()
     slot()
     compass()

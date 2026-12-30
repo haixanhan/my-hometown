@@ -3,6 +3,11 @@ extends Area2D
 const LOST_CAT_QUEST_ID: String = "find_lost_cat"
 const NOT_FOUND: String = "not_found"
 const FOLLOWING: String = "following"
+const ROUTINES = preload("res://scripts/daily_routines.gd")
+var _walked := -1.0
+@onready var _home: Marker2D = $"../SpawnPoints/BacTuSpawn"
+var _stepping := false
+@onready var _sprite: AnimatedSprite2D = $AnimatedSprite2D
 
 @onready var dialogue_manager: CanvasLayer = \
 	get_node_or_null("../UI") as CanvasLayer
@@ -53,7 +58,28 @@ func _ready() -> void:
 	call_deferred("_validate_scene_references")
 
 
-func _process(_delta: float) -> void:
+func _meet_cat(delta: float) -> void:
+	var game := get_parent()
+	var walking := false
+	if _walked < 0.0:
+		_walked = global_position.distance_to(_home.global_position)
+	if _walked < 36.0 and not _gameplay_input_locked() and not game.area_manager.is_player_indoors():
+		var offset: Vector2 = game.player.global_position - global_position
+		if offset.length() > 42 and offset.length() < 172:
+			var movement := offset.normalized() * minf(36.0 - _walked, 54.0 * delta)
+			if game.area_manager.courier_clear(global_position + movement) and game.area_manager.courier_clear(cat_returned_position.global_position + movement):
+				global_position += movement
+				_walked += movement.length()
+				_sprite.set_daily_activity(ROUTINES.Activity.WALK, movement, false)
+				walking = true
+	if _stepping and not walking:
+		_sprite.set_daily_activity(ROUTINES.Activity.WORK, Vector2.ZERO, false)
+	_stepping = walking
+
+
+func _process(delta: float) -> void:
+	if not return_processed and QuestManager.get_objective_progress(LOST_CAT_QUEST_ID) == FOLLOWING:
+		_meet_cat(delta)
 	if not Input.is_action_pressed("interact"):
 		can_interact = true
 
@@ -154,15 +180,15 @@ func start_finished_conversation() -> void:
 	var life: Node = get_node_or_null("../LifeRpg")
 	if life != null and life.affinity("NPC_BacTu") >= 6:
 		lines.append("Hôm nào rảnh, ghé hiên nhà uống trà với bác nhé.")
-	_start_dialogue(lines)
+	_start_dialogue(lines, "NPC_BacTu")
 
 
-func _start_dialogue(lines: Array[String]) -> void:
+func _start_dialogue(lines: Array[String], neighbor: String = "") -> void:
 	if dialogue_manager == null:
 		push_warning("Cannot start dialogue: DialogueManager is missing.")
 		return
 
-	dialogue_manager.call("start_dialogue", "Bác Tư", lines)
+	dialogue_manager.call("start_dialogue", "Bác Tư", lines, neighbor)
 
 
 func _on_return_body_entered(body: Node2D) -> void:
@@ -223,6 +249,9 @@ func _try_complete_return() -> void:
 		cat_returned_position.global_position
 	)
 	return_processed = true
+	_stepping = false
+	_sprite.set_daily_activity(ROUTINES.Activity.WORK, Vector2.ZERO, false)
+	_sprite.play(&"work")
 	print("Lost cat returned to NPC_BacTu.")
 
 

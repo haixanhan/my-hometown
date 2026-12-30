@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nhịp bước khu phố · Cân bằng năng lượng</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f1e5;color:#203931;font:16px/1.55 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main,header div{max-width:1080px;margin:auto;padding:24px}
+header{background:#123d36;color:#fff8e7;border-bottom:5px solid #edb85e}
+header small{letter-spacing:.13em;font-weight:bold;color:#ffd489}
+h1,h2,p{margin:0 0 10px}
+h1{font: bold clamp(28px,4vw,44px)/1.16 Georgia,serif;margin-top:9px}
+h2{font-size:20px}
+header p{max-width:810px;margin-bottom:0;color:#e3efe3}
+nav,.split,.line{display:flex;gap:10px;flex-wrap:wrap}
+nav{margin-bottom:16px}
+button,select{font:inherit;color:inherit;border:1px solid #a2b4a5;border-radius:8px;padding:7px 12px;background:#fffdf6;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#146250;color:white;border-color:#146250}
+.split{display:grid;grid-template-columns: minmax(280px,2fr) minmax(390px,3fr);gap:16px}
+section{background:#fffef9;border:1px solid #dedbc8;padding:20px;border-radius:14px}
+label{display:block;margin:12px 0 2px}
+output{float:right;font-weight:700;color:#126453}
+input,select{width:100%;accent-color:#146250}
+input{margin:6px 0}
+input[type=checkbox]{width:auto;margin-right:8px}
+.line{justify-content:space-between;align-items:baseline}
+.number{font-size:26px;font-weight:700}
+.track{height:16px;margin:6px 0;background:#eae9df;position:relative;border-radius:4px}
+.track i{display:block;background:#b75534;height:100%;border-radius:4px}
+.track b{position:absolute;height:24px;top:-4px;width:2px;background:#203931}
+#nextBar{background:#28856a}
+.note,footer{color:#52665e;font-size:14px}
+.summary{margin:18px 0 0;background:#e4f1e7;border-left:4px solid #28856a;padding:12px}
+article{margin-top:16px}
+article section{margin-bottom:12px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:15px}
+td,th{border-bottom:1px solid #e5e4d9;padding:7px 8px 7px 0;vertical-align:top}
+td:first-child{font-weight:bold}
+tr:last-child td{border:0}
+footer{padding:8px 0 24px}
+a{color:#116252}
+@media(max-width:760px){.split{grid-template-columns:1fr}main,header div{padding:14px}section{padding:14px}table{font-size:14px}button{font-size:14px}}
+</style>
+<header><div>
+<small>MỘT GÓC PHỐ NHỎ &nbsp; / &nbsp; THIẾT KẾ GAMEPLAY &nbsp; · &nbsp; 28.12.2026</small>
+<h1>Đi xa mà vẫn còn sức khám phá</h1>
+<p>Đi bộ luôn đạt 98 px/giây. Mỗi 192 px chạy mất một điểm. Thử một lộ trình để so sánh với cơ chế cũ hoặc kéo thanh điều chỉnh để thử mức tiêu hao khác.</p>
+</div></header>
+<main>
+<nav aria-label="Tình huống mẫu">
+<button data-case="0">Chương 1</button><button data-case="1">Đi thong thả</button>
+<button data-case="2">Chạy ¼ tuyến</button><button data-case="3">Làm thêm và câu cá</button>
+<button data-case="4">Luôn giữ Shift</button>
+</nav>
+<div class="split">
+<section>
+<h2>Thử một cách chơi</h2>
+<label for="route">Quãng đường đã đo</label>
+<select id="route">
+<option value="12900">Đến khi trả mèo · 12.900 px</option>
+<option value="13500">Hết chương 1 · 13.500 px</option>
+<option value="24181">Hết chương 2 · 24.181 px</option>
+<option value="35677">Hết chương 3 · 35.677 px</option>
+<option value="59079">Trọn tuyến chính · 59.079 px</option>
+</select>
+<label for="run">Tỉ lệ quãng đường chạy <output id="runValue"></output></label>
+<input type="range" min="0" max="100" step="5" id="run">
+<label for="extra">Đi vòng thêm <output id="extraValue"></output></label>
+<input type="range" min="0" max="60" step="5" id="extra">
+<label for="jobs">Việc làm thêm</label>
+<select id="jobs"><option value="0">Không nhận việc</option><option value="25">Giao bưu phẩm · 25</option>
+<option value="35">Dọn công viên · 35</option><option value="60">Cả hai việc · 60</option></select>
+<label for="casts">Số lần thả câu <output id="castValue"></output></label>
+<input type="range" min="0" max="20" step="1" id="casts">
+<label for="rate">Chạy bao xa thì mất 1 điểm? <output id="rateValue"></output></label>
+<input type="range" min="96" max="320" step="32" id="rate">
+<label><input type="checkbox" id="bench">Nghỉ ghế đủ 20 điểm một lần</label>
+</section>
+<section aria-live="polite">
+<h2 id="trip"></h2>
+<p class="note">Vạch đen là tổng sức có thể dùng trên cả tuyến, kể cả phần nghỉ ghế nếu chọn. Thanh năng lượng trong game vẫn tối đa 100 điểm. Hai thanh cùng thang đo.</p>
+<div class="line"><strong>Trước khi cân bằng</strong><span class="number" id="now"></span></div>
+<div class="track"><i id="nowBar"></i><b></b></div>
+<p id="nowCost"></p>
+<div class="line"><strong id="mode">Trong game</strong><span class="number" id="next"></span></div>
+<div class="track"><i id="nextBar"></i><b></b></div>
+<p id="nextCost"></p>
+<p class="summary" id="total"></p>
+<p class="note" style="margin-top:12px">Bánh bao hồi 34 điểm, giá 8.000 đ tại tiệm. Con số quy đổi là lượng bù tối thiểu để duy trì tỉ lệ chạy và làm đủ việc, giả sử dùng đúng lúc. Hết sức vẫn có thể đi bộ. Mô hình bỏ qua ngủ, quà, món khác, giờ mở cửa và thứ tự hoạt động.</p>
+</section>
+</div>
+<article>
+<section>
+<h2>Điều gì khiến người chơi muốn dừng lại?</h2>
+<table>
+<thead><tr><th>Tình huống</th><th>Trước khi cân bằng</th><th>Trong game hiện nay</th></tr></thead>
+<tbody>
+<tr><td>Giữ Shift</td><td>Chạy khoảng 1.456 px đã còn 70 điểm. Tốc độ giảm từ 137,2 xuống 96,04 px/giây.</td><td>Chạy 137,2 px/giây đến khi hết sức. Báo nhẹ khi còn 20 điểm. Mặc định 192 px/điểm, đủ chạy liên tục khoảng 140 giây từ đầy sức.</td></tr>
+<tr><td>Về nhà khi cạn sức</td><td>Đi 1.000 px mất khoảng 102 giây. Uống trà đá hồi 12 điểm vẫn chỉ đi được 29,4 px/giây lúc vừa uống.</td><td>Đi 1.000 px mất khoảng 10 giây. Một ly trà đá cho thêm gần 17 giây chạy.</td></tr>
+<tr><td>Ngồi ghế</td><td>Chờ 60 giây để hồi 20 điểm. Đứng lên sau điểm đầu tiên mất cả lượt trong ngày.</td><td>Hồi 2 điểm/giây. Dùng chung 20 điểm mỗi ngày cho 9 khu, đứng lên sớm giữ phần chưa dùng.</td></tr>
+<tr><td>Chọn món</td><td>Nước mía 10.000 đ hồi 26, bánh bao 8.000 đ hồi 34. Nước mía uống nhanh hơn 0,5 giây.</td><td>Giữ giá và sức hồi trong lượt thử đầu. Nếu ít ai chọn nước mía, thử tăng riêng lên 40 điểm ở lượt tiếp theo.</td></tr>
+</tbody>
+</table>
+</section>
+<section>
+<h2>Chọn mức chạy cho bản thử</h2>
+<p>Ở mức 192 px/điểm, mỗi điểm mua được sáu ô chạy. Mục tiêu là chạy một phần tư tuyến vẫn còn khoảng 20 điểm, đủ cho vài lượt câu. Nếu chạy nửa tuyến, hai bánh bao bù được phần thiếu. Giữ phí nhận việc và câu cá để người chơi còn lý do mang đồ ăn.</p>
+<p>Chơi thử với 3–5 người mới. Ghi năng lượng khi gặp mèo, số lần đổi hướng chỉ để mua đồ ăn, số lần phải chờ và số lần người chơi chủ động nghỉ. Kiểm tra riêng người hết sức giữa công viên, hết tiền lúc tiệm đóng và người đứng lên giữa lượt nghỉ rồi lưu và tải lại.</p>
+<p class="note">Nếu đa số cần dừng ăn trước khi trả mèo dù ít chạy, thử 224 px/điểm. Nếu người hay chạy vẫn bỏ qua mọi nguồn hồi sức, thử 160 px/điểm. Mỗi lần chỉ thay một thông số.</p>
+</section>
+</article>
+<footer>
+<strong>Cơ sở tính</strong> · Quãng đường mẫu đo bằng <a href="../../tests/story_walk.gd">story_walk.gd</a> tuyến main trên Godot 4.7.2 trước khi cân bằng. Ở lượt kiểm tra sau khi cập nhật, nhân vật chạy 14.785 px trong tổng số 58.983 px, còn 23 điểm và không mua bánh bao. Các tỉ lệ chạy phía trên là giả định. Phần đi vòng do bạn chọn cũng cần bao gồm đường tới việc phụ.<br>
+<a href="../../player.gd">Di chuyển</a> · <a href="../../scripts/life_rpg.gd">Tốc độ và tiêu hao</a> · <a href="../../scripts/player_activity.gd">Nghỉ và ăn</a> · <a href="../../scripts/item_database.gd">Món ăn</a>.
+Cơ chế cũ tính một điểm mỗi 320 px di chuyển cộng một điểm mỗi 56 px chạy. Làm tròn xuống riêng từng khoản, giả định bắt đầu với số dư bằng 0. Đây là mô phỏng độc lập, không đọc hay ghi bản lưu.
+</footer>
+</main>
+<script>
+const el = id => document.getElementById(id)
+const format = n => n.toLocaleString('vi-VN')
+const value = id => Number(el(id).value)
+const presets = [[13500,10,0,0,0],[59079,0,0,0,0],[59079,25,0,0,0],[59079,25,10,60,5],[59079,100,0,0,0]]
+function calculate(distance,percent,activities,rate) {
+  const running = distance * percent / 100
+  return [Math.floor(distance/320) + Math.floor(running/56) + activities, Math.floor(running/rate) + activities]
+}
+function render(active=-1) {
+  document.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',Number(b.dataset.case)===active))
+  const distance = Math.round(value('route')*(1+value('extra')/100))
+  const acts = value('jobs') + value('casts')*2
+  const budget = el('bench').checked ? 120 : 100
+  const [now,next] = calculate(distance,value('run'),acts,value('rate'))
+  const scale = Math.max(now,next,budget)*1.06
+  el('runValue').textContent = value('run')+'%'
+  el('extraValue').textContent = value('extra')+'%'
+  el('castValue').textContent = value('casts')
+  el('rateValue').textContent = value('rate')+' px'
+  el('trip').textContent = format(distance)+' px · '+budget+' điểm có sẵn'
+  document.querySelectorAll('.track b').forEach(t => t.style.left = (budget/scale*100)+'%')
+  for (const [id,cost] of [['now',now],['next',next]]) {
+    const meals = Math.max(0, Math.ceil((cost-budget)/34))
+    el(id).textContent = format(cost)+' điểm'
+    el(id+'Bar').style.width = (cost/scale*100)+'%'
+    el(id+'Cost').textContent = meals ? 'Thiếu '+format(cost-budget)+' điểm · '+meals+' bánh bao · '+format(meals*8000)+' đ' : 'Còn '+Math.min(100,budget-cost)+' điểm · Không cần mua thêm'
+  }
+  el('mode').textContent = value('rate') === 192 ? 'Trong game' : 'Phương án thử'
+  el('total').textContent = 'Cần '+format(next-acts)+' điểm để chạy và '+acts+' điểm cho hoạt động phụ. Một thanh đầy cho khoảng '+Math.round(value('rate')*100/137.2)+' giây chạy liên tục.'
+}
+function setCase(i) {
+  const fields = ['route','run','extra','jobs','casts']
+  fields.forEach((id,k) => el(id).value = presets[i][k])
+  el('rate').value = 192
+  el('bench').checked = false
+  render(i)
+}
+document.querySelectorAll('input,select').forEach(c => c.addEventListener('input',()=>render()))
+document.querySelectorAll('button').forEach(b => b.addEventListener('click',()=>setCase(Number(b.dataset.case))))
+setCase(2)
+</script>
+</html>

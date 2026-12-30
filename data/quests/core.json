@@ -4,19 +4,19 @@
     {
       "id": "deliver_bread",
       "title": "Giao bánh mì",
-      "description": "Mang bánh mì của Cô Lan đến cho khách ở cuối đường.",
-      "active_objective": "Mang bánh mì đến cho khách ở cuối đường.",
-      "ready_objective": "Quay lại gặp Cô Lan.",
+      "description": "Tiệm bánh đang đông khách. Cô Lan nhờ bạn mang một ổ bánh mì cho chú khách ở phía đông tiệm. Nhận tiền công từ chú khách.",
+      "active_objective": "Đi về phía đông từ tiệm, giao bánh cho chú khách",
+      "ready_objective": "Về báo Cô Lan đã giao bánh",
       "reward_money": 20000
     },
     {
       "id": "find_lost_cat",
       "title": "Tìm mèo lạc",
-      "description": "Tìm và bắt mèo của Bác Tư trong Công viên.",
+      "description": "Bác Tư vẫn ngóng con mèo đi lạc. Tìm nó trên lối dạo phía tây Công viên, đón ở khúc rẽ rồi dẫn về khu phố cho bác.",
       "progress_order": ["not_found", "following", "returned"],
       "objectives": {
-        "not_found": "Đuổi theo mèo trong Công viên. Áp sát rồi nhấn E để bắt.",
-        "following": "Đưa mèo về gặp Bác Tư.",
+        "not_found": "Đón mèo ở khúc rẽ, áp sát để bắt · E",
+        "following": "Dẫn mèo về khu phố gặp Bác Tư",
         "returned": "Nói chuyện với Bác Tư."
       },
       "ready_objective": "Nói chuyện với Bác Tư.",
@@ -27,11 +27,11 @@
     {
       "id": "buy_fish_sauce",
       "title": "Mua nước mắm",
-      "description": "Mua nước mắm ở tiệm Cô Hoa rồi mang về cho Bà Sáu.",
+      "description": "Bà Sáu gửi bạn {advance} để mua một chai nước mắm ở tiệm Cô Hoa. Nếu trong túi đã có một chai, bạn có thể đưa bà luôn.",
       "progress_order": ["need_fish_sauce", "has_fish_sauce", "returned"],
       "objectives": {
-        "need_fish_sauce": "Mua nước mắm ở tiệm Cô Hoa.",
-        "has_fish_sauce": "Mang nước mắm về cho Bà Sáu.",
+        "need_fish_sauce": "Mua 1 chai nước mắm ở tiệm Cô Hoa",
+        "has_fish_sauce": "Đưa chai nước mắm cho Bà Sáu",
         "returned": "Nói chuyện với Bà Sáu."
       },
       "ready_objective": "Nhận thưởng từ Bà Sáu.",

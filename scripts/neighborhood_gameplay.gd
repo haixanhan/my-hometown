@@ -2,6 +2,9 @@ extends Node2D
 
 const LIFE = preload("res://scripts/life_rpg.gd")
 const QUEST_ACTIVITIES = preload("res://scripts/quest_activities.gd")
+const GAME_SETTINGS = preload("res://scripts/ui/game_settings.gd")
+
+var staged_entry := false
 
 @onready var player: CharacterBody2D = $Player
 @onready var lost_cat: Node2D = $LostCat
@@ -13,6 +16,7 @@ const QUEST_ACTIVITIES = preload("res://scripts/quest_activities.gd")
 
 
 func _ready() -> void:
+	var start := Time.get_ticks_usec()
 	var entry_fade := ColorRect.new()
 	entry_fade.color = Color("#0a1213")
 	entry_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -22,9 +26,19 @@ func _ready() -> void:
 	interaction_manager.call("set_gameplay_input_locked", true)
 	interaction_manager.call("configure_player", player)
 	world_clock.set_process(false)
+	# Nothing in this scene may tick while the terrain and saved actors disagree.
+	var normal_mode := process_mode
+	if staged_entry:
+		process_mode = Node.PROCESS_MODE_DISABLED
 	if not area_manager.call("initialize_world"):
 		_return_to_menu()
 		return
+	if OS.get_cmdline_user_args().has("--trace-startup"):
+		print("Area initialized ms ", (Time.get_ticks_usec() - start) / 1000.0)
+	if staged_entry:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
 
 	var life := LIFE.new()
 	life.name = "LifeRpg"
@@ -45,12 +59,26 @@ func _ready() -> void:
 	if not area_manager.call("load_spawn_terrain") or not SaveManager.restore_gameplay():
 		_return_to_menu()
 		return
+	if OS.get_cmdline_user_args().has("--trace-startup"):
+		print("Spawn restored ms ", (Time.get_ticks_usec() - start) / 1000.0)
 	area_manager.call("finish_world_start")
+	life.start_outdoors()
 	var activities := QUEST_ACTIVITIES.new()
 	activities.name = "QuestActivities"
 	add_child(activities)
 	activities.configure(self, life)
 	interaction_manager.configure_markers(activities)
+	var guide := preload("res://scripts/ui/hud_guidance.gd").new()
+	add_child(guide)
+	guide.setup(self, activities)
+	var focus := preload("res://scripts/ui/street_focus.gd").new()
+	focus.name = "StreetFocus"
+	interaction_manager.add_child(focus)
+	focus.setup(self,activities)
+	GAME_SETTINGS.new().configure(screen_ui, interaction_manager, world_clock)
+	process_mode = normal_mode
+	if OS.get_cmdline_user_args().has("--trace-startup"):
+		print("World setup ms ", (Time.get_ticks_usec() - start) / 1000.0)
 	# A complete physics step must run with the newly added tile bodies.
 	await get_tree().physics_frame
 	await get_tree().physics_frame

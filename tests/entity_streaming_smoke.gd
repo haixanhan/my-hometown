@@ -198,7 +198,8 @@ func _check_quest_cat(game: Node2D, area: Node, cat: CharacterBody2D) -> void:
 	_check(await area.teleport_player(Vector2(1975, 255)), "preload road across the east chunk edge")
 	await _wait(0.3)
 	Input.action_press("ui_right")
-	await _wait(0.68)
+	# Leave room for the cat to follow past the crossing, 73 px from the start.
+	await _wait(120.0 / game.player.get_script().SPEED)
 	Input.action_release("ui_right")
 	await _wait(0.6)
 	_check(cat.global_position.x > 2048 and bool(cat.get("is_following")), "following cat crosses chunk")

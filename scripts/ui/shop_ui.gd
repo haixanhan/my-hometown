@@ -2,7 +2,8 @@ extends Control
 
 const ITEM_DATABASE = preload("res://scripts/item_database.gd")
 const ROUTINES = preload("res://scripts/daily_routines.gd")
-const PANEL_WIDTH: float = 360.0
+const PANEL_WIDTH: float = 416.0
+const PRICE_TAG := preload("res://scripts/ui/price_tag.gd")
 const FISH_SAUCE_QUEST_ID: String = "buy_fish_sauce"
 const FISH_SAUCE_ITEM_ID: String = "nuoc_mam"
 
@@ -17,6 +18,7 @@ var _routines: ROUTINES
 var _clock: Node
 var _buy_buttons: Dictionary = {}
 var _price_labels: Dictionary = {}
+var _product_notes: Dictionary[String, Label] = {}
 var _life: Node
 
 
@@ -78,11 +80,10 @@ func open_shop() -> void:
 		return
 
 	_is_open = true
-	_set_status("Chọn món muốn mua." if _regular_service() else "Giờ nghỉ · Cô Hoa chỉ bán nước mắm cho Bà Sáu.")
 	_update_balance(WalletManager.get_balance())
 	show()
 	interaction_manager.call("set_gameplay_input_locked", true)
-	_refresh_purchase_buttons()
+	_refresh_purchase_buttons(true)
 	_focus_purchase()
 
 
@@ -106,17 +107,27 @@ func purchase_item(item_id: String) -> bool:
 	if typeof(price_variant) != TYPE_INT or int(price_variant) <= 0:
 		push_warning("Giá mặt hàng không hợp lệ: " + item_id)
 		return false
-	var price: int = _price_for(item_id, price_variant)
+	var base := _regular_price(item_id,price_variant)
+	var offer := _offer(item_id,base)
+	var price: int = base-offer[1]
 
 	var problem: String = _purchase_blocker(item_id, price)
 	if not problem.is_empty():
 		_set_status(_blocker_detail(problem), true)
 		return false
-	if not WalletManager.spend_money(price):
+	if price>0 and not WalletManager.spend_money(price):
 		_set_status("Bạn không đủ tiền để mua %s." % item_name, true)
 		return false
 
 	InventoryManager.add_item(item_id)
+	var lucky_line := ""
+	if _life!=null and _life.luck!=null and _is_open:
+		_life.luck.book.bought = true
+		if offer[0]!="" and _life.luck.give(offer[0],offer[1]):
+			lucky_line = _life.luck.Rules.LINES[offer[0]] + " · " + _life.luck.feedback
+			_life.luck.pending = false
+			_life.luck.event = ""
+	var clue := false
 	if (
 		item_id == FISH_SAUCE_ITEM_ID
 		and QuestManager.get_quest_status(FISH_SAUCE_QUEST_ID)
@@ -129,10 +140,16 @@ func purchase_item(item_id: String) -> bool:
 			"has_fish_sauce"
 		):
 			push_warning("Could not update fish-sauce quest progress.")
+		else:
+			clue = true
+			QuestManager.story.remember("market_list")
 	AudioManager.play_purchase_sfx()
+	if item_id == "banh_bao" and _life != null and visible:
+		_life.memory_event.emit("snack", "NPC_CoHoa")
 	_refresh_purchase_buttons()
 	if SaveManager.save_game():
-		_set_status("Đã mua %s · −%s" % [item_name, WalletManager.format_vnd(price)], true)
+		var status := "Cô Hoa gửi giấy · Xem bảng ở cổng chợ" if clue else "Đã mua %s · −%s" % [item_name, WalletManager.format_vnd(price)]
+		_set_status(status if lucky_line=="" else lucky_line, true)
 	else:
 		_set_status("Đã mua %s, nhưng chưa ghi được bản lưu." % item_name, true)
 		push_warning("Không thể tự lưu sau khi mua " + item_id + ".")
@@ -229,10 +246,13 @@ func _create_item_row(contents: VBoxContainer, item_id: String) -> void:
 	item_name.text = str(definition.get("display_name", item_id))
 	details.add_child(item_name)
 
-	var price_label: Label = Label.new()
-	price_label.theme_type_variation = &"MutedLabel"
-	price_label.text = WalletManager.format_vnd(int(definition.get("price", 0)))
-	details.add_child(price_label)
+	var note := Label.new()
+	note.theme_type_variation = &"MutedLabel"
+	details.add_child(note)
+	_product_notes[item_id] = note
+
+	var price_label := PRICE_TAG.new()
+	row.add_child(price_label)
 	_price_labels[item_id] = price_label
 
 	var buy_button: Button = Button.new()
@@ -266,7 +286,7 @@ func _purchase_blocker(id: String, price: int) -> String:
 		return "Giờ nghỉ"
 	if not InventoryManager.can_add_item(id):
 		return "Túi đã đầy"
-	if not WalletManager.can_afford(price):
+	if price>0 and not WalletManager.can_afford(price):
 		return "Thiếu tiền"
 	if id != FISH_SAUCE_ITEM_ID and WalletManager.get_balance() - price < QuestManager.get_fish_sauce_reserve():
 		return "Tiền dành sẵn"
@@ -276,7 +296,7 @@ func _purchase_blocker(id: String, price: int) -> String:
 func _blocker_detail(problem: String) -> String:
 	match problem:
 		"Giờ nghỉ": return "Tiệm mở lại lúc %s." % _routines.next_opening(_clock.get_minutes())
-		"Túi đã đầy": return "Túi đồ đã đầy, không thể mua thêm."
+		"Túi đã đầy": return "Đồ mang theo đã đầy. Hãy về nhà cất bớt đồ."
 		"Thiếu tiền": return "Bạn không đủ tiền để mua món này."
 		"Tiền dành sẵn":
 			return "Cần giữ lại %s để mua nước mắm cho Bà Sáu." % WalletManager.format_vnd(
@@ -285,21 +305,49 @@ func _blocker_detail(problem: String) -> String:
 	return ""
 
 
-func _refresh_purchase_buttons() -> void:
+func _refresh_purchase_buttons(opening := false) -> void:
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	var lost_selection: bool = false
+	var any_available := false
+	var reserved := false
 	for id: String in _buy_buttons:
-		var price: int = _price_for(id, int(ITEM_DATABASE.get_definition(id)["price"]))
+		var item := ITEM_DATABASE.get_definition(id)
+		var price: int = _price_for(id, int(item.price))
 		var problem: String = _purchase_blocker(id, price)
+		any_available = any_available or problem.is_empty()
+		reserved = reserved or problem == "Tiền dành sẵn"
 		var button: Button = _buy_buttons[id]
 		button.disabled = not problem.is_empty()
 		button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
 		button.text = problem if button.disabled else "Mua"
 		button.tooltip_text = _blocker_detail(problem)
-		_price_labels[id].text = WalletManager.format_vnd(price)
+		_price_labels[id].show_price(price)
+		var note := _product_notes[id]
+		note.text = "Hồi %d NL" % item.energy if item.has("energy") else "Đồ nhiệm vụ"
+		if price < item.price:
+			note.text += "  ·  Giảm %d%%" % roundi(100.0 * (1.0 - float(price) / item.price))
+		note.add_theme_color_override("font_color", Color("#ffdc84") if price < item.price else Color("#c9dac3"))
+		note.add_theme_font_size_override("font_size", 13 if AudioManager.large_text else 12)
+		button.accessibility_name = "%s · %s · %s · %s" % [button.text, item.display_name, note.text, _price_labels[id].text]
 		lost_selection = lost_selection or (focused == button and button.disabled)
 	if lost_selection:
 		_focus_purchase()
+	if opening:
+		_show_counter_hint(any_available, reserved)
+
+
+func _show_counter_hint(any_available: bool, reserved: bool) -> void:
+	if not _regular_service():
+		_set_status("Giờ nghỉ · Cô Hoa chỉ bán nước mắm cho Bà Sáu.")
+		return
+	if any_available and _offer("tra_da",int(ITEM_DATABASE.get_definition("tra_da").price))[0]=="L36":
+		_set_status("Cô Hoa trúng số · Chọn một món ăn uống miễn phí!",true)
+	elif reserved:
+		_set_status(_blocker_detail("Tiền dành sẵn"), true)
+	elif not any_available:
+		_set_status("Chưa mua được món nào. Xem lý do bên cạnh giá.", true)
+	else:
+		_set_status("Chọn món muốn mua.")
 
 
 func _focus_purchase() -> void:
@@ -316,6 +364,17 @@ func _set_status(message: String, emphasize: bool = false) -> void:
 
 
 func _price_for(id: String, base: int) -> int:
+	var regular := _regular_price(id,base)
+	return regular-_offer(id,regular)[1]
+
+
+func _offer(id: String, base: int) -> Array:
+	if _is_open and _life!=null and _life.luck!=null:
+		return _life.luck.shop_offer(id,base)
+	return ["",0]
+
+
+func _regular_price(id: String, base: int) -> int:
 	if _life != null and id in ["tra_da", "nuoc_mia"] and _life.affinity("NPC_CoHoa") >= 3:
 		return roundi(base * 0.8)
 	return base
@@ -324,7 +383,7 @@ func _price_for(id: String, base: int) -> int:
 func _update_balance(new_balance: int) -> void:
 	if _balance_label == null:
 		return
-	_balance_label.text = WalletManager.format_vnd(new_balance)
+	_balance_label.text = "Ví " + WalletManager.format_vnd(new_balance)
 
 
 func _on_balance_changed(new_balance: int) -> void:

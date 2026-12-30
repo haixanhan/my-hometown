@@ -6,7 +6,10 @@
 - [exploration.json](../../data/world/exploration.json) khai báo điểm khám phá. Mỗi điểm dùng ID ổn định, Region, vị trí pixel cục bộ, loại tương tác (`sign`, `lookout`, `rest` hoặc `shop`), tên và ghi chép.
 - [atmosphere.json](../../data/world/atmosphere.json) đặt chi tiết theo Region
   bằng pixel cục bộ. `fixtures` dùng `[loại, x, y]` với `porch`,
-  `lantern` hoặc `kitchen`. `steam`, `drips` và `puddles` dùng
+  `lantern`, `kitchen`, `post` hoặc `globe`. Có thể thêm số thứ tư
+  để treo bóng đèn cao hơn tâm vùng sáng theo pixel. Ví dụ
+  `["porch", 1344, 557, 33]` vẽ bóng ở y = 524 và chiếu xuống bàn
+  ở y = 557. `steam`, `drips` và `puddles` dùng
   `[x, y]`. `shadows` thêm nửa chiều rộng vào cuối cặp tọa độ.
   `visitors` dùng `hours` tính bằng phút từ 00:00, `path` gồm các điểm
   lối đi và `look` chọn một trong ba mẫu nhân vật từ 0 đến 2.

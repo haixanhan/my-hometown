@@ -54,7 +54,7 @@ func _run() -> void:
 	weather.restore_save_data(state, _game.world_clock.get_minutes())
 	_check(weather.is_heavy_rain(), "Heavy rain active")
 	_game.get_node("NPC_KhachHang").start_conversation()
-	_check(_quests.get_quest_status("deliver_bread") == 2, "Delivery in rain")
+	_check(_quests.get_quest_status("deliver_bread") == 3, "Delivery in rain")
 	ui.close_dialogue()
 	await create_timer(0.35).timeout
 
@@ -70,7 +70,7 @@ func _run() -> void:
 	current_scene.continue_button.pressed.emit()
 	await scene_changed
 	await _bind_game()
-	_check(_quests.get_quest_status("deliver_bread") == 2 and not _game.interaction_manager.is_gameplay_input_locked(), "Quest and input after Continue")
+	_check(_quests.get_quest_status("deliver_bread") == 3 and not _game.interaction_manager.is_gameplay_input_locked(), "Quest and input after Continue")
 
 	unload_current_scene()
 	await preload("res://tests/audio_cleanup.gd").drain(self)

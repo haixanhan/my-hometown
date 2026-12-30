@@ -34,6 +34,14 @@ var _elapsed: float = 0.0
 var _rain_drift: float = 0.0
 var _wetness: float = 0.0
 var _drawn_reflections := 0
+var shelters: Array[Rect2] = []
+
+
+func sheltered(point: Vector2) -> bool:
+	for roof in shelters:
+		if roof.has_point(point):
+			return true
+	return false
 
 
 func rain_intensity() -> float:
@@ -267,6 +275,8 @@ func _draw() -> void:
 		var drift: float = _rain_drift * (0.7 + seed.z * 0.6)
 		var x: float = fposmod(seed.x * field.size.x + drift - field.position.x, field.size.x)
 		var point: Vector2 = (field.position + Vector2(x, travel)).round()
+		if sheltered(point):
+			continue
 		var streak := Vector2(_wind * (0.14 + seed.z * 0.16), 7.0 + seed.z * 7.0)
 		draw_line(point - streak, point, Color(0.70, 0.83, 0.93, 0.18 + seed.z * 0.25))
 		if index % 4 == 0 and fposmod(_elapsed + seed.z, 0.72) < 0.16:

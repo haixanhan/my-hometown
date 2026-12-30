@@ -36,6 +36,7 @@ func _run() -> void:
 	await _check_shop_hours(game)
 	await _check_resume(game)
 	await _check_market_poses(current_scene as Node2D)
+	await _check_wildlife(current_scene as Node2D)
 	_finishing = true
 	unload_current_scene()
 	for child: Node in root.get_node("AudioManager").get_children():
@@ -249,6 +250,43 @@ func _check_market_poses(game: Node2D) -> void:
 		clock.restore_minutes(840)
 		await _wait(2.0)
 		_check(not sprite.animation.begins_with("rest_"), id + " resumes after lunch")
+
+
+func _check_wildlife(game: Node2D) -> void:
+	var area: Node = game.area_manager
+	var wildlife: Node2D = area.get("_street_life").get_node("FieldWildlife")
+	var clock: Node = game.get_node("WorldClock")
+	wildlife.get("_rng").seed = 6412
+	clock.restore_minutes(600)
+	_set_weather(area, clock, 0.0)
+	for stop: Vector2 in [Vector2(-578, -526), Vector2(408, -478)]:
+		_check(await area.teleport_player(stop), "reach field or meadow")
+		await _wait(3.0)
+		var animals: Array = wildlife.get("_animals")
+		var moved: Dictionary = {}
+		var first := animals.duplicate()
+		for sample in 18:
+			await _wait(0.2)
+			_check(animals.size() <= 5, "wildlife density cap")
+			for animal in animals:
+				_check(wildlife._suitable(animal.point), "stay on grass and rice")
+				_check(area.region_at_world_position(animal.point) == area.region_at_world_position(stop), "stay in the current Region")
+				if animal.rest <= 0.0 and animal.point != animal.origin:
+					moved[animal.species] = true
+		_check(moved.size() == 3, "butterflies, dragonflies and frogs all move")
+		await _wait(17.5)
+		_check(not animals.is_empty() and not animals.any(func(a): return a in first), "population renews after the original lifetimes")
+	_set_weather(area, clock, 0.9)
+	await _wait(1.2)
+	var wet: Array = wildlife.get("_animals")
+	_check(not wet.is_empty() and wet.size() <= 2 and wet.all(func(a): return a.species == 2), "only frogs remain in heavy rain")
+	clock.restore_minutes(1260)
+	_set_weather(area, clock, 0.0)
+	await _wait(2.0)
+	_check(wet.all(func(a): return a.species == 2), "no insect flights at night")
+	_check(await area.teleport_player(Vector2(320, 304)), "return to the neighborhood")
+	await _wait(0.2)
+	_check(wet.is_empty(), "release wildlife in town")
 
 
 func _set_weather(area: Node, clock: Node, rain: float) -> void:

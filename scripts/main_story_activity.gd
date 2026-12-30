@@ -38,6 +38,7 @@ var state: STATE
 var festival: FESTIVAL_STATE
 var points: Dictionary[String, POINT] = {}
 var yard := YARD.new()
+var flow := preload("res://scripts/quest_flow.gd").new()
 var _panel: PANEL
 var _area: Node
 var _streamer: Node
@@ -92,7 +93,10 @@ func configure(game: Node2D, panel: PANEL, open_view: Callable, close_view: Call
 		assert(point.position.is_finite(), "Điểm festival không thể tiếp cận: " + id)
 		add_child(point)
 		points[id] = point
+	add_child(flow)
+	flow.setup(self)
 	yard.clock = _clock
+	yard.pho = game.player.life_rpg.state.pho
 	yard.position = _area.region_origin("neighborhood")
 	yard.set_lanterns = _area.set_festival_lanterns
 	add_child(yard)
@@ -111,6 +115,29 @@ func add_journal_entry() -> void:
 	_panel.add_action(text, _open.bind("story", ""))
 	if festival != null and festival.board_open():
 		_panel.add_action("Trung thu · Bảng Chuẩn bị", _open.bind("festival_board", ""))
+	if _life.fishing.unlocked() and not _life.state.fishing.shown:
+		_panel.add_action(_life.fishing.journal_title(), _open_fishing)
+
+
+func _open_fishing() -> void:
+	_close.call()
+	_life._open_panel("fish_book")
+
+
+func _legacy_instructions(current: Dictionary, objective: String) -> String:
+	var id: String = current["legacy"]
+	match QuestManager.get_quest_status(id):
+		QuestManager.QuestStatus.NOT_STARTED:
+			return current["quest"]["summary"] + "\n" + objective
+		QuestManager.QuestStatus.ACTIVE:
+			match QuestManager.get_objective_progress(id):
+				"":
+					return QuestManager.get_quest_description(id)
+				"not_found":
+					return QuestManager.get_quest_description(id) + "\n" + objective
+				"need_fish_sauce":
+					return QuestManager.get_quest_description(id) + "\nNgoài giờ, Cô Hoa vẫn bán nước mắm cho Bà Sáu."
+	return objective
 
 
 func render_journal() -> void:
@@ -120,24 +147,21 @@ func render_journal() -> void:
 		return
 	var quest: Dictionary = current["quest"]
 	var chapter: int = int(quest["chapter"])
-	var detail: String = "Chương %d/4 · %s\n%s" % [chapter, state.chapters[chapter - 1], quest["summary"]]
+	var detail: String = "Chương %d/4 · %s" % [chapter, state.chapters[chapter - 1]]
+	var objective := QuestManager.get_story_objective(current).trim_suffix(" · Xem J").trim_suffix(" · E")
 	if current.has("legacy"):
-		var legacy: String = current["legacy"]
-		var objective: String = QuestManager.get_quest_objective(legacy)
-		detail += "\n" + (current["text"] if objective.is_empty() else objective)
-		if legacy == "buy_fish_sauce" and QuestManager.get_objective_progress(legacy) == "need_fish_sauce":
-			detail += "\nNgoài giờ, quầy Cô Hoa vẫn bán phần nước mắm cho Bà Sáu."
+		detail += "\n" + _legacy_instructions(current, objective)
 	else:
 		var remaining: int = current["remaining"]
+		if current["intro"]:
+			detail += "\n" + quest["summary"]
+		if not current["intro"] or current["steps"][0]["id"] == "start_festival" or not state.tracked_target.is_empty():
+			detail += "\n" + objective
 		if remaining == 1 and current["steps"].size() == 1:
 			var target: String = current["steps"][0]["target"]
 			detail += "\nĐiểm đến · %s (%s)" % [points[target].title, _area.region_title(state.points[target][0])]
-		elif current["steps"][0].has("tray"):
-			detail += "\nCòn %d phiếu ở quầy thử sân chợ." % remaining
-		elif remaining == current["steps"].size():
-			detail += "\nCòn %d mục tiêu dưới đây." % remaining
-		else:
-			detail += "\nChọn %d trong %d mục tiêu dưới đây." % [remaining, current["steps"].size()]
+		elif not state.tracked_target.is_empty():
+			detail += "\nCòn %d việc trong bước này." % remaining
 		if current["steps"][0]["id"] == "photo_confirm" and not QuestManager.slice.has_done("q14", "open_gate"):
 			detail += "\nTheo vỉa hè phía nam Chợ xuống Bến xe, hoặc đi về phía đông từ Trung tâm."
 		if current["steps"][0]["id"] == "letter_garden" and state.did("photo_river"):
@@ -146,6 +170,12 @@ func render_journal() -> void:
 		detail += "\n" + _festival_summary()
 	_panel.display(quest["title"], detail)
 	_panel.add_action("Theo dõi cốt truyện", _track_and_close)
+	var destination := _journal_destination(current)
+	if not destination.is_empty():
+		_panel.add_map_preview(destination["position"], destination["caption"])
+	elif current.has("legacy"):
+		_panel.add_map_preview(_area.active_quest_destination(current["legacy"]), objective)
+	flow.journal()
 	var listed_targets: Dictionary = {}
 	for step: Dictionary in current.get("steps", []):
 		var target: String = step["target"]
@@ -173,8 +203,11 @@ func render_point(id: String) -> void:
 		_panel.add_action("Xem Đêm Rằm", _play_party)
 		_panel.add_action("Để sau", _close)
 		return
-	if not active_festival.is_empty():
+	# Keep the lantern and opening sequences accessible on the shared stage.
+	if id == "festival" and not active_festival.is_empty():
 		_show_festival_step(active_festival)
+		return
+	if flow.open_extra(id):
 		return
 	var pending: Array = state.current().get("steps", [])
 	for step: Dictionary in pending:
@@ -183,11 +216,16 @@ func render_point(id: String) -> void:
 				_render_orders(pending)
 			else:
 				_show_step(step)
+			if not active_festival.is_empty():
+				_panel.add_action("Trung thu · " + active_festival.quest.title, _show_festival_step.bind(active_festival))
 			return
+	if not active_festival.is_empty():
+		_show_festival_step(active_festival)
+		return
 	if id == "tuan" and state.did("closing"):
 		render_ending()
 	elif id == "festival" and festival.party_done:
-		_panel.display(_theme_name(), "Bàn trà vẫn mở. Tuấn đã xếp lại quân cho người muốn tập.")
+		_panel.display(_theme_name(), _program_summary() + "\nBàn trà vẫn mở. Tuấn đã xếp lại quân cho người muốn tập.")
 		_panel.add_action("Xem lại Đêm Rằm", _play_party)
 		_panel.add_action("Tập ô ăn quan", _start_game.bind(""))
 		_panel.add_action("Chia xôi cùng Tuấn", _start_sharing)
@@ -224,7 +262,9 @@ func _show_step(step: Dictionary) -> void:
 		)) + detail
 	if step["id"] == "closing":
 		detail += "\nTuấn cất quân vào hộp." if state.response("join_festival") == "play" else "\nTuấn gom lá chuối trên mâm xôi."
-	_panel.display(step["title"], detail)
+	detail += flow.context(step.id)
+	_panel.display(String(step["title"]).trim_suffix(" · E"), detail)
+	flow.actions(step)
 	if DOCUMENTS.has(step.get("document")):
 		_panel.add_illustration(DOCUMENTS[step["document"]])
 	var options: Array = step.get("options", [])
@@ -253,19 +293,13 @@ func _gather_neighbors(step: Dictionary) -> void:
 	var detail: String = "Tuấn đếm người trong ảnh cũ. «Thiếu ba mình. Năm ấy ba đứng sau máy. Lần này chụp sao cho đủ mặt nhỉ?»"
 	_panel.display("Một tấm ảnh cho năm sau", detail)
 	_panel.add_illustration(DOCUMENTS["photo"])
-	_panel.add_action("Hẹn giờ trên bàn", _group_photo.bind(step, true))
-	_panel.add_action("Chụp bóng cả nhóm trong gương xe", _group_photo.bind(step, false))
+	_panel.add_action("Hẹn giờ trên bàn", _group_photo.bind(step))
 	_panel.add_action("← Trở lại với Tuấn", _show_step.bind(step))
 
 
-func _group_photo(step: Dictionary, timer: bool) -> void:
-	var detail: String
-	if timer:
-		detail = "Tuấn dựng điện thoại trên bàn, chạy vội về phía bồn cây."
-		detail += " Bà Sáu kéo Tuấn ngồi xuống tay ghế, vừa kịp lúc máy chụp." if state.did("invite_sau") else " Cô Mai giơ tàu lá che nắng cho Tuấn. Trong ảnh, cả hai xanh như lá."
-	else:
-		detail = "Cả nhóm chụm đầu bên chiếc xe dựng sát cổng."
-		detail += " Cô Lan giơ ổ bánh mì sát gương. Trong ảnh, ổ bánh to bằng cả cái sân." if state.did("invite_lan") else " Bà Sáu và Cô Mai cùng nghiêng đầu. Hai mái tóc bạc chạm nhau trong gương."
+func _group_photo(step: Dictionary) -> void:
+	var detail := "Tuấn dựng điện thoại trên bàn, chạy vội về phía bồn cây."
+	detail += " Bà Sáu kéo Tuấn ngồi xuống tay ghế, vừa kịp lúc máy chụp." if state.did("invite_sau") else " Cô Mai giơ tàu lá che nắng cho Tuấn. Trong ảnh, cả hai xanh như lá."
 	detail += "\n«Mai mình in một tấm kẹp sau ảnh cũ. Để ba xem có tìm ra mình không.»"
 	_panel.display("Đủ mặt cả xóm", detail)
 	_panel.add_action("← Trở lại với Tuấn", _show_step.bind(step))
@@ -308,13 +342,37 @@ func render_sharing() -> void:
 	_panel.add_action("Về sân hội", _close)
 
 
+func _program_summary() -> String:
+	var rep: int = _life.reputation()
+	var locked := festival.program != FESTIVAL_STATE.Program.UNSET
+	var level := festival.program if locked else FESTIVAL_STATE.program_for(rep)
+	var program: String = FESTIVAL_STATE.PROGRAM_NAMES[level]
+	if locked:
+		return "Đã khai hội · " + program
+	var detail := "Danh tiếng %d · %s\n" % [rep, program]
+	match level:
+		FESTIVAL_STATE.Program.BASIC:
+			return detail + "Mâm cỗ chung · Thêm %d điểm để rước đèn và múa lân." % (FESTIVAL_STATE.PARADE_REPUTATION - rep)
+		FESTIVAL_STATE.Program.PARADE:
+			return detail + "Có rước đèn và múa lân · Thêm %d điểm để bắn pháo hoa." % (FESTIVAL_STATE.FIREWORKS_REPUTATION - rep)
+	return detail + "Mâm cỗ chung · Rước đèn · Múa lân · Pháo hoa"
+
+
+func _show_program_progress() -> void:
+	if festival.program == FESTIVAL_STATE.Program.UNSET:
+		var rep: int = _life.reputation()
+		var goal := FESTIVAL_STATE.PARADE_REPUTATION if rep < FESTIVAL_STATE.PARADE_REPUTATION else FESTIVAL_STATE.FIREWORKS_REPUTATION
+		_panel.show_progress(rep, goal)
+
+
 func render_festival_board() -> void:
 	var missing: PackedStringArray = []
 	for key: String in festival.pillars:
 		if not festival.pillar_complete(key):
 			missing.append(pillars_title(key))
-	var detail := "Đủ năm trụ" if missing.is_empty() else "Còn thiếu · " + ", ".join(missing)
-	_panel.display("Trung thu · Bảng Chuẩn bị", "Rực rỡ %d/6\n%s" % [festival.sparkle(), detail])
+	var detail := "Đã chuẩn bị đủ năm mục" if missing.is_empty() else "Còn thiếu · " + ", ".join(missing)
+	_panel.display("Trung thu · Bảng Chuẩn bị", "Rực rỡ %d/6 · %s\n%s" % [festival.sparkle(), detail, _program_summary()], preload("res://assets/items/banh_trung_thu.png"))
+	_show_program_progress()
 	for id: String in FESTIVAL_STATE.F2_IDS + FESTIVAL_STATE.F3_IDS + FESTIVAL_STATE.F4_IDS:
 		var fest_status: int = festival.status(id)
 		if fest_status == FESTIVAL_STATE.LOCKED:
@@ -349,7 +407,15 @@ func render_festival_quest(id: String) -> void:
 	var detail: String = quest["summary"]
 	if fest_status == FESTIVAL_STATE.ACTIVE:
 		var step: Dictionary = festival.pending_step(id)
-		detail += "\nĐiểm đến · %s" % points[step["target"]].title
+		if step != quest["steps"].front():
+			detail = step["action"]
+		var target: String = step["target"]
+		var region: String = _area.region_at_world_position(points[target].global_position)
+		if target == "co_thuy" and region == "neighborhood":
+			detail = "Cô Thủy mang sổ đăng ký tới sân chung. Cùng cô kiểm tra vùng an toàn nhé."
+		detail += "\nĐiểm đến · %s (%s)" % [points[target].title, _area.region_title(region)]
+	if quest["type"] == "P":
+		detail += "\nTự chọn · +1 Rực rỡ"
 	_panel.display(quest["title"], detail)
 	if fest_status == FESTIVAL_STATE.AVAILABLE:
 		_panel.add_action("Nhận việc", _start_festival.bind(id))
@@ -373,6 +439,7 @@ func _festival_action(id: String) -> void:
 
 func _start_festival(id: String) -> void:
 	if festival.start(id):
+		flow.use_stories(id)
 		_notice("Đã nhận · " + festival.definitions[id]["title"])
 	_open.call("festival_quest", id)
 
@@ -423,7 +490,15 @@ func _show_festival_step(active: Dictionary) -> void:
 		_panel.add_action("Xem Đêm Rằm", _play_party)
 		return
 	var step: Dictionary = active["step"]
-	_panel.display(active["quest"]["title"] + " · " + step["title"], step["text"])
+	var opening: bool = step.id in ["check_board", "open_party"]
+	var detail: String = step["text"]
+	if opening:
+		detail += "\n" + _program_summary()
+	if step.id == "stall_peace":
+		detail += "\nBà Sáu kể thêm về nồi chè. " + flow.tale("recipe_sau")
+	_panel.display(active["quest"]["title"] + " · " + step["title"], detail)
+	if opening:
+		_show_program_progress()
 	var options: Array = step.get("options", [])
 	if options.is_empty():
 		_panel.add_action(step["action"], _finish_festival.bind(active["id"], step["id"], ""))
@@ -433,7 +508,14 @@ func _show_festival_step(active: Dictionary) -> void:
 			if option.id == "later" and _clock.get_minutes() >= 1140:
 				label = "Đợi thêm 30 phút"
 			_panel.add_action(label, _finish_festival.bind(active["id"], step["id"], option["id"]))
-	_panel.add_action("Để sau", _close)
+	for quest: Dictionary in festival.quests:
+		if quest.id == active.id or festival.status(quest.id) != FESTIVAL_STATE.ACTIVE:
+			continue
+		var other: Dictionary = festival.pending_step(quest.id)
+		if other.get("target") == step.target:
+			_panel.add_action("Cùng chỗ · " + quest.title, _show_festival_step.bind({"id": quest.id, "quest": quest, "step": other}))
+	if step.id != "check_board":
+		_panel.add_action("Chuẩn bị thêm" if opening else "Để sau", _close)
 
 
 func _finish_festival(id: String, step_id: String, option: String) -> void:
@@ -444,11 +526,13 @@ func _finish_festival(id: String, step_id: String, option: String) -> void:
 	if _area.is_player_indoors() or not point.overlaps_body(_player):
 		_close.call()
 		return
-	var message: String = festival.advance(id, step_id, option)
+	var message: String = festival.advance(id, step_id, option, _life.reputation())
 	if not message.is_empty():
 		_panel.notify(message)
 		_show_festival_step({"id": id, "quest": festival.definitions[id], "step": step})
 		return
+	if step_id == "stall_peace":
+		state.remember("recipe_sau")
 	var confirmation: String = "Trung thu · " + step["title"]
 	for answer: Dictionary in step.get("options", []):
 		if answer["id"] == option:
@@ -648,6 +732,8 @@ func render_document(id: String) -> void:
 		detail += "\nTuấn đã xác nhận ảnh chụp từ sân trường Hoa Sen."
 	_panel.display("Tấm ảnh cũ" if photo else "Lá thư chưa gửi", detail)
 	_panel.add_illustration(DOCUMENTS[id])
+	if photo and state.did("take_photo"):
+		_panel.add_action("Xem góc ảnh", _life.past.clue.bind(8))
 	_panel.add_action("← Cốt truyện", _open.bind("story", ""))
 	_panel.add_action("← Sổ tay", _open.bind("collection", ""))
 
@@ -686,7 +772,7 @@ func _festival_summary() -> String:
 
 
 func render_ending() -> void:
-	var detail: String = _festival_summary()
+	var detail: String = _festival_summary() + "\n" + _program_summary()
 	detail += "\nBạn đã chơi ô ăn quan cùng Tuấn." if state.response("join_festival") == "play" else "\nBạn đã chia xôi cho hàng xóm."
 	if QuestManager.slice.status("q04") == QuestManager.QuestStatus.COMPLETED:
 		detail += "\nChú Bảy nhờ gửi lời cảm ơn Cô Hoa về kiện hàng."
@@ -697,9 +783,11 @@ func render_ending() -> void:
 	if _life.affinity("NPC_CoLan") >= 3:
 		detail += "\nCô Lan gửi thêm bánh cuối mẻ."
 	detail += "\nHội vẫn mở. Bạn có thể ở lại hoặc đi tiếp."
-	_panel.display("Một Góc Phố Nhỏ", detail)
+	_panel.display("Một Góc Phố Nhỏ", detail + _life.past.ending())
 	_panel.add_action("Tiếp tục chơi", _close)
 	_panel.add_action("Xem lại tấm ảnh", _open.bind("story_document", "photo"))
+	if state.p7.stage == 15 and not state.p7.played:
+		_panel.add_action("Chơi nốt ván với Tuấn", _life.past.final_game)
 
 
 func marker() -> Dictionary:
@@ -708,12 +796,16 @@ func marker() -> Dictionary:
 	var current: Dictionary = state.current()
 	if current.is_empty():
 		return {}
+	return _journal_destination(current)
+
+
+func _journal_destination(current: Dictionary) -> Dictionary:
 	var id: String = current["quest"]["id"]
 	if current.has("legacy"):
 		var legacy: String = current["legacy"]
 		if QuestManager.get_quest_status(legacy) != QuestManager.QuestStatus.NOT_STARTED:
 			return {}
-		return {"id": id, "position": _area.npc_map_position(START_NPCS[legacy])}
+		return {"id": id, "position": _area.npc_map_position(START_NPCS[legacy]), "caption": current["quest"]["title"]}
 	var first: Dictionary = current["steps"].front()
 	var target: String = first["target"]
 	var origin: Vector2 = _area.player_map_position()
@@ -727,7 +819,7 @@ func marker() -> Dictionary:
 		if gap < closest:
 			closest = gap
 			target = candidate
-	return {"id": id, "position": points[target].global_position}
+	return {"id": id, "position": points[target].global_position, "caption": points[target].title}
 
 
 func owns_target(target: Area2D) -> bool:
@@ -738,8 +830,10 @@ func owns_target(target: Area2D) -> bool:
 
 
 func hear_neighbor(npc: String) -> void:
+	flow.prepare_greeting(npc)
 	for step: Dictionary in state.current().get("steps", []):
 		if step.get("npc") == npc and state.finish(step["id"]):
+			flow.after(step.id)
 			_notice("Cốt truyện · " + step["title"])
 			return
 
@@ -757,6 +851,7 @@ func refresh() -> void:
 		if festival.status(fest_id) == FESTIVAL_STATE.ACTIVE:
 			var festival_step: Dictionary = festival.pending_step(fest_id)
 			active[festival_step["target"]] = true
+	flow.prepare(active)
 	for id: String in points:
 		var point: POINT = points[id]
 		var loaded: bool = outdoors and _streamer.is_position_active(point.global_position)
@@ -815,21 +910,30 @@ func _festival_point_relevant(point_id: String) -> bool:
 
 
 func _finish(id: String, option: String) -> void:
+	if id in ["meet_lan", "meet_sau"]:
+		var greeting := state.step_data(id)
+		if not _area.is_player_indoors() and points[greeting.target].overlaps_body(_player):
+			flow.prepare_greeting(greeting.npc)
 	for step: Dictionary in state.current().get("steps", []):
 		if step["id"] != id:
 			continue
 		var point: POINT = points[step["target"]]
+		if id == "photo_confirm" and not flow.meetings.local_site.is_empty() and not point.overlaps_body(_player):
+			point = points[flow.meetings.local_site]
 		if _area.is_player_indoors() or not point.overlaps_body(_player):
 			_close.call()
 			return
 		if state.finish(id, option):
+			flow.after(id)
 			_feedback = ""
 			var confirmation: String = step.get("served", "Cốt truyện · " + step["title"])
 			for answer: Dictionary in step.get("options", []):
 				if answer["id"] == option:
 					confirmation = answer["feedback"]
 					break
-			var notice: String = _notice(confirmation)
+			var notice: String = _notice(confirmation + flow.result)
+			if flow.follow_up(id):
+				return
 			if id == "closing":
 				_open.call("story_ending", "")
 			else:
@@ -868,13 +972,17 @@ func _track_and_close(id: String = "") -> void:
 func _notice(message: String) -> String:
 	if not SaveManager.save_game():
 		message += " · Chưa ghi được bản lưu."
-	_panel.notify(message)
+	_panel.notify(message, 1)
 	return message
 
 
 func _on_state_changed(_id: String) -> void:
 	refresh()
 	_area.refresh_activity_markers()
+	if _id == "story_04" and _life.fishing.unlocked() and not InventoryManager.owns_rod():
+		_life._panel.notify("Chú Bảy có cần câu tặng bạn. Xem sổ sinh hoạt (L).")
+	if _id == "story_09" and state.did("restore_yard"):
+		_life._panel.notify("Chú Bảy đang gom cá cho mâm cỗ. Xem sổ sinh hoạt (L).")
 
 
 func _on_festival_changed(_id: String) -> void:

@@ -59,6 +59,7 @@ func _process(delta: float) -> void:
 		+ "NPC %d gần / %d đệm / %d xa · Lỗi %d\n"
 		+ "Xe gần %d · Tổng %d · Mức sinh %d · Thú và chim %d\n"
 		+ "Khách qua đường %d · Đèn %d · Lớp âm %d\n"
+		+ "Đi bộ %d · Sinh vật %d · Lời thoại %d\n"
 		+ "Bộ nhớ %.1f MiB · Lượt vẽ %d\n"
 		+ "Node %d · Mưa %.0f%% · %02d:%02d"
 	) % [
@@ -69,6 +70,7 @@ func _process(delta: float) -> void:
 		npcs["near"], npcs["medium"], npcs["far"], npcs["failed"],
 		street["near_vehicles"], street["vehicles"], street["traffic_limit"], street["near_animals"],
 		street["near_visitors"], atmosphere["lights"], entities["sound_layers"],
+		street.walkers, street.wildlife, street.talk,
 		memory_mib, draw_calls, get_tree().get_node_count(), rain * 100.0,
 		floori(minutes / 60.0), minutes % 60,
 	]

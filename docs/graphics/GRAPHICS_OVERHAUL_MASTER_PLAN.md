@@ -259,7 +259,7 @@ Chạy `python -B tools/generate_block_player.py`, `python -B tools/generate_res
 
 - Vẽ mới bằng mã trong `tools/generate_interiors.py`, dùng Pillow của dự án. Chạy `python -B tools/generate_interiors.py` để dựng lại ba PNG. Căn theo Art Direction, ghi chú MELAN và ảnh mẫu nhà, tiệm ở Phase 01. Không có tệp MELAN gốc trong lượt này.
 - [Nhà](../../assets/interiors/player_house.png) 384×240 có gạch hoa đất nung, cửa lá sách, chăn xanh, chiếu dệt, bàn trà, quạt và góc bếp. [Tiệm](../../assets/interiors/co_hoa_shop.png) 448×256 có gạch xanh nhạt, kệ gói treo, tủ mát, trái cây, cân đĩa và sổ bán hàng. Giữ hai Sprite2D nền, zoom 2× và giới hạn camera theo kích thước ảnh.
-- [Bàn đèn và chậu cây](../../assets/interiors/house_upgrade.png) 50×48 dùng alpha, lọc nearest, không mipmap. `scripts/life_rpg.gd` chỉ vẽ tại `UpgradeDisplay` khi `house_upgraded` đã bật. Giữ nguyên chi phí, lưu trữ và save v3.
+- [Bàn đèn và chậu cây](../../assets/interiors/house_upgrade.png) 50×48 dùng alpha, lọc nearest, không mipmap. `LampDesk` hiện sẵn trong nhà. `scripts/home_furnishings.gd` vẽ giá truyện, bàn PC và TV.
 
 ### Đối chiếu gameplay
 
@@ -333,6 +333,20 @@ Chạy `python -B tools/generate_block_player.py`, `python -B tools/generate_res
 
 ## Phase 09 · Giao diện
 
+### Thanh nhanh và cài đặt khi chơi · 25/12/2026
+
+[Thanh nhanh và túi đồ trước, sau](../screenshots/hud/compare.png) · [Âm thanh và xác nhận về menu](../screenshots/hud/settings.png)
+
+- Nhấn F5 và vào game. Dùng phím 1–4, chuột hoặc con lăn trên thanh nhanh. Phím I mở đủ 27 ô theo lưới 9×3. Chọn vật phẩm trong túi và nhấn F để dùng đồ ăn, thức uống. [Quy tắc tải ô cũ](../technical/SAVE_MIGRATION.md#chuyển-đổi-và-phục-hồi).
+- [GameSettings](../../scripts/ui/game_settings.gd) thêm hai nút 24×24 ở góc dưới phải. Bánh răng, Esc hoặc Start mở cài đặt. Hai thanh trượt áp dụng mức 0–100% qua AudioManager, dùng chung `settings.cfg` với menu. Đồng hồ và điều khiển nhân vật tạm dừng khi mở hộp thoại. Nút nhà mở xác nhận lưu, mặc định chọn hủy. Dùng Esc hoặc B để đóng.
+- Chạy `python -B tools/generate_interface.py` để tạo lại [bốn icon 16×16](../../assets/ui/neighborhood/hud_actions.png) trên atlas RGBA 64×16. Dùng nearest và giữ kích thước gốc. Chạy `godot --headless --path . --import` nếu cần nhập lại asset. Không cần đặt nút trong Editor.
+- Đặt `APPDATA` và `MYHOMETOWN_BLOCK_TEST_ROOT` cùng trỏ vào thư mục tạm mới có tên bắt đầu bằng `block-test-`. Chạy `godot --path . --max-fps 60 --resolution 640x360 --script tests/hud_smoke.gd` với cửa sổ đồ họa. Thêm `-- before` khi chạy trên bản trước. Ảnh PNG nằm trong thư mục tạm. Output có `Outdoor world ready.` và `Interface captures complete. Failures: 0`.
+- Godot 4.7.2 D3D12, AMD Radeon, cùng vị trí trước nhà. Trong 300 khung, FPS trung bình 59,94 → 59,26, P95 17,82 → 17,87 ms, draw calls cao nhất 391 → 374. Đã kiểm tra cửa sổ 1× và 2×, thao tác chuột, bàn phím và sự kiện tay cầm mô phỏng, dùng món thứ năm, lưu và Tiếp tục.
+
+Biên dịch đạt 115/115 script. Đạt `hud`, `phase1`, `world_map`, `life_rpg`, `exploration`, `quest_slice`, `interior`, `save_migration` và `atmosphere`. Bộ `save_v3` vẫn báo lỗi cũ khi khôi phục vị trí và tư thế Cô Mai. Kiểm tra headless còn thông báo kho chứng chỉ Windows và hai tài nguyên khi thoát kiểm tra biên dịch.
+
+### Bản giao diện ban đầu
+
 [So sánh thanh đồ, hội thoại và túi đồ](../images/graphics-overhaul/ui-comparison.png) · Bên trái là giao diện cũ, bên phải là bản mới. Các ảnh giữ nguyên lưới pixel của viewport.
 
 - `python -B tools/generate_interface.py` vẽ 21 PNG tại `assets/ui/neighborhood/`. Viền mận 1 px, giấy kem, gờ gỗ sáng phía trên trái và góc đồng theo bảng màu khu mẫu. `ui/themes/main_theme.tres` dùng khung chín phần để giữ nét ở nhiều kích thước. Nền menu lấy từ cảnh chơi khi ẩn HUD.
@@ -390,3 +404,65 @@ So sánh hai khung sau chỉnh sửa. Dưới thuyền có 959 pixel thay đổi
 - [x] Đo nhanh lễ hội ở ba tỷ lệ. Xem [kết quả](../festival/MID_AUTUMN_FESTIVAL_MASTER_PLAN.md).
 - [x] Kiểm tra tính toàn vẹn 316 PNG và so tự động 123 cặp trước/sau cùng kích thước. Không có cặp trùng pixel.
 - [ ] Đối chiếu toàn bộ ảnh ở tỷ lệ yêu cầu và đo dài hạn khi đi qua nhiều Region.
+
+## Ranh giới giữa các khu · 25/12/2026
+
+Đã thay nét thẳng và cọc đều nhau trên 19 đoạn phân cách. Trong các ảnh bên dưới, bên trái là bản gốc `b874fe1`, bên phải là bản mới. Mỗi khung giữ nguyên 640×360 pixel, gồm cả HUD.
+
+| Ảnh đối chiếu | Các góc nhìn từ trên xuống |
+|---|---|
+| [Cánh đồng và Ngoại ô](../screenshots/dividers/fields.png) | Rừng cây xen gò đá phủ rêu phía trường, sườn đá cạnh vườn, đường ra đồng và vườn sau nhà |
+| [Bờ sông và Chợ](../screenshots/dividers/river.png) | Lạch nước có lau và dừa, rào tre dưới rặng dừa, đường qua cổng chợ |
+| [Công viên và Trường học](../screenshots/dividers/park.png) | Viền hoa và tán cây, phượng phía Trung tâm, rào cây gần nhà người chơi |
+| [Khu phố và Bến xe](../screenshots/dividers/town.png) | Dải tre cạnh bến, góc giao ba khu, lối tắt Hẻm Hoa Giấy và đường phía đông trong mưa tối |
+
+### Dựng lại
+
+[Generator](../../tools/generate_dividers.py) lấy `perimeter` và `seams` từ chỉ mục chunk, vẽ gò đá, lạch, bụi thấp và rào tre, ghép cây ở tỷ lệ gốc từ [đạo cụ của dự án](../../assets/block/street_props.png). Chỉ dùng công cụ và hình trong dự án. [Atlas](../../assets/block/dividers.png) RGBA 2048×1144, 695.234 byte trên đĩa, khoảng 8,94 MiB nếu giải nén RGBA8. Lọc nearest, không mipmap. Tám cột rộng 96 px có trục x = 48. Mười một hàng cao 104 px có chân y = 92. Từng nhóm xếp theo x rồi y thế giới.
+
+[AreaManager](../../scripts/area_manager.gd) vẽ các dải tĩnh sau nhân vật trên node `SeamFences`. Hai đầu mỗi dải bỏ 1 px chồng khớp của hình va chạm. Cây, nước và bóng có thể nhô ra hai bên đường biên. Chỉ `OutdoorPerimeter` chặn đường tại trục cũ. Không thêm va chạm theo từng cây hay đổi nước trên minimap. Nếu thay vị trí khu hoặc lối qua, kiểm tra lại lựa chọn địa hình trong `habitat()` sau khi dựng chunk.
+
+1. Chạy `python -B tools/generate_dividers.py`, sau đó `godot --headless --path . --import`. Không cần chỉnh scene. Dùng `python -B tools/generate_dividers.py --check` để so từng pixel và kiểm tra độ phủ dọc trục.
+2. Nhấn F5, đi qua cổng chợ trên đường phía bắc rồi thử đi về phía đông trên đường phía nam. Đường phía nam vẫn bị chặn. Kiểm tra thêm lối tắt Hẻm Hoa Giấy và lạch nước ở phía đông Ngoại ô.
+3. Để chụp lại, trỏ `APPDATA` và `MYHOMETOWN_BLOCK_TEST_ROOT` tới cùng thư mục tạm mới bắt đầu bằng `block-test-`. Chạy `godot --path . --resolution 640x360 --fixed-fps 60 --script tests/divider_capture.gd -- after`. Ảnh nằm trong thư mục tạm. Dùng `before` với cùng script trên bản gốc. Để đo, dùng hồ sơ mới, thay `--fixed-fps 60` bằng `--max-fps 60` và `after` bằng `bench`.
+
+### Kiểm tra trên Godot 4.7.2
+
+Log khởi động có `Outdoor world ready.`. [Kiểm thử thế giới](../../tests/world_expansion_smoke.gd) theo hồ sơ Phase 9 trong [AGENTS.md](../../AGENTS.md) cho `Closed divider cells checked: 382` và `Phase 9 smoke complete. Failures: 0`. Đã dò thân va chạm ở tâm từng đoạn 32 px, đi cả hai chiều qua 13 lối nối, kiểm tra đường phía nam bằng Phase 1 và xác nhận 15 chunk khớp.
+
+Đạt 16/18 bộ smoke. Hai lỗi cũng tái hiện khi dùng lại mã gốc `b874fe1` với hồ sơ tạm riêng. `living_world` báo chim chưa bay lại sau mưa. `save_v3` báo vị trí hoặc tư thế Cô Mai sau khi tải. `save_migration`, nhiệm vụ chính, lễ hội và các kiểm thử chuyển khu đều đạt. Godot headless vẫn báo lỗi đọc kho chứng chỉ Windows đã ghi trước đó.
+
+Đo D3D12 Forward+ trên AMD Radeon, 14 điểm đứng, chờ 0,4 giây rồi lấy 60 khung mỗi điểm, giới hạn 60 FPS. Đây là lượt đo ngắn, chưa đo phiên dài hoặc lúc dịch chuyển.
+
+| Lượt | FPS trung bình | P95 thời gian khung | Khung trên 33,33 ms | Draw calls cao nhất | Bộ nhớ tĩnh cao nhất |
+|---|---:|---:|---:|---:|---:|
+| Trước | 59,80 | 21,19 ms | 6/840 | 1.565 | 125,92 MiB |
+| Sau | 59,95 | 21,22 ms | 2/840 | 498 | 125,37 MiB |
+
+## Sinh vật đồng ruộng · 25/12/2026
+
+[Ảnh động 4×](../screenshots/wildlife/motion.gif) ghép ba vùng cắt từ gameplay. [Ruộng lúa](../screenshots/wildlife/fields.png) và [bãi cỏ, mưa tối, phố](../screenshots/wildlife/meadow.png) có sáu cặp ảnh 640×360, bên trái trước, bên phải sau. Động vật và thời tiết trong nền có thể khác pha.
+
+[Generator local](../../tools/generate_field_insects.py) vẽ trực tiếp [atlas 64×60](../../assets/characters/field_insects.png) với 17 màu kể cả trong suốt, nearest, không mipmap. Năm hàng lần lượt là bướm vàng, bướm hồng, chuồn chuồn xanh, chuồn chuồn đỏ và ếch xanh. Mỗi hàng bốn khung 16×12, neo tại (8, 10). Hình rộng 11–13 px. Bóng nằm sát mặt đất, đỉnh cú nhảy cao 9 px. [StreetLife](../../scripts/street_life.gd) cập nhật một lớp vẽ chung dưới nhân vật. Xem [vị trí và điều kiện](../gameplay/LIVING_WORLD.md#bướm-chuồn-chuồn-và-ếch).
+
+Chạy `python -B tools/generate_field_insects.py`, `godot --headless --path . --import` rồi `python -B tools/generate_field_insects.py --check`. Không cần sửa scene. Nhấn F5, đến bãi cỏ gần Cầu gỗ Xóm Vườn vào ban ngày và đứng khoảng 3 giây. Output có `Outdoor world ready.`. Dùng [kiểm thử Phase 8](../../tests/living_world_smoke.gd) với hồ sơ tạm theo AGENTS.md, chờ `Phase 8 smoke complete. Failures: 0`.
+
+Để chụp, dùng hồ sơ `block-test-` như mục ranh giới và thêm `fields` cuối lệnh, ví dụ `godot --path . --resolution 640x360 --fixed-fps 60 --script tests/divider_capture.gd -- after fields`. Chế độ `before fields` dùng trên bản trước khi tích hợp. Dùng `--max-fps 60` thay cho `--fixed-fps 60` và `-- bench fields` để đo.
+
+Godot 4.7.2 D3D12, sáu điểm, chờ 2,4 giây rồi đo 120 khung mỗi điểm. Lượt ngắn đạt 59,94 → 59,93 FPS, P95 19,72 → 19,28 ms, cả hai lượt đều 0/720 khung trên 33,33 ms. Draw calls cao nhất 388 → 396, bộ nhớ tĩnh cao nhất 122,05 → 122,14 MiB.
+
+112 script biên dịch, 0 lỗi. Đạt `living_world`, `phase1`, `world_expansion`, `entity_streaming`, `chunk_streaming`, `atmosphere`, `interior`, `quest_slice` và `save_migration`. `save_v3` còn lỗi Cô Mai đã tái hiện trên bản gốc. Headless vẫn báo kho chứng chỉ Windows và hai tài nguyên khi thoát kiểm tra biên dịch.
+
+## Đèn đường và hộp đèn · 25/12/2026
+
+15 cặp ảnh gameplay 640×360, trước bên trái và sau bên phải. [Khu phố và đối chứng ban ngày](../screenshots/electric/street.png) · [Chợ, hiệu sách và quán phở khi mưa](../screenshots/electric/stores.png) · [Bến xe, quảng trường, trường học và công viên](../screenshots/electric/public.png) · [Bờ sông, ngoại ô và cánh đồng](../screenshots/electric/outskirts.png).
+
+- [Dữ liệu từng khu](../../data/world/atmosphere.json) lưu tọa độ chân đèn theo pixel cục bộ. Có 26 cột chụp đồng `post` và 12 cột cầu kính `globe`. [StreetProps](../../scripts/street_props.gd) căn lại tâm sáng theo chụp đèn có sẵn. Tất cả chỉ là hình ảnh, không sinh vật cản.
+- [ElectricLighting](../../scripts/electric_lighting.gd) vẽ quầng kính và viền hộp đèn màu hổ phách, xanh ngọc cho 16 biển hiệu. Chữ lấy từ Label gốc. Biển chỉ đường giữ nguyên. [AreaStreetDetails](../../scripts/area_street_details.gd) điều khiển ánh sáng từ 17:15 đến 18:45 và tắt dần từ 05:20 đến 06:30. Khi mưa lớn ban ngày, cột đèn có thể sáng tới 38%, hộp đèn vẫn tắt. Nguồn chiếu xuống nền dùng chung tối đa 9 PointLight2D, ưu tiên đèn lễ hội.
+- Chạy `python -B tools/generate_lighting.py` rồi `godot --headless --path . --import` để tạo lại năm PNG trong `assets/lighting/`. Không cần đặt node bằng tay. Nhấn F5, vào game, kiểm tra Output có `Outdoor world ready.` và ghé Bến xe lúc 20:30. [Kiểm thử ánh sáng](../../tests/atmosphere_smoke.gd) kiểm tra trưa, chạng vạng, đêm, sáng hôm sau và phản chiếu. Kết quả mong đợi là `Atmosphere smoke complete. Failures: 0`.
+
+Đặt `APPDATA` và `MYHOMETOWN_BLOCK_TEST_ROOT` cùng trỏ đến một thư mục tạm mới có tên bắt đầu bằng `block-test-`. Dùng `godot --path . --resolution 640x360 --fixed-fps 60 --script tests/divider_capture.gd -- after lights`. Tham số `before lights` đặt tên ảnh trên bản cũ, `after posts` chụp riêng 38 chân cột ban ngày. Để đo, đổi sang `--max-fps 60` và `-- bench lights`.
+
+Godot 4.7.2, D3D12 AMD Radeon, chờ 0,4 giây tại mỗi điểm rồi lấy 60 khung. Trên 900 khung, FPS trung bình 59,93 → 59,79, P95 22,23 → 21,93 ms, số khung trên 33,33 ms tăng từ 4 lên 6. Draw calls cao nhất 385 → 410, bộ nhớ tĩnh cao nhất 125,89 → 126,36 MiB. Ở Bến xe, độ sáng trung bình dải ảnh từ hàng 80 đến 309 lúc 20:30 tăng từ 74,14 lên 92,27 trên thang xám 255. Số đo chỉ đại diện cho góc chụp này.
+
+Biên dịch đạt 113/113 script, xác minh đủ 15 chunk. Đạt `atmosphere`, `world_expansion`, `phase1`, `living_world`, `interior`, `quest_slice`, `festival_story`, `festival_party` và `save_migration`. `save_v3` còn một lỗi khôi phục vị trí và tư thế Cô Mai đã tái hiện trên bản gốc. Headless vẫn báo kho chứng chỉ Windows và hai tài nguyên khi thoát bài kiểm tra biên dịch.

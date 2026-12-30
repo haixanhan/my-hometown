@@ -1,6 +1,22 @@
 # Release Readiness — Một Góc Phố Nhỏ
 
-## 1. Kết luận
+## Quyết định D10 · 30/12/2026
+
+**Mở thử nghiệm kín trên Windows. Chưa duyệt phát hành 1.0.** [Báo cáo và mã bản dựng](docs/ui/UI_D10.md) · [Phiếu quan sát](docs/ui/closed_beta.html)
+
+| Hạng mục | Bằng chứng và việc còn lại |
+|---|---|
+| Windows | EXE chạy ở sáu kích thước. Bản thử dùng hồ sơ riêng và khôi phục được bản lưu cuối truyện. Chưa phát hành ra ngoài. |
+| R-01, R-03, R-04 | Đã có dòng tổng kết 0 lỗi cho festival_party, economy và softlock với Godot 4.7.2 headless ở 60 bước/giây. |
+| R-02 | Chưa có dữ liệu chơi lần đầu qua bốn chương. Đo riêng theo các mốc 26, 55, 85 và 120 phút ở mục 6. |
+| Làm quen | Chưa có người chơi thật. Cần ít nhất 4/5 tự đọc bảng chào trong 300 giây, 4/5 tự tìm đích tiếp và 5/5 tự thoát bảng. |
+| Thiết bị và P1 | Cần xác minh tay cầm thật, chuyển thiết bị, độ tương phản, khả năng đọc và khựng hình trên máy đích theo [kế hoạch UI/UX](docs/planning/UI_UX_MASTER_PLAN.md). |
+
+## Hồ sơ đánh giá trước D10
+
+Các mục 1–5 dưới đây ghi nhận môi trường cũ. Dùng quyết định D10 ở trên khi xét phát hành. Giữ mục 6 để kiểm tra thủ công.
+
+## 1. Kết luận cũ
 
 **GO CÓ ĐIỀU KIỆN** — Không có P0. Có 1 P1 (festival_party_smoke không chạy được headless, cần kiểm tra thủ công). Các P2 nhỏ có thể xử lý sau phát hành.
 

@@ -15,11 +15,28 @@ var _life_rpg: Node
 var _world: Dictionary
 var _primary: Dictionary
 var _pending_save: Dictionary = {}
+var opening: Dictionary = {"name":"","reply":0}
 var _migration_source: Dictionary = {}
 var _using_backup: bool = false
 var _save_scheduled: bool = false
 var _tree_is_exiting: bool = false
 var _gameplay_active: bool = false
+
+
+func opening_profile(data: Dictionary) -> Dictionary:
+	var value: Variant = data.get("opening")
+	if not value is Dictionary:
+		return {"name":"","reply":0}
+	var who: Variant = value.get("name","")
+	var choice: Variant = value.get("reply",0)
+	return {
+		"name":who.strip_edges().replace("\n"," ").replace("\r"," ").left(16) if who is String else "",
+		"reply":int(choice) if (choice is float or choice is int) and choice >= 0 and choice <= 2 and choice == int(choice) else 0,
+	}
+
+
+func replay_profile() -> Dictionary:
+	return opening_profile(_pending_save)
 
 
 func _ready() -> void:
@@ -34,6 +51,12 @@ func _ready() -> void:
 
 func has_save_file() -> bool:
 	return FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(BACKUP_SAVE_PATH)
+
+
+func has_reunited_friends() -> bool:
+	var past := preload("res://scripts/p7_state.gd").new()
+	past.restore(_pending_save.get("quests",{}).get("main_story",{}).get("p7"))
+	return past.stage == 15
 
 
 func has_valid_save() -> bool:
@@ -68,6 +91,7 @@ func begin_new_game() -> bool:
 			push_warning("Could not clear save slot: " + path)
 			return false
 	_primary = {"status": FORMAT.Status.MISSING}
+	opening = opening_profile({})
 	_pending_save = {}
 	_migration_source = {}
 	_using_backup = false
@@ -109,17 +133,20 @@ func restore_gameplay() -> bool:
 	if not has_valid_save():
 		return true
 	var data: Dictionary = _pending_save
+	opening = opening_profile(data)
 	_pending_save = {}
 	var cat: Dictionary = data["cat"].duplicate()
 	cat["position"] = _vector_to_data(_lost_cat.global_position)
 	if (
-		not InventoryManager.restore_items(data["inventory"])
+		not InventoryManager.restore_items(data["inventory"], true, data.get("inventory_layout", {}), data.get("life", {}).get("storage", {}))
 		or not WalletManager.restore_balance(data["wallet_balance"])
 		or not QuestManager.restore_save_data(data["quests"])
 		or not _lost_cat.restore_save_data(cat)
 	):
 		push_warning("Validated gameplay state could not be restored.")
 		return false
+	if QuestManager.get_quest_status("buy_fish_sauce") == QuestManager.QuestStatus.COMPLETED:
+		InventoryManager.grant_ticket()
 	_area_manager.restore_world_state(data)
 	_life_rpg.restore_save_data(data.get("life", {}))
 	_world_clock.restore_minutes(data["time_minutes"])
@@ -171,6 +198,8 @@ func save_game() -> bool:
 	if interior.has("cat_local"):
 		cat["interior_position"] = _vector_to_data(interior["cat_local"])
 	var data: Dictionary = _area_manager.capture_world_state()
+	if not opening.name.is_empty() or opening.reply != 0:
+		data.opening = opening.duplicate()
 	data.merge({
 		"version": FORMAT.VERSION,
 		"world_id": _world["id"],
@@ -179,6 +208,7 @@ func save_game() -> bool:
 		"player_position": _vector_to_data(player_position),
 		"player_facing": str(_player.get("last_facing")),
 		"inventory": InventoryManager.get_all_items(),
+		"inventory_layout": InventoryManager.capture_layout(),
 		"wallet_balance": WalletManager.get_balance(),
 		"quests": QuestManager.get_save_data(),
 		"cat": cat,
@@ -194,7 +224,10 @@ func save_game() -> bool:
 	if not FORMAT.is_valid(data):
 		push_warning("Could not save invalid gameplay state.")
 		return false
-	return _write_save_file(data)
+	var written := _write_save_file(data)
+	if not written and is_instance_valid(_life_rpg):
+		_life_rpg._panel.notify("Chưa ghi được bản lưu. Hãy kiểm tra dung lượng ổ đĩa.", 0, "save")
+	return written
 
 
 func _write_save_file(data: Dictionary) -> bool:

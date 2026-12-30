@@ -1431,6 +1431,7 @@ def write_atlas_map(path: Path) -> None:
 			"- Cell (0, 9): 3x3 banyan with collision at the trunk. Rows 9–10 also contain reed banks, a vertical bridge, wildflowers and grass tufts.",
 			"",
 			"## Townscape (source 8)",
+			"- Row 2, columns 4–5 form the two halves of a dining table. Columns 6–11 form the kitchen counter. Both have collision.",
 			"",
 			"- Row 0 groups of three: cobble, brick, market paving, and earth.",
 			"- Row 1 groups of three: grass, concrete, and wet slate.",

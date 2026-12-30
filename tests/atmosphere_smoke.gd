@@ -39,6 +39,8 @@ func _run() -> void:
 	await _bind()
 	_step = "visiting the market"
 	await _market_morning()
+	_step = "checking the bus station lamps and signs"
+	await _station_lights()
 	_step = "checking evening and rain"
 	await _evening_and_rain()
 	_step = "entering the player house"
@@ -100,6 +102,30 @@ func _market_morning() -> void:
 	await _wait(0.9)
 	_check(_street.status_counts()["near_visitors"] == 0, "downpour sends visitors under cover")
 	_check(_level("Rain") > 0.43, "rain fades in over the regional ambience")
+
+
+func _station_lights() -> void:
+	var electric: Node2D = _details.get_node("ElectricLighting")
+	_set_weather(0.0)
+	_clock.restore_minutes(720)
+	await _go("ben_xe", Vector2(976, 432))
+	var post: Vector2 = _area.region_origin("ben_xe") + Vector2(815, 455)
+	var board: Vector2 = _area.region_origin("ben_xe") + Vector2(896, 401)
+	_check(_details.effect_counts()["lights"] == 0 and electric.get("_night") == 0.0,
+		"powered signs and lamps are off in clear daylight")
+	_clock.restore_minutes(1080)
+	await _wait(0.25)
+	var dusk: float = _details.reflected_light(post).a
+	_clock.restore_minutes(1230)
+	await _wait(0.25)
+	var night: float = _details.reflected_light(post).a
+	var reflection: Color = _details.reflected_light(board)
+	_check(dusk > 0.1 and night > dusk and night > 0.4, "the station post casts down onto paving at dusk and night")
+	_check(reflection.a > 0.25 and reflection.g > reflection.r, "jade station lightbox illuminates the shelter")
+	_check(_details.effect_counts()["lights"] <= 9, "street additions respect the light pool")
+	_clock.restore_minutes(420)
+	await _wait(0.25)
+	_check(_details.reflected_light(post).a == 0.0 and electric.get("_power") == 0.0, "dawn clears the night lighting")
 
 
 func _evening_and_rain() -> void:

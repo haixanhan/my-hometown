@@ -170,7 +170,7 @@ func buy(item_id: String, price: int) -> String:
 func _commit(id: String, trade: Dictionary, money: int = 0) -> void:
 	_committing = true
 	if trade["changed"]:
-		InventoryManager.restore_items(trade["items"], false)
+		InventoryManager.apply_trade(trade)
 	if money != 0:
 		WalletManager.restore_balance(WalletManager.get_balance() + money, false)
 	if trade["changed"]:

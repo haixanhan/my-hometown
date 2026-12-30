@@ -46,6 +46,7 @@ func _run() -> void:
 	if not process_frame.is_connected(_sample):
 		process_frame.connect(_sample)
 	var cycle := 0
+	var short_run := OS.get_cmdline_user_args().has("--five-cycles")
 	while Time.get_ticks_usec() - start < 900000000 and not _failures:
 		for region: String in places:
 			_phase = region
@@ -67,11 +68,16 @@ func _run() -> void:
 			await _party(cycle == 0)
 		cycle += 1
 		print("cycle ", cycle, " failures ", _failures)
+		if short_run and cycle == 5:
+			break
+	if short_run:
+		_check(cycle == 5, "Five complete cycles including party replay")
 	process_frame.disconnect(_sample)
 	_next = 0
 	_sample()
 	unload_current_scene()
 	await preload("res://tests/audio_cleanup.gd").drain(self)
+	print("World soak failures: ", _failures)
 	quit(int(_failures > 0))
 
 
@@ -95,5 +101,7 @@ func _party(first: bool) -> void:
 		_press("Xem lại Đêm Rằm")
 		_check(_story.film != null, "Replay")
 		while _story.film != null:
+			if _story.film.stage == 5 and _story.film.photo.scene.countdown < 0:
+				await _key(KEY_SPACE)
 			await process_frame
 	_check(not _game.interaction_manager.is_gameplay_input_locked(), "Controls restored")

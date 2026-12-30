@@ -117,7 +117,11 @@ func _check_townscape(index: Dictionary, layers: Dictionary, layout: RefCounted)
 			Vector2i(-13, 31), Vector2i(0, -12), Vector2i(0, -11)]:
 		_check(roads.get_cell_source_id(cell) == 8 and roads.get_cell_atlas_coords(cell).y == 2, "mixed seam uses a material transition at " + str(cell))
 	var tea: TileData = props.get_cell_tile_data(Vector2i(13, 17))
-	var awning: TileData = roofs.get_cell_tile_data(Vector2i(42, 13))
+	var awning: TileData = roofs.get_cell_tile_data(Vector2i(15, 9))
+	for col in [41,42,45,46]:
+		for row in [15,17]:
+			var table: TileData = props.get_cell_tile_data(Vector2i(col,row))
+			_check(table != null and table.get_collision_polygons_count(0) == 1, "Permanent phở table footprint")
 	var wall: TileData = buildings.get_cell_tile_data(Vector2i(3, 15))
 	_check(tea != null and tea.get_collision_polygons_count(0) == 1 and tea.y_sort_origin == 14,
 		"courtyard table has foot collision and a ground-level sort anchor")

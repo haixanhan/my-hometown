@@ -364,7 +364,7 @@ def home():
 
 
 def upgrade():
-    # The existing UpgradeDisplay anchor is (245,80). Keep the same footprint.
+    # LampDesk is centered at (245,80). Keep the same footprint.
     p = Pixels(50, 48, True)
     p.box(6, 37, 48, 46, "#291E2C55", None, 3)
     joinery(p, 3, 21, 46, 44, 10, 2)

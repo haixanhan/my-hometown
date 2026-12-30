@@ -321,9 +321,6 @@ func _capture_room(interiors: Node, prefix: String, id: String) -> bool:
 			return false
 		if lighting and label in ["evening", "late"]:
 			current_scene.world_clock.restore_minutes(1210)
-		if label == "upgrade":
-			current_scene.get_node("LifeRpg").state.house_upgraded = true
-			room.get_node("UpgradeDisplay").queue_redraw()
 		player.global_position = room.to_global(views[label])
 		player.set_facing("right" if label in ["counter", "late"] else ("down" if lighting or label.ends_with("exit") or label == "home" else "up"))
 		await create_timer(0.45).timeout

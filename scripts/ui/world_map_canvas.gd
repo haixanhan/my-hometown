@@ -19,6 +19,9 @@ var _is_pressed: bool = false
 var _is_dragging: bool = false
 var _captions: Array[Rect2] = []
 var _waypoint_candidate: Vector2 = Vector2.INF
+var preview := Vector2.INF
+var preview_caption := ""
+const DETAIL_ZOOM := 1.65
 
 
 func configure(data: MAP_DATA, area: Node) -> void:
@@ -102,14 +105,14 @@ func _gui_input(event: InputEvent) -> void:
 					var factor: float = ZOOM_STEP if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / ZOOM_STEP
 					zoom_at(factor, event.position)
 			MOUSE_BUTTON_RIGHT:
-				if event.pressed:
+				if event.pressed and not preview.is_finite():
 					_data.clear_waypoint()
 			MOUSE_BUTTON_LEFT:
 				if event.pressed:
 					_press = event.position
 					_is_pressed = true
 				else:
-					if _is_pressed and not _is_dragging and Rect2(Vector2.ZERO, size).has_point(event.position):
+					if not preview.is_finite() and _is_pressed and not _is_dragging and Rect2(Vector2.ZERO, size).has_point(event.position):
 						_data.set_waypoint(map_to_world(event.position))
 					reset_drag()
 		accept_event()
@@ -153,10 +156,16 @@ func _draw() -> void:
 	var map_rect := Rect2(world_to_map(_data.bounds.position), _data.bounds.size * _scale())
 	draw_texture_rect(_data.texture, map_rect, false)
 	draw_rect(map_rect, Color("#829286"), false, 1.0)
+	var caption_box := Rect2()
+	if preview.is_finite():
+		_captions.append(Rect2(world_to_map(preview) - Vector2(11, 11), Vector2(22, 22)))
+		caption_box = _preview_box(world_to_map(preview).round())
+		_captions.append(caption_box)
 	for id: String in _data.regions:
 		_draw_region(id, _data.regions[id])
-	for position: Vector2 in _data.junctions:
-		SYMBOLS.marker(self, world_to_map(position).round(), "crossing")
+	if _zoom >= DETAIL_ZOOM:
+		for position: Vector2 in _data.junctions:
+			SYMBOLS.marker(self, world_to_map(position).round(), "crossing")
 	for id: String in _data.landmarks:
 		var place: Dictionary = _data.landmarks[id]
 		var discovered: bool = _data.is_discovered(place["region"])
@@ -164,18 +173,44 @@ func _draw() -> void:
 		if not Rect2(Vector2.ZERO, size).grow(5).has_point(point):
 			continue
 		var kind: String = MAP_DATA.landmark_kind(id)
+		if _zoom < DETAIL_ZOOM and kind != "door":
+			continue
 		SYMBOLS.marker(self, point, kind, not discovered)
-		if discovered and (_zoom >= 1.65 or kind == "door"):
+		if discovered and _zoom >= DETAIL_ZOOM:
 			_draw_text(place["name"], point + Vector2(8, 4),
 				SYMBOLS.DOOR if kind == "door" else SYMBOLS.SITE, 10)
+	if _zoom >= DETAIL_ZOOM:
+		for spot: Vector2 in _data.rest_spots.values():
+			var location := world_to_map(spot).round()
+			SYMBOLS.marker(self, location, "bench", _data.rest_used)
+			_draw_text("Đã nghỉ" if _data.rest_used else "Ghế nghỉ", location + Vector2(7, 4), SYMBOLS.SITE, 10)
+	if _data.courier.is_finite():
+		SYMBOLS.marker(self, world_to_map(_data.courier).round(), "courier")
 	_draw_quest_markers()
 	if _data.waypoint.is_finite():
 		SYMBOLS.marker(self, world_to_map(_data.waypoint).round(), "waypoint")
 	_draw_player()
+	if preview.is_finite():
+		var target := world_to_map(preview).round()
+		draw_circle(target, 10.0, INK, false, 4.0)
+		draw_circle(target, 10.0, Color("#ffd078"), false, 2.0)
+		if caption_box.has_area():
+			draw_rect(caption_box, INK)
+			draw_string(ThemeDB.fallback_font, caption_box.position + Vector2(4, 14),
+				preview_caption, HORIZONTAL_ALIGNMENT_LEFT, caption_box.size.x - 8, 12, Color("#ffd078"))
 	if _waypoint_candidate.is_finite():
 		var cursor: Vector2 = world_to_map(_waypoint_candidate).round()
 		draw_rect(Rect2(cursor - Vector2(6, 6), Vector2(13, 13)), INK, false, 3.0)
 		draw_rect(Rect2(cursor - Vector2(6, 6), Vector2(13, 13)), WAYPOINT, false, 1.0)
+
+
+func _preview_box(target: Vector2) -> Rect2:
+	if not Rect2(Vector2.ZERO, size).has_point(target):
+		return Rect2()
+	var font := ThemeDB.fallback_font
+	var width := minf(size.x - 8, font.get_string_size(preview_caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 8)
+	var x := clampf(target.x - width / 2, 4, size.x - width - 4)
+	return Rect2(x, target.y - 34 if target.y >= 36 else target.y + 14, width, 19)
 
 
 func _draw_grid() -> void:

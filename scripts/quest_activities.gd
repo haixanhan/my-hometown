@@ -7,6 +7,8 @@ const PANEL = preload("res://scripts/ui/life_panel.gd")
 const LIFE = preload("res://scripts/life_state.gd")
 const ITEMS = preload("res://scripts/item_database.gd")
 const MAIN_STORY = preload("res://scripts/main_story_activity.gd")
+const RECORDER = preload("res://scripts/memory_recorder.gd")
+const ROLL = preload("res://scripts/ui/memory_roll.gd")
 const WEEKEND := {"weekday": 6, "hours": [480, 720]}
 const WHITE_CAT := {"hours": [1140, 300]}
 const STATUS_TEXT := ["Có thể nhận", "Đang làm", "Chờ trả", "Hoàn thành"]
@@ -21,6 +23,7 @@ var _interaction: Node
 var _dialogue: Node
 var _hud: Node
 var _panel: PANEL
+var _world_map: Control
 var _view: String = ""
 var _selected: String = ""
 var _feedback: String = ""
@@ -29,6 +32,9 @@ var _visit_delay: float = 0.0
 var _wallet_visible := false
 var _rain_offer := false
 var _story: MAIN_STORY
+var memories := RECORDER.new()
+var _roll: ROLL
+var past := preload("res://scripts/p7_activity.gd").new()
 
 
 func configure(game: Node2D, life: Node) -> void:
@@ -39,6 +45,8 @@ func configure(game: Node2D, life: Node) -> void:
 	_life = life
 	_interaction = game.interaction_manager
 	_dialogue = _interaction.get_parent()
+	add_child(memories)
+	memories.configure(life)
 	_hud = game.quest_hud
 	y_sort_enabled = true
 	for id: String in _quests.points:
@@ -54,6 +62,9 @@ func configure(game: Node2D, life: Node) -> void:
 	_panel.name = "QuestPanel"
 	_panel.quest_mode = true
 	game.screen_ui.add_child(_panel)
+	_world_map = game.screen_ui.get_node("WorldMap")
+	if not _panel.preview_requested.is_connected(_preview_destination):
+		_panel.preview_requested.connect(_preview_destination)
 	_panel.dismissed.connect(_close)
 	_quests.changed.connect(_on_quest_changed)
 	_clock.minute_changed.connect(_on_minute)
@@ -64,6 +75,8 @@ func configure(game: Node2D, life: Node) -> void:
 	_story.name = "MainStory"
 	add_child(_story)
 	_story.configure(game, _panel, _open, _close)
+	add_child(past)
+	past.setup(self)
 	_area.get_node("Interiors").room_changed.connect(_on_room_changed)
 	_area.set_quest_marker_provider(_tracked_marker)
 	_exploration = EXPLORATION.new()
@@ -84,7 +97,12 @@ func _exit_tree() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _panel == null:
+	if _panel == null or _world_map.visible or is_instance_valid(_roll) or is_instance_valid(past.film):
+		return
+	if event.is_action_pressed("toggle_life_journal") and _view in ["journal", "collection", "quest", "story"]:
+		_close()
+		_life._open_panel("journal")
+		get_viewport().set_input_as_handled()
 		return
 	if not _view.is_empty() and event.is_action_pressed("ui_cancel"):
 		_close()
@@ -92,6 +110,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("toggle_quest_journal") or event.is_action_pressed("toggle_exploration_journal"):
 		var next: String = "journal" if event.is_action_pressed("toggle_quest_journal") else "collection"
+		if _life._current == "journal":
+			_life._close_panel()
 		if _view == next or (_view == "quest" and next == "journal"):
 			_close()
 		elif not _view.is_empty() or _can_input():
@@ -118,11 +138,31 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
+func _preview_destination(destination: Vector2, caption: String) -> void:
+	if _view not in ["quest", "story"] or _world_map.visible:
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	var scroll := _panel._scroll.scroll_vertical
+	_panel.close()
+	_world_map.preview_destination(destination, caption, _resume_journal.bind(focus, scroll))
+
+
+func _resume_journal(focus: Control, scroll: int) -> void:
+	_panel._overlay.show()
+	if is_instance_valid(focus) and focus.is_visible_in_tree():
+		focus.grab_focus()
+	else:
+		_panel._close.grab_focus()
+	_panel._scroll.set_deferred("scroll_vertical", scroll)
+
+
 func _can_input() -> bool:
 	return not _interaction.is_gameplay_input_locked() and not _interaction.dialogue_open
 
 
 func _open(view: String, id: String = "") -> void:
+	if view == "story_point":
+		memories.preview_point(id)
 	_view = view
 	_selected = id
 	_feedback = ""
@@ -146,6 +186,7 @@ func _close() -> void:
 func _render() -> void:
 	match _view:
 		"journal": _render_journal()
+		"pho": _life.pho.journal(_panel, _close)
 		"quest": _render_quest(_selected)
 		"collection": _render_collection()
 		"note": _panel.display("Sổ tay khu phố", _feedback)
@@ -185,11 +226,21 @@ func _render_journal() -> void:
 	_panel.display("Nhật ký nhiệm vụ", "%d/%d hoàn thành · Danh tiếng Khu phố %d · Chợ %d\nĐến gần người giao rồi nhấn {journal} để nhận hoặc trả nhiệm vụ." % [
 		complete, _quests.definitions.size(), QuestManager.get_earned_reputation("neighborhood"), QuestManager.get_earned_reputation("cho")
 	])
+	_panel.show_journal_links()
 	_story.add_journal_entry()
-	for section: Array in sections:
-		for id: String in section:
-			var prefix: String = "◆ " if id == _quests.tracked else ""
-			var title: String = "%s%s · %s" % [prefix, _quests.definitions[id]["title"], _status_text(id)]
+	if _life.pho.unlocked():
+		_panel.add_action("Nồi nước dùng buổi sớm · " + ("Đã xong" if _life.state.pho.done() else "Bác Năm"), _open.bind("pho"))
+	var tracked: String = _quests.tracked
+	if not tracked.is_empty() and _quests.definitions.has(tracked):
+		_panel.add_action("◆ " + _quests.definitions[tracked]["title"] + " · " + _status_text(tracked), _open.bind("quest", tracked))
+	var headings := ["Chờ nhận thưởng", "Đang làm", "Ở gần bạn", "Việc hàng xóm", "Cần đủ điều kiện", "Đã hoàn thành"]
+	for index in sections.size():
+		sections[index].erase(tracked)
+		if sections[index].is_empty():
+			continue
+		_panel.add_section(headings[index])
+		for id: String in sections[index]:
+			var title: String = "%s · %s" % [_quests.definitions[id]["title"], _status_text(id)]
 			_panel.add_action(title, _open.bind("quest", id))
 
 
@@ -222,15 +273,24 @@ func _render_quest(id: String) -> void:
 	else:
 		var count: Vector2i = _quests.progress(id)
 		description = "%s · %d/%d mục tiêu" % [STATUS_TEXT[status], count.x, count.y]
-		if status == SLICE.Status.READY and not String(quest["finish"]).is_empty():
-			description += "\nTrở lại " + _target_title(quest["finish"]) + " để nhận thưởng."
-		elif status == SLICE.Status.ACTIVE and _quests.remaining(id, _now()) > 0:
-			description += "\nCòn %d phút trong game." % _quests.remaining(id, _now())
+		if status == SLICE.Status.READY:
+			description += "\n" + QuestManager.get_quest_objective(id).trim_suffix(" · Xem J")
+		else:
+			if quest.has("minutes") or count.x > 0:
+				description += "\n" + QuestManager.get_quest_objective(id, _now())
+			if count.x == 0:
+				description += "\n" + quest.get("active_note", quest["description"])
 	var feedback: String = "\n" + _feedback if not _feedback.is_empty() else ""
 	_panel.display(quest["title"], description + feedback)
 	_panel.add_action("← Danh sách nhiệm vụ", _open.bind("journal"))
 	if status != SLICE.Status.COMPLETE:
 		_panel.add_action("Bỏ ghim" if _quests.tracked == id else "Theo dõi trên bản đồ", _toggle_track.bind(id))
+		var destination: String = quest["offer"] if status == SLICE.Status.NOT_STARTED else quest["finish"]
+		if status == SLICE.Status.ACTIVE:
+			var pending := _quests.pending_steps(id)
+			destination = "" if pending.is_empty() else pending.front()["target"]
+		if not destination.is_empty():
+			_panel.add_map_preview(_target_position(destination), _target_title(destination))
 	if status == SLICE.Status.NOT_STARTED:
 		var can_start: bool = _near(quest["offer"]) and _quests.start_requirement(id, _now()).is_empty()
 		var action_text: String = "Nhận lại" if _quests.was_late(id) else "Nhận nhiệm vụ"
@@ -244,7 +304,7 @@ func _render_quest(id: String) -> void:
 		_panel.add_action("Nhận thưởng", _claim.bind(id), finish.is_empty() or _near(finish))
 	elif status == SLICE.Status.ACTIVE:
 		for step: Dictionary in _quests.pending_steps(id):
-			_panel.add_action(step["label"] + "  ↗", _guide.bind(step["target"]))
+			_panel.add_action(step.get("hud", step["label"]) + "  ↗", _guide.bind(step["target"]))
 			if step["target"] == "white" and _close_to_point("white") and not SLICE.is_scheduled(WHITE_CAT, _now()):
 				_panel.add_action("Chờ đến 19:00 tại đầu hẻm", _wait_until.bind(1140, 0))
 			if step["target"] == "alley_gate":
@@ -262,13 +322,32 @@ func _render_collection() -> void:
 	_panel.display("Sổ tay khu phố", "%d/%d dấu tích đã khám phá · %d/9 ghi chép nhiệm vụ" % [
 		discoveries.size(), _exploration.total(), entries.size(),
 	])
+	_panel.show_journal_links()
+	_panel.add_action("Lưu bút khu phố", _open_roll)
+	var has_past := past.collection()
 	_story.add_keepsakes()
-	if discoveries.is_empty() and entries.is_empty() and not QuestManager.story.did("take_photo"):
+	if not has_past and discoveries.is_empty() and entries.is_empty() and not QuestManager.story.did("take_photo"):
 		_panel.show_empty("Chưa có ghi chép. Thử đọc một tấm biển ở đầu ngõ để bắt đầu.")
 	for id: String in discoveries:
 		_panel.add_action(_exploration.entry(id)["title"], _open.bind("discovery", id))
 	for entry: Dictionary in entries:
 		_panel.add_action(_target_title(entry["target"]), _show_note.bind(entry["note"]))
+
+
+func _open_roll() -> void:
+	if _view != "collection" or is_instance_valid(_roll):
+		return
+	_panel.close()
+	_roll = ROLL.new()
+	_panel.add_child(_roll)
+	if not _roll.dismissed.is_connected(_return_to_collection):
+		_roll.dismissed.connect(_return_to_collection)
+	_roll.present(memories.pages(), QuestManager.story.did("closing"), _interaction.using_gamepad)
+
+
+func _return_to_collection() -> void:
+	_roll = null
+	_render_collection()
 
 
 func _show_note(note: String) -> void:
@@ -297,18 +376,24 @@ func _render_exploration(id: String) -> void:
 	var content: String = entry["note"]
 	if not _feedback.is_empty():
 		content += "\n" + _feedback
+	if _story.flow.DISCOVERIES.has(id) and not _story.state.did("take_photo"):
+		content += "\n" + _story.flow.SITES[_story.flow.DISCOVERIES[id]]
 	_panel.display(entry["title"], content)
+	_story.flow.offer_observation(id)
 	match entry["kind"]:
 		"rest":
-			_panel.add_action("Nghỉ 10 phút · Hồi tối đa 20 NL", _rest_at_bench.bind(id), _exploration.rest_available())
+			var label := "Ngồi nghỉ · +%d NL/giây · Còn %d NL" % [LIFE.REST_PER_SECOND, _life.outdoor_rest_left()]
+			if not _exploration.rest_available():
+				label = "Ngồi nghỉ · Ngắm phố"
+			_panel.add_action(label, _rest_at_bench.bind(id))
 		"shop":
 			_panel.add_action("Mua trà đá · " + WalletManager.format_vnd(_exploration.tea_price()), _buy_exploration_tea.bind(id))
 
 
 func _rest_at_bench(id: String) -> void:
 	if _view == "exploration" and _selected == id:
-		_feedback = _exploration.rest(id)
-		_render()
+		_close()
+		_exploration.rest(id)
 
 
 func _buy_exploration_tea(id: String) -> void:
@@ -408,7 +493,7 @@ func _start(id: String) -> void:
 	_feedback = _quests.start(id, _now())
 	if _feedback.is_empty():
 		QuestManager.story.set_tracked(false)
-		_panel.notify("Đã nhận · " + QuestManager.get_quest_title(id))
+		_panel.notify("Đã nhận · " + QuestManager.get_quest_title(id), 1)
 		_open("quest", id)
 	else:
 		_render()
@@ -419,9 +504,20 @@ func _claim(id: String) -> void:
 	var finish: String = quest["finish"]
 	if not finish.is_empty() and not _near(finish):
 		return
+	var before := WalletManager.get_balance()
+	var reputation: int = _quests.reputation()
 	_feedback = _quests.claim(id)
 	if _feedback.is_empty():
-		_panel.notify("Hoàn thành · " + quest["title"])
+		var gains: PackedStringArray = []
+		if WalletManager.get_balance() > before:
+			gains.append("+" + WalletManager.format_vnd(WalletManager.get_balance()-before))
+		if _quests.reputation() > reputation:
+			gains.append("+%d danh tiếng" % (_quests.reputation()-reputation))
+		for item: String in quest.get("reward",{}):
+			var definition := preload("res://scripts/item_database.gd").get_definition(item)
+			gains.append("+%d %s" % [quest.reward[item],definition.get("display_name",item)])
+		var summary := "" if gains.is_empty() else "\n" + " · ".join(gains)
+		_panel.notify("Hoàn thành · " + quest["title"] + summary, 1)
 		_open("quest", id)
 	else:
 		_render()
@@ -542,6 +638,7 @@ func _on_minute(_minute: int) -> void:
 
 
 func _on_room_changed(_id: String, _room: Node2D) -> void:
+	past.world.room_changed()
 	_refresh_points()
 	_story.refresh()
 
@@ -554,7 +651,7 @@ func _on_quest_changed(id: String) -> void:
 	_refresh_points()
 	_story.refresh()
 	if not id.is_empty() and _quests.was_late(id):
-		_panel.notify("Đã hết hạn · " + QuestManager.get_quest_title(id))
+		_panel.notify("Đã hết hạn · " + QuestManager.get_quest_title(id), 1)
 
 
 func _speaker_id() -> Variant:
@@ -566,6 +663,10 @@ func _speaker_id() -> Variant:
 
 func _on_dialogue_started() -> void:
 	var npc: Variant = _speaker_id()
+	if npc != null:
+		_story.flow.append_greeting(npc, _dialogue.dialogue_lines)
+		if past.book.stage == 15 and npc in ["NPC_CoLan","NPC_BaSau","NPC_CoMai"] and _dialogue.casual_npc == npc:
+			_dialogue.dialogue_lines.append("Tí này, rảnh lại ghé chơi nhé.")
 	if npc != null and not LIFE.NEIGHBORS.has(npc):
 		for step: Dictionary in QuestManager.story.current().get("steps", []):
 			if step.get("npc") == npc:
@@ -583,13 +684,22 @@ func _on_dialogue_closed() -> void:
 	var npc: Variant = _speaker_id()
 	if npc == null:
 		return
+	var casual: bool = not _dialogue.casual_npc.is_empty() and _dialogue.casual_npc == npc
+	for step: Dictionary in QuestManager.story.current().get("steps", []):
+		if step.get("npc") == npc:
+			casual = false
 	_story.hear_neighbor(npc)
+	if npc == "NPC_ChuBay" and _life.fishing.unlocked():
+		_life.fishing.visit.call_deferred()
 	for id: String in ["q05", "q15"]:
 		if _quests.status(id) == SLICE.Status.ACTIVE:
 			for step: Dictionary in _quests.pending_steps(id):
 				if step["type"] == "talk" and step["target"] == npc:
+					casual = false
 					if _quests.advance(id, step["id"], _now()).is_empty():
 						_panel.notify(step["label"])
+	if casual:
+		_life.memory_event.emit("visit_lan" if npc == "NPC_CoLan" else "visit_tu", npc)
 
 
 func _physics_process(delta: float) -> void:
@@ -628,11 +738,15 @@ func _refresh_points() -> void:
 	var wallet_visible: bool = active.has("wallet")
 	var rain_offer: bool = _quests.status("q09") == SLICE.Status.NOT_STARTED and active.has("rain_awning")
 	var at_market: bool = outdoors and _area.get_current_area_id() == "cho"
+	if _wallet_visible and not (at_market and wallet_visible):
+		_panel._notice.cancel("market_wallet")
+	if _rain_offer and not (at_market and rain_offer):
+		_panel._notice.cancel("market_rain")
 	if at_market:
 		if wallet_visible and not _wallet_visible:
-			_panel.notify("Có một chiếc ví rơi trên lối chợ. Xem mục Chiếc ví thất lạc trong {journal}.")
+			_panel.notify("Có một chiếc ví rơi trên lối chợ. Xem mục Chiếc ví thất lạc trong {journal}.", 2, "market_wallet")
 		elif rain_offer and not _rain_offer:
-			_panel.notify("Mưa ở chợ · Ghé mái hiên giúp cất ghế.")
+			_panel.notify("Mưa ở chợ · Ghé mái hiên giúp cất ghế.", 3, "market_rain")
 	_wallet_visible = at_market and wallet_visible
 	_rain_offer = at_market and rain_offer
 	var prepared: bool = _market_prepared()

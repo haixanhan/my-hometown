@@ -28,7 +28,7 @@ func _ready() -> void:
 
 	if not QuestManager.quest_updated.is_connected(_on_quest_updated):
 		QuestManager.quest_updated.connect(_on_quest_updated)
-	if QuestManager.story != null:
+	if QuestManager.story != null and not QuestManager.story.changed.is_connected(_on_story_updated):
 		QuestManager.story.changed.connect(_on_story_updated)
 
 	refresh_quest_display()
@@ -52,18 +52,10 @@ func refresh_quest_display() -> void:
 		if status in [QuestManager.QuestStatus.ACTIVE, QuestManager.QuestStatus.READY_TO_COMPLETE]:
 			show_ongoing_quest(chapter["legacy"])
 			return
-	quest_title.text = "%s · %s" % [chapter["quest"]["title"], "LB" if _interaction.using_gamepad else "J"]
-	var instructions: String = chapter.get("text", chapter["quest"]["summary"])
-	var steps: Array = chapter["steps"]
-	if steps.size() == 1:
-		instructions = steps[0]["title"]
-	elif steps.size() > 1:
-		instructions = "Còn %d mục tiêu · Xem J" % chapter["remaining"]
-		for step: Dictionary in steps:
-			if step["target"] == QuestManager.story.tracked_target:
-				instructions = step["title"]
-				break
-	_set_objective_text(instructions)
+	quest_title.text = chapter["quest"]["title"]
+	if _interaction.guidance == null or not _interaction.guidance.learned("journal"):
+		quest_title.text += " · LB" if _interaction.using_gamepad else " · J"
+	_set_objective_text(QuestManager.get_story_objective(chapter))
 	_show_with_slide_if_hidden()
 
 
@@ -212,7 +204,12 @@ func _on_quest_updated(
 	new_status: int
 ) -> void:
 	if new_status == QuestManager.QuestStatus.COMPLETED:
-		show_completed_quest(quest_id)
+		var rewards := QuestManager.core_reward_summary(quest_id)
+		if not rewards.is_empty() and _interaction.notices != null:
+			_interaction.notices.post("Hoàn thành · %s\n%s" % [QuestManager.get_quest_title(quest_id),rewards],1)
+			refresh_quest_display()
+		else:
+			show_completed_quest(quest_id)
 		return
 
 	refresh_quest_display()

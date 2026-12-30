@@ -1,7 +1,7 @@
 """Native pixel light maps. Run python -B tools/generate_lighting.py (Pillow)."""
 from math import hypot
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageDraw
 from generate_interiors import Pixels, books, plant
 
 OUTPUT = Path(__file__).resolve().parents[1] / "assets" / "lighting"
@@ -47,6 +47,15 @@ def cookie(kind):
                 guest = fade(hypot((x-59)/33, (y-9)/34))
                 value = (0.42*fade(hypot(x/87, (y+4)/23)) + 0.55*tea + 0.52*guest
                          + 0.42*fade(hypot(x/85, (y-30)/37)))
+            elif kind == "lamp":
+                # Broad pool under the bracket, with a narrow fan below the glass.
+                cone = fade((abs(x)-7-y*0.7)/26)*fade(-y/12)*fade((y-42)/44)
+                pavement = fade(hypot(x/96, (y-46)/50))
+                value = 0.24*halo + 0.20*cone + 0.65*pavement + 0.34*fade(hypot(x, y)/27)
+            elif kind == "lightbox":
+                fascia = fade(hypot(max(0, abs(x)-26)/44, y/36))
+                apron = fade(hypot(x/85, (y-38)/56))
+                value = 0.64*fascia + 0.48*apron
             elif kind == "street":
                 # Pole anchors sit at the curb. Leave the opposite sidewalk dark.
                 pavement = fade(hypot(x/92, (y-7)/48))
@@ -136,6 +145,93 @@ def fixtures():
     return sheet
 
 
+def electric():
+    """Painted iron, brass collars and fluted amber glass. Foot (16,60)."""
+    art = Image.new("RGBA", (64, 64))
+    d = ImageDraw.Draw(art)
+    ink, steel, light, shade = "#291e2c", "#496168", "#90a9a2", "#393647"
+    gold, brass = "#ebbc72", "#a06341"
+    d.ellipse((9, 58, 29, 62), (41, 30, 44, 88))
+    d.rectangle((14, 17, 18, 57), ink)
+    d.rectangle((15, 18, 17, 57), shade)
+    d.line((15, 18, 15, 56), light)
+    d.line((16, 18, 16, 56), steel)
+    for y, half, height in [(17, 4, 4), (22, 3, 2), (45, 3, 3), (48, 4, 9), (56, 6, 4)]:
+        d.rectangle((16-half, y, 16+half, y+height), shade, ink)
+        d.line((17-half, y+1, 15+half, y+1), brass)
+        d.line((17-half, y+1, 16, y+1), gold)
+        if height > 3:
+            d.line((17-half, y+2, 17-half, y+height-1), light)
+            d.line((18-half, y+2, 18-half, y+height-1), steel)
+    d.polygon([(10, 7), (22, 7), (20, 18), (12, 18)], ink)
+    d.polygon([(11, 8), (21, 8), (19, 16), (13, 16)], "#aa8054")
+    d.rectangle((14, 8, 18, 16), "#ead29a")
+    d.rectangle((15, 9, 16, 13), "#fff0c2")
+    d.polygon([(8, 7), (16, 1), (24, 7), (24, 8), (8, 8)], ink)
+    d.line((10, 6, 22, 6), steel)
+    d.line((9, 7, 23, 7), brass)
+    d.line((9, 7, 15, 7), gold)
+    d.line((12, 5, 16, 2), light)
+    d.rectangle((15, 0, 17, 3), ink)
+    d.point((16, 1), gold)
+    # Milk glass on the shorter garden standard. Share the cast iron base.
+    art.paste(art.crop((0, 23, 32, 64)), (32, 23))
+    d.rectangle((46, 22, 50, 45), ink)
+    d.line((47, 22, 47, 44), steel, 2)
+    d.line((47, 25, 47, 44), light)
+    d.ellipse((41, 12, 55, 26), "#d4ae76", ink)
+    d.ellipse((42, 13, 53, 24), "#f7dea2")
+    d.line((44, 17, 46, 15), "#fff6d3", 2)
+    d.rectangle((43, 25, 53, 28), steel, ink)
+    d.line((44, 26, 52, 26), brass)
+    d.line((44, 26, 48, 26), gold)
+    for dx in (-1, 1):
+        d.line([(48+dx*2, 37), (48+dx*7, 31), (48+dx*7, 29), (48+dx*5, 29)], ink, 2)
+        d.point((48+dx*6, 29), gold)
+    art.save(OUTPUT / "promenade.png")
+
+    # Unshaded overlays centred on the glass of the old and new posts.
+    bulbs = Image.new("RGBA", (192, 64))
+    for slot in range(3):
+        cx = 32 + slot*64
+        for y in range(-32, 32):
+            for x in range(-32, 32):
+                r = hypot(x, y)
+                alpha = 0.22*fade(r/32) + 0.36*fade(r/13)
+                bulbs.putpixel((cx+x, 32+y), (255, 162, 54, bands(alpha, 48)))
+        glass = ImageDraw.Draw(bulbs)
+        if slot == 2:
+            glass.ellipse((cx-6, 26, cx+6, 37), "#ffb851")
+            glass.ellipse((cx-5, 26, cx+5, 36), "#ffe19a")
+            glass.ellipse((cx-4, 27, cx+3, 34), "#fffde1")
+        elif slot == 1:
+            glass.polygon([(cx-5, 29), (cx+5, 29), (cx+3, 36), (cx-3, 36)], "#ffb447")
+            glass.rectangle((cx-2, 29, cx+2, 36), "#fff3a4")
+            glass.rectangle((cx-1, 29, cx+1, 34), "#fffdeb")
+        else:
+            glass.line((cx-3, 32, cx+3, 32), "#fff7b5")
+            glass.line((cx-2, 33, cx+2, 33), "#ffd15b")
+    bulbs.save(OUTPUT / "electric_glass.png")
+
+    # Stretch only the centre of each lightbox. Keep end caps on the pixel grid.
+    boxes = Image.new("RGBA", (64, 96))
+    for row, (paint, edge, glow) in enumerate([
+        ("#733138", "#ffcc70", (255, 112, 39)),
+        ("#164848", "#8df7d0", (50, 218, 185)),
+    ]):
+        cy = 24 + row*48
+        for y in range(-24, 24):
+            for x in range(-32, 32):
+                a = 0.43*fade(hypot(max(0, abs(x)-10), max(0, abs(y)-5))/18)
+                boxes.putpixel((x+32, cy+y), (*glow, bands(a, 48)))
+        b = ImageDraw.Draw(boxes)
+        b.rounded_rectangle((12, cy-9, 51, cy+8), 3, paint, ink)
+        b.rounded_rectangle((13, cy-8, 50, cy+7), 2, outline=edge)
+        for x in (15, 48):
+            b.line((x, cy-2, x, cy+1), edge)
+    boxes.save(OUTPUT / "lightboxes.png")
+
+
 def interior(shop):
     # Data texture. Red = daylight through shutters. Green = ceiling bounce.
     # Blue = desk lamp or fridge up to 127, 255 identifies the window glass.
@@ -191,6 +287,9 @@ def interior(shop):
 if __name__ == "__main__":
     OUTPUT.mkdir(parents=True, exist_ok=True)
     festival()
+    electric()
+    for name in ("lamp", "lightbox"):
+        cookie(name).save(OUTPUT / f"{name}.png")
     for name in ("street", "lantern", "porch", "kitchen"):
         cookie(name).save(OUTPUT / f"{name}.png")
     fixtures().save(OUTPUT / "fixtures.png")

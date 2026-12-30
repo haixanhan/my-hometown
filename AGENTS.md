@@ -42,7 +42,7 @@ The playable prototype currently includes:
 - Bà Sáu's fish-sauce errand with an advance, shop purchase, and cash reward
 - Cô Hoa's grocery shop with four purchasable items and a friendship discount
 - Main story "Một Góc Phố Nhỏ": 4 chapters, 12 story quests (`story_01`–`story_12`), reuses core quests and Q01–Q15, tracked via `quests.main_story` in save v3
-- A hotbar and a 27-slot inventory window
+- A five-slot hotbar and a 14-slot bag at home
 - A quest HUD and wallet HUD
 - An in-game clock with lighting that changes over the day
 - Version-3 JSON saves for player progress, weather, and NPC state
@@ -152,9 +152,10 @@ quest state.
 
 ### Inventory and wallet
 
-- `InventoryManager` stores item quantities and exposes `can_add_item()` for
-  the 27-stack capacity. `add_item()` does not enforce capacity; callers must
-  check first. `InventoryUI` warns and hides entries beyond 27 stacks.
+- `InventoryManager` owns the five carried slots, 14 home slots and separate
+  quest items. Both `can_add_item()` and `add_item()` enforce carried capacity.
+  Check capacity before spending money. Quest items use the database flag
+  `quest_item` and do not need a free slot.
 - Cô Lan checks inventory capacity before starting the bread quest and issuing the bread.
 - `ItemDatabase` maps item IDs to display names, descriptions, stack sizes,
   icon paths, and shop prices. Keep each price only in this database.
@@ -170,14 +171,13 @@ quest state.
 - Buying is rejected without spending money when the wallet is short or the
   inventory has no free stack slot.
 - `WalletManager` stores the player balance and formats VND with dots.
-- `InventoryUI` provides a 9-slot hotbar, 27 inventory slots, item details,
-  and mouse/keyboard selection.
-- Inventory opens with `I` or gamepad `Y`. Use the arrow keys or D-pad to
-  inspect a slot. Close with `Esc`, gamepad `B`, or the on-screen button.
-- Hotbar slots can be selected with number keys `1` to `9` or mouse wheel.
-- Hotbar contents are derived from inventory entries sorted by item ID, then
-  split by each item's maximum stack; only the selected hotbar index is saved.
-- Use **F** to eat or drink the selected item and **Shift** to sprint.
+- The home bag opens with `I`, gamepad `Y` or the cabinet inside `player_house`.
+  Drag to move, swap or merge. Right-click splits a stack. Saved slot order
+  survives Continue. Save v3 accepts old inventories and cabinet contents.
+- Use **1–5** to use carried items directly and **Shift** to sprint.
+  Bà Sáu awards one reusable daily delivery ticket on completing the fish-sauce
+  quest. Each outdoor region has one rest bench with a shared daily limit.
+  Run `tests/errands_smoke.gd` in an isolated profile as in the life RPG guide.
   Use **L** for the life journal, job guidance, and gifts to a nearby
   neighbor. [Life RPG systems](docs/gameplay/LIFE_RPG.md)
 - Gamepad shortcuts open the quest journal (`LB`), exploration notebook
@@ -186,6 +186,8 @@ quest state.
 
 ### Audio
 
+- During gameplay, the gear icon, `Esc` or gamepad `Start` opens the
+  music and SFX sliders. The home icon asks to save and return to the main menu.
 - `audio/default_bus_layout.tres` defines `Master`, `Music`, and `SFX`; the
   project loads it through `project.godot`.
 - `AudioManager` plays background music on `Music`. The street bed, rain,

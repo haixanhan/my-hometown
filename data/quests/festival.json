@@ -21,7 +21,7 @@
   "quests": [
     {
       "id": "fest_01", "chapter": 1, "type": "B", "pillar": "union",
-      "title": "Chuyện cũ ở sân chung", "summary": "Hỏi hai hàng xóm về sân chung rồi trở lại gặp Tuấn.",
+      "title": "Chuyện cũ ở sân chung", "summary": "Vì sao năm ấy cả xóm dọn về khi đèn còn treo dở? Hỏi Cô Lan và Bà Sáu về đêm hội cuối, rồi kể lại cho Tuấn ở sân chung.",
       "after_story": ["meet_lan", "meet_sau"], "reward_money": 15000,
       "steps": [
         {"id": "yard_lan", "target": "lan", "title": "Cô Lan nhớ buổi hội", "text": "Cô Lan hạ giọng: «Hồi ấy sân chung còn thơm mùi bánh. Đêm hội cuối, mọi người đang treo đèn thì ai cũng lặng lẽ dọn về. Cô chỉ biết từ hôm đó không ai nhắc chuyện cũ nữa.»", "action": "Hỏi Cô Lan"},
@@ -31,7 +31,7 @@
     },
     {
       "id": "fest_02", "chapter": 1, "type": "P", "pillar": "light",
-      "title": "Chiếc đèn ông sao", "summary": "Cùng Tuấn sửa chiếc đèn mẫu trong thùng đồ cũ ở Công viên.",
+      "title": "Chiếc đèn ông sao", "summary": "Chiếc đèn ông sao cũ cong mất một nan, giấy bóng kính cũng bạc màu. Ghé thùng đèn bên đài phun Hoa Sứ trong Công viên, cùng Tuấn chọn chỗ sửa trước.",
       "after_story": ["park_tuan"], "reward_money": 8000,
       "steps": [
         {"id": "repair_star", "target": "lantern_box", "title": "Sửa chiếc đèn mẫu", "text": "Khung tre còn chắc nhưng một nan cong và lớp giấy bóng kính đã bạc. Tuấn hỏi nên sửa phần nào trước.", "action": "Sửa đèn", "options": [
@@ -42,7 +42,7 @@
     },
     {
       "id": "fest_03", "chapter": 1, "type": "P", "pillar": "light",
-      "title": "Bọn trẻ xin đèn", "summary": "Giúp bọn trẻ có đèn mà không để thiếu tiền làm kẹt truyện.",
+      "title": "Bọn trẻ xin đèn", "summary": "Bọn trẻ ở sân chơi phía đông Công viên cũng muốn có đèn ông sao. Bạn có thể dạy các em buộc nan hoặc mua thêm vật liệu.",
       "unlock_any": ["fest:fest_02", "story:yard_invite"], "reward_money": 8000,
       "steps": [
         {"id": "children_lanterns", "target": "children", "title": "Một chiếc đèn cho mỗi bạn", "text": "Bọn trẻ xúm quanh chiếc đèn mẫu. Một bé hỏi: «Tụi em tự buộc nan được không?»", "action": "Giúp làm đèn", "options": [
@@ -53,7 +53,7 @@
     },
     {
       "id": "fest_04", "chapter": 2, "type": "B", "pillar": "food",
-      "title": "Hai sạp, một lối đi", "summary": "Giúp Bà Sáu và Cô Mận cùng bán mà không chắn lối chợ.",
+      "title": "Hai sạp, một lối đi", "summary": "Rổ bánh của Bà Sáu và nồi chè của Cô Mận đều cần chỗ gần lối vào. Ghé sạp chè ở chợ, giúp hai người tìm cách bày hàng mà vẫn chừa lối đi.",
       "after_story": ["yard_invite"], "reward_money": 15000,
       "steps": [
         {"id": "stall_peace", "target": "co_man", "title": "Hai sạp, một lối đi", "text": "Bà Sáu muốn đặt rổ bánh gần lối vào; Cô Mận cần chỗ cho nồi chè. Cả hai đều sợ khách không thấy sạp mình.", "action": "Giúp chia chỗ", "options": [
@@ -64,7 +64,7 @@
     },
     {
       "id": "fest_05", "chapter": 2, "type": "B", "pillar": "food",
-      "title": "Nửa công thức mỗi người", "summary": "Ghép hai nửa bí quyết và biết người dạy là Bà Hai.",
+      "title": "Nửa công thức mỗi người", "summary": "Bà Sáu nhớ khi nào nên thêm nước cốt. Cô Mận lại rành cách nêm đường. Hỏi từng người rồi ghép hai lời dặn ở sạp chè. Ai đã dạy cả hai nấu món này nhỉ?",
       "after_fest": ["fest_04"],
       "after_story_count": {"ids": ["help_greens", "help_fish", "help_dry"], "count": 2},
       "reward_money": 15000,
@@ -79,7 +79,7 @@
     },
     {
       "id": "fest_06", "chapter": 2, "type": "P", "pillar": "food",
-      "title": "Quầy chè–bánh thử", "summary": "Phục vụ hai yêu cầu rồi chọn bảng giới thiệu cho quầy chung.",
+      "title": "Quầy chè–bánh thử", "summary": "Quầy chè bánh vừa mở đã có khách. Giúp Cô Mận soạn một phần ăn tại quầy, một phần mang về rồi chọn lời giới thiệu cho quầy chung.",
       "after_fest": ["fest_05"], "after_story": ["choose_recipe"], "reward_money": 8000,
       "steps": [
         {"id": "serve_cup", "target": "co_man", "title": "Khách dùng tại quầy", "text": "Khách muốn một chén chè ít ngọt và một bánh nhỏ dùng ngay.", "action": "Xếp phần", "answer": "cup", "options": [
@@ -96,46 +96,46 @@
         ]}
       ]
     },
-    {"id": "fest_07", "chapter": 3, "type": "B", "pillar": "lion", "title": "Tiếng trống ở Bến xe", "summary": "Gặp Chú Bảy, tìm trống và đầu lân cũ tại trường học.", "after_fest": ["fest_05"], "reward_money": 15000, "steps": [
+    {"id": "fest_07", "chapter": 3, "type": "B", "pillar": "lion", "title": "Tiếng trống ở Bến xe", "summary": "Ra Bến xe hỏi Chú Bảy về bộ trống và đầu lân cũ. Theo lời chú, ghé trường Hoa Sen tìm lại cả hai.", "after_fest": ["fest_05"], "reward_money": 15000, "steps": [
       {"id": "meet_chu_bay", "target": "chu_bay", "title": "Gặp Chú Bảy ở Bến xe", "text": "Chú Bảy vừa nhận chuyến hàng ở bến xe. «Trống hội cũ để ở trường học, bên sân chờ Hoa Sen. Đầu lân cũng còn đó, nhưng bụi đã phủ kín.»", "action": "Gặp Chú Bảy"},
       {"id": "find_drum", "target": "drum_lion", "title": "Tìm trống và đầu lân", "text": "Tại trường học, bạn tìm thấy chiếc trống lớn và đầu lân rách một bên. Chú Bảy sẽ sửa lại sau khi hội bắt đầu.", "action": "Tìm kiếm"}
     ]},
-    {"id": "fest_08", "chapter": 3, "type": "B", "pillar": "light", "title": "Dây đèn và hộp điện", "summary": "Sửa hộp điện sân chung với Anh Khoa. Chọn đúng chuẩn hoặc nhanh.", "after_fest": ["fest_07"], "reward_money": 15000, "steps": [
+    {"id": "fest_08", "chapter": 3, "type": "B", "pillar": "light", "title": "Dây đèn và hộp điện", "summary": "Dàn đèn sân chung còn chờ Anh Khoa kiểm tra. Ghé tiệm sửa điện ở Trung tâm, cùng anh chọn cách mắc đèn cho đêm hội.", "after_fest": ["fest_07"], "reward_money": 15000, "steps": [
       {"id": "fix_electric", "target": "electric_box", "title": "Sửa hộp điện sân chung", "text": "Ở tiệm sửa điện, anh Khoa nhận kiểm tra hộp điện sân chung. «Dây nháy cần tính công suất. Chúng ta có thể làm đúng chuẩn, mất nhiều thời gian hơn, hoặc gắn nhanh để kèm giờ khai hội.»", "action": "Sửa điện", "options": [
         {"id": "standard", "label": "Làm đúng chuẩn điện", "feedback": "Ánh sáng ổn định, đèn không chập chờn trong đêm hội."},
         {"id": "quick", "label": "Gắn nhanh để kèm giờ", "feedback": "Đèn bật kịp khai hội, nhưng có thể nhấp nháy giữa đêm."}
       ]}
     ]},
-    {"id": "fest_09", "chapter": 3, "type": "B", "pillar": "union", "title": "Lời xin lỗi muộn mười năm", "summary": "Hòa giải giữa Bà Hai và Chú Bảy. Tuấn nói thật với ông.", "after_fest": ["fest_08"], "reward_money": 15000, "steps": [
+    {"id": "fest_09", "chapter": 3, "type": "B", "pillar": "union", "title": "Lời xin lỗi muộn mười năm", "summary": "Mười năm rồi, Bà Hai và Chú Bảy vẫn còn giận nhau. Tìm bà dưới tán cây phía tây đài phun Hoa Sứ trong Công viên rồi chọn cách mở lời.", "after_fest": ["fest_08"], "reward_money": 15000, "steps": [
       {"id": "reconcile", "target": "ba_hai", "title": "Hòa giải Bà Hai và Chú Bảy", "text": "Bà Hai ngồi dưới tán cây phía tây đài phun Hoa Sứ. «Chú Bảy tức tôi vì việc năm xưa. Nếu cháu nói chuyện với ông, hãy để tôi biết lý do thực sự.»", "action": "Hòa giải", "options": [
         {"id": "via_chu_bay", "label": "Nói với Chú Bảy trước", "feedback": "Chú Bảy nhẹ nhàng hơn khi biết Bà Hai vẫn nhớ chuyện cũ."},
         {"id": "direct", "label": "Nói trực tiếp với Bà Hai", "feedback": "Bà Hai gật đầu: «Mười năm quá lâu để giận nhau.»"}
       ]}
     ]},
-    {"id": "fest_10", "chapter": 3, "type": "P", "pillar": "lion", "title": "Cậu bé thích đánh trống", "summary": "Luyện nhịp với cậu bé. +1 rực rỡ.", "after_fest": ["fest_09"], "reward_money": 8000, "steps": [
+    {"id": "fest_10", "chapter": 3, "type": "P", "pillar": "lion", "title": "Cậu bé thích đánh trống", "summary": "Cậu bé ở cổng Hoa Sứ muốn đánh trống trong đêm hội. Ghé Công viên, chọn một nhịp để cậu tập theo.", "after_fest": ["fest_09"], "reward_money": 8000, "steps": [
       {"id": "practice_drum", "target": "drum_boy", "title": "Luyện nhịp trống", "text": "Cậu bé muốn đánh trống theo nhịp hội. Bạn chọn nhịp nào để dẫn dắt?", "action": "Luyện trống", "options": [
         {"id": "slow", "label": "Nhịp chín chắn", "feedback": "Cậu bé follows nhịp ổn định, không vội."},
         {"id": "fast", "label": "Nhịp hân huyền", "feedback": "Cậu bé hưng phấn, đánh trống sôi động."}
       ]}
     ]},
-    {"id": "fest_11", "chapter": 4, "after_story": ["restore_yard"], "type": "B", "pillar": "fireworks", "title": "Giấy phép và vùng an toàn", "summary": "Cùng Cô Thủy điền thông tin, xác nhận đội bắn pháo hoa.", "reward_money": 15000, "steps": [
+    {"id": "fest_11", "chapter": 4, "after_story": ["restore_yard"], "type": "B", "pillar": "fireworks", "title": "Giấy phép và vùng an toàn", "summary": "Cô Thủy đang chờ ở quảng trường Bưu điện, khu Trung tâm. Cùng cô kiểm tra tên người phụ trách, vị trí và khoảng cách an toàn để đăng ký đội pháo hoa.", "reward_money": 15000, "steps": [
       {"id": "firework_permit", "target": "co_thuy", "title": "Đăng ký đội bắn pháo hoa", "text": "Cô Thủy mở sổ đăng ký. «Đội bắn cần tên người phụ trách, vị trí bắn và khoảng cách an toàn khỏi sân chung. Cháu xác nhận thông tin nhé.»", "action": "Xác nhận đội bắn"}]},
-    {"id": "fest_12", "chapter": 4, "after_story": ["restore_yard"], "after_fest": ["fest_07"], "type": "B", "pillar": "lion", "title": "Buổi tập lân đêm trước", "summary": "Gom đội, minigame bấm theo nhịp. Tuấn, Chú Bảy dạy.", "reward_money": 15000, "steps": [
+    {"id": "fest_12", "chapter": 4, "after_story": ["restore_yard"], "after_fest": ["fest_07"], "type": "B", "pillar": "lion", "title": "Buổi tập lân đêm trước", "summary": "Đội lân đang tập ở trường Hoa Sen. Nghe Chú Bảy chỉ cách vào nhịp rồi chọn nhịp trống để cả đội cùng bước.", "reward_money": 15000, "steps": [
       {"id": "lion_practice", "target": "drum_lion", "title": "Tập nhịp múa lân", "text": "Chú Bảy chỉ nhịp trống. «Hai nhịp đầu chậm, nhịp ba nhẹ, rồi tiến lên cùng đầu lân. Cháu chọn cách dẫn nhịp?»", "action": "Dẫn nhịp trống", "options": [
         {"id": "steady", "label": "Nhịp ổn định", "feedback": "Đầu lân nhảy đều theo trống. Chú Bảy gật đầu."},
         {"id": "fast", "label": "Nhịp nhanh hăng", "feedback": "Đầu lân lắc lư hơi vội. Tuấn nhắc chậm lại một chút."}]}]},
-    {"id": "fest_13", "chapter": 4, "after_story": ["theme"], "after_story_count": {"ids": ["invite_lan", "invite_mai", "invite_sau"], "count": 2}, "type": "P", "pillar": "food", "title": "Mỗi nhà một món", "summary": "Mời các nhà mang món. Gắn với trạm Bếp story_11. +1 rực rỡ.", "reward_money": 8000, "steps": [
+    {"id": "fest_13", "chapter": 4, "after_story": ["theme"], "after_story_count": {"ids": ["invite_lan", "invite_mai", "invite_sau"], "count": 2}, "type": "P", "pillar": "food", "title": "Mỗi nhà một món", "summary": "Ghé bàn món nhà làm ở sân chung. Bàn vẫn còn chỗ. Bạn muốn nhắc Cô Mai hay Bà Sáu mang món đến trước?", "reward_money": 8000, "steps": [
       {"id": "potluck", "target": "food", "title": "Gọi mỗi nhà mang một món", "text": "Bàn món nhà làm ở sân chung. Cô Mai, Bà Sáu và Cô Hoa từng mang một món. Cháu nhắc ai trước?»", "action": "Mời nhà mang món", "options": [
         {"id": "mai", "label": "Nhắc Cô Mai trước", "feedback": "Cô Mai mang rau xào và đậu xanh."},
         {"id": "sau", "label": "Nhắc Bà Sáu trước", "feedback": "Bà Sáu mang chè đậu xanh và bánh."}]}]},
-    {"id": "fest_14", "chapter": 4, "after_story_count": {"ids": ["prep_food", "prep_flags", "prep_game"], "count": 2}, "type": "B", "pillar": "union", "title": "Đêm Rằm", "summary": "Kiểm tra Bảng Chuẩn bị, chọn giờ khai hội, xem cảnh tiệc. Thay thế phần kết story_12.", "reward_money": 20000, "steps": [
-      {"id": "check_board", "target": "festival", "title": "Xem Bảng Chuẩn bị", "text": "Bảng ghi rõ ba trạm: món ăn, trang trí, ô ăn quan. Cô Thủy kiểm tra giấy phép pháo hoa. Tất cả đã xong chứ?", "action": "Xác nhận bảng", "options": [
+    {"id": "fest_14", "chapter": 4, "after_story_count": {"ids": ["prep_food", "prep_flags", "prep_game"], "count": 2}, "type": "B", "pillar": "union", "title": "Đêm Rằm", "summary": "Tuấn đang chờ ở sân chung. Xem lại Bảng Chuẩn bị rồi cùng Tuấn quyết định khai hội ngay hay đợi thêm một lát.", "reward_money": 20000, "steps": [
+      {"id": "check_board", "target": "festival", "title": "Xem Bảng Chuẩn bị", "text": "Tuấn bảo «Đội lân đã tập, giấy phép cũng có rồi. Càng nhiều bà con hưởng ứng thì mình càng tổ chức được nhiều tiết mục!»", "action": "Xác nhận bảng", "options": [
         {"id": "ready", "label": "Đã đủ mọi thứ", "feedback": "Tuấn gọi mọi người vào sân."},
         {"id": "wait", "label": "Đợi chút nữa", "feedback": "Tuấn gật đầu. «Khi nào sẵn sàng, quay lại sân nhé.»"} ]},
-      {"id": "open_party", "target": "festival", "title": "Chọn giờ khai hội", "text": "Trên sân, mọi người đã sẵn sàng. Tuấn hỏi «Mình khai hội bây giờ hay đợi tối nữa?»", "action": "Khai hội", "options": [
+      {"id": "open_party", "target": "festival", "title": "Chọn giờ khai hội", "text": "Tuấn hỏi «Chọn giờ là chốt chương trình luôn đấy. Cậu muốn đi vận động thêm bà con không?»", "action": "Khai hội", "options": [
         {"id": "now", "label": "Khai hội ngay", "feedback": "Ánh đèn bật, dây đèn rực rỡ, khách bắt đầu vào sân."},
         {"id": "later", "label": "Đợi tới 19 giờ", "feedback": "Tuấn ngồi chờ, đèn lồng bật dần khi trời tối."}]}]},
-    {"id": "fest_15", "chapter": 4, "after_story": ["theme"], "after_story_count": {"ids": ["invite_lan", "invite_mai", "invite_sau"], "count": 2}, "type": "P", "pillar": "light", "title": "Treo đèn dọc phố", "summary": "Chọn 2–3 điểm treo dây đèn. Gắn với trạm Trang trí story_11. +1 rực rỡ.", "reward_money": 8000, "steps": [
+    {"id": "fest_15", "chapter": 4, "after_story": ["theme"], "after_story_count": {"ids": ["invite_lan", "invite_mai", "invite_sau"], "count": 2}, "type": "P", "pillar": "light", "title": "Treo đèn dọc phố", "summary": "Từ tiệm bánh đến sân chung rồi ra cổng chợ, chỗ nào treo đèn cũng đẹp. Đến sân chung chọn thắp sáng hai hay cả ba nơi.", "reward_money": 8000, "steps": [
       {"id": "hang_lanterns", "target": "festival", "title": "Chọn điểm treo dây đèn", "text": "Có ba điểm gợi ý: trước tiệm bánh, cạnh sân chung và lối vào chợ. Cháu chọn hai hoặc ba điểm?", "action": "Treo đèn", "options": [
         {"id": "two", "label": "Hai điểm", "feedback": "Hai dây đèn đủ sáng cho khu sân chung."},
         {"id": "three", "label": "Ba điểm", "feedback": "Ba dây đèn rực rỡ cả phố."}]}]}

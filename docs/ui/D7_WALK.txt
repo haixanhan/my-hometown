@@ -1,0 +1,66 @@
+0 ms | 0 px | reverse 0 px | cat 0 ms | side 0 ms | maps 0 | new main Windows | text 0 ms | film 0 ms
+3845 ms | 0 px | reverse 0 px | cat 0 ms | side 0 ms | maps 0 | ready | text 0 ms | film 0 ms
+8209 ms | 0 px | reverse 0 px | cat 0 ms | side 0 ms | maps 0 | grid | text 0 ms | film 0 ms
+8210 ms | 0 px | reverse 0 px | cat 0 ms | side 0 ms | maps 0 | chapter 1 | text 0 ms | film 0 ms
+12085 ms | 349 px | reverse 0 px | cat 0 ms | side 0 ms | maps 0 | first interaction | text 0 ms | film 0 ms
+12307 ms | 349 px | reverse 0 px | cat 0 ms | side 0 ms | maps 0 | read_welcome | text 0 ms | film 0 ms
+16130 ms | 674 px | reverse 0 px | cat 0 ms | side 0 ms | maps 0 | meet_sau | text 0 ms | film 0 ms
+26343 ms | 1621 px | reverse 173 px | cat 0 ms | side 0 ms | maps 0 | meet_lan | text 0 ms | film 0 ms
+45689 ms | 2703 px | reverse 237 px | cat 0 ms | side 0 ms | maps 0 | deliver_bread | text 6149 ms | film 0 ms
+54655 ms | 3519 px | reverse 317 px | cat 0 ms | side 0 ms | maps 0 | meet_tuan | text 6149 ms | film 0 ms
+70864 ms | 5040 px | reverse 317 px | cat 0 ms | side 0 ms | maps 0 | park_tuan | text 6149 ms | film 0 ms
+103222 ms | 7907 px | reverse 893 px | cat 0 ms | side 0 ms | maps 0 | find_lost_cat | text 7651 ms | film 0 ms
+109787 ms | 8477 px | reverse 973 px | cat 0 ms | side 0 ms | maps 0 | yard_invite | text 7651 ms | film 0 ms
+109787 ms | 8477 px | reverse 973 px | cat 0 ms | side 0 ms | maps 0 | chapter 2 | text 7651 ms | film 0 ms
+139401 ms | 10230 px | reverse 1917 px | cat 0 ms | side 0 ms | maps 0 | buy_fish_sauce | text 15418 ms | film 0 ms
+154977 ms | 11685 px | reverse 1965 px | cat 0 ms | side 0 ms | maps 0 | market_arrival | text 15418 ms | film 0 ms
+158424 ms | 11951 px | reverse 1965 px | cat 0 ms | side 0 ms | maps 0 | help_dry | text 15418 ms | film 0 ms
+163673 ms | 12394 px | reverse 2269 px | cat 0 ms | side 0 ms | maps 0 | help_greens | text 15418 ms | film 0 ms
+166314 ms | 12596 px | reverse 2269 px | cat 0 ms | side 0 ms | maps 0 | choose_recipe | text 15418 ms | film 0 ms
+170710 ms | 12953 px | reverse 2269 px | cat 0 ms | side 0 ms | maps 0 | market_steamer | text 15418 ms | film 0 ms
+176205 ms | 13302 px | reverse 2285 px | cat 0 ms | side 0 ms | maps 0 | market_tray_one | text 15418 ms | film 0 ms
+179031 ms | 13302 px | reverse 2285 px | cat 0 ms | side 0 ms | maps 0 | market_tray_two | text 15418 ms | film 0 ms
+180286 ms | 13302 px | reverse 2285 px | cat 0 ms | side 0 ms | maps 0 | market_tray_three | text 15418 ms | film 0 ms
+180601 ms | 13302 px | reverse 2285 px | cat 0 ms | side 0 ms | maps 0 | market_demo | text 15418 ms | film 0 ms
+203396 ms | 15471 px | reverse 2301 px | cat 0 ms | side 0 ms | maps 0 | market_guest | text 15418 ms | film 0 ms
+228157 ms | 17844 px | reverse 2637 px | cat 0 ms | side 0 ms | maps 0 | take_photo | text 15418 ms | film 0 ms
+228158 ms | 17844 px | reverse 2637 px | cat 0 ms | side 0 ms | maps 0 | chapter 3 | text 15418 ms | film 0 ms
+242991 ms | 19231 px | reverse 2637 px | cat 0 ms | side 0 ms | maps 0 | photo_field | text 15418 ms | film 0 ms
+256429 ms | 20494 px | reverse 2637 px | cat 0 ms | side 0 ms | maps 0 | photo_school | text 15418 ms | film 0 ms
+290598 ms | 23788 px | reverse 2685 px | cat 0 ms | side 0 ms | maps 0 | photo_confirm | text 15418 ms | film 0 ms
+295529 ms | 24206 px | reverse 2685 px | cat 0 ms | side 0 ms | maps 0 | read_letter | text 15418 ms | film 0 ms
+322191 ms | 26757 px | reverse 2685 px | cat 0 ms | side 0 ms | maps 0 | letter_river | text 15418 ms | film 0 ms
+348859 ms | 29309 px | reverse 2986 px | cat 0 ms | side 0 ms | maps 0 | yard_story | text 15418 ms | film 0 ms
+349828 ms | 29341 px | reverse 3002 px | cat 0 ms | side 0 ms | maps 0 | clear_yard | text 15418 ms | film 0 ms
+350049 ms | 29341 px | reverse 3002 px | cat 0 ms | side 0 ms | maps 0 | restore_yard | text 15418 ms | film 0 ms
+350049 ms | 29341 px | reverse 3002 px | cat 0 ms | side 0 ms | maps 0 | chapter 4 | text 15418 ms | film 0 ms
+350348 ms | 29341 px | reverse 3002 px | cat 0 ms | side 0 ms | maps 0 | theme | text 15418 ms | film 0 ms
+358032 ms | 30031 px | reverse 3002 px | cat 0 ms | side 0 ms | maps 0 | invite_lan | text 15418 ms | film 0 ms
+366479 ms | 30798 px | reverse 3370 px | cat 0 ms | side 0 ms | maps 0 | invite_sau | text 15418 ms | film 0 ms
+368037 ms | 30885 px | reverse 3450 px | cat 0 ms | side 0 ms | maps 0 | prep_food | text 15418 ms | film 0 ms
+369673 ms | 30989 px | reverse 3450 px | cat 0 ms | side 0 ms | maps 0 | prep_game | text 15418 ms | film 0 ms
+372192 ms | 31053 px | reverse 3466 px | cat 0 ms | side 0 ms | maps 0 | open_board | text 15418 ms | film 0 ms
+373286 ms | 31053 px | reverse 3466 px | cat 0 ms | side 0 ms | maps 0 | fest_01 | text 15418 ms | film 0 ms
+395496 ms | 33075 px | reverse 3834 px | cat 0 ms | side 0 ms | maps 0 | stall_peace | text 15418 ms | film 0 ms
+396576 ms | 33075 px | reverse 3834 px | cat 0 ms | side 0 ms | maps 0 | fest_04 | text 15418 ms | film 0 ms
+398290 ms | 33075 px | reverse 3834 px | cat 0 ms | side 0 ms | maps 0 | recipe_man | text 15418 ms | film 0 ms
+398522 ms | 33075 px | reverse 3834 px | cat 0 ms | side 0 ms | maps 0 | recipe_known | text 15418 ms | film 0 ms
+399464 ms | 33075 px | reverse 3834 px | cat 0 ms | side 0 ms | maps 0 | fest_05 | text 15418 ms | film 0 ms
+414809 ms | 34392 px | reverse 4298 px | cat 0 ms | side 0 ms | maps 0 | meet_chu_bay | text 15418 ms | film 0 ms
+451706 ms | 37943 px | reverse 5066 px | cat 0 ms | side 0 ms | maps 0 | find_drum | text 15418 ms | film 0 ms
+452697 ms | 37943 px | reverse 5066 px | cat 0 ms | side 0 ms | maps 0 | fest_07 | text 15418 ms | film 0 ms
+478076 ms | 40264 px | reverse 5130 px | cat 0 ms | side 0 ms | maps 0 | fix_electric | text 15418 ms | film 0 ms
+478923 ms | 40264 px | reverse 5130 px | cat 0 ms | side 0 ms | maps 0 | fest_08 | text 15418 ms | film 0 ms
+501463 ms | 42290 px | reverse 5162 px | cat 0 ms | side 0 ms | maps 0 | reconcile | text 15418 ms | film 0 ms
+502638 ms | 42290 px | reverse 5162 px | cat 0 ms | side 0 ms | maps 0 | fest_09 | text 15418 ms | film 0 ms
+521546 ms | 43968 px | reverse 5258 px | cat 0 ms | side 0 ms | maps 0 | firework_permit | text 15418 ms | film 0 ms
+522486 ms | 43968 px | reverse 5258 px | cat 0 ms | side 0 ms | maps 0 | fest_11 | text 15418 ms | film 0 ms
+544305 ms | 45936 px | reverse 6806 px | cat 0 ms | side 0 ms | maps 0 | lion_practice | text 15418 ms | film 0 ms
+545491 ms | 45936 px | reverse 6806 px | cat 0 ms | side 0 ms | maps 0 | fest_12 | text 15418 ms | film 0 ms
+557996 ms | 47030 px | reverse 7328 px | cat 0 ms | side 0 ms | maps 0 | film | text 15418 ms | film 0 ms
+584276 ms | 47030 px | reverse 7328 px | cat 0 ms | side 0 ms | maps 0 | party_done | text 15418 ms | film 26280 ms
+584276 ms | 47030 px | reverse 7328 px | cat 0 ms | side 0 ms | maps 0 | start_festival | text 15418 ms | film 26280 ms
+587194 ms | 47030 px | reverse 7328 px | cat 0 ms | side 0 ms | maps 0 | join_festival | text 15418 ms | film 26280 ms
+588622 ms | 47078 px | reverse 7344 px | cat 0 ms | side 0 ms | maps 0 | closing | text 15418 ms | film 26280 ms
+588622 ms | 47078 px | reverse 7344 px | cat 0 ms | side 0 ms | maps 0 | energy=100 travel_meals=0 sprint_px=161 | text 15418 ms | film 26280 ms
+589558 ms | 47078 px | reverse 7344 px | cat 0 ms | side 0 ms | maps 0 | end failures=0 | text 15418 ms | film 26280 ms

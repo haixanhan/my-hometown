@@ -50,8 +50,16 @@ func _run() -> void:
 		return
 	_check(_state.quests.size() == 12, "Loaded all 12 story quests.")
 	_check(_game.quest_hud.visible, "The HUD advertises the first story objective.")
+	_game.interaction_manager._set_input_device(true)
+	_check(_game.interaction_manager.key_label.text == "A", "Gamepad interaction hint.")
+	_check(_game.quest_hud.quest_objective.text == "Đọc bảng chào khu phố", "Gamepad objective is independent of the nearby action.")
+	_game.interaction_manager._set_input_device(false)
+	_check(_game.interaction_manager.key_label.text == "E", "Keyboard interaction hint.")
+	_check(_game.quest_hud.quest_objective.text == "Đọc bảng chào khu phố", "Keyboard objective is independent of the nearby action.")
 	await _key(KEY_J)
 	_press("Cốt truyện")
+	_check(_detail().contains("tiệm bánh") and _detail().contains("phía đông sân chung"), "Both first stops are explained.")
+	await _check_choice_layout()
 	_press("Ghim · Bảng chào")
 	_check(_activities._tracked_marker().get("id") == "story_01", "The journal pins a story objective on the world map.")
 	var all_steps: Array = []
@@ -63,11 +71,15 @@ func _run() -> void:
 		_check(point.global_position.is_finite(), "Story point is on terrain: " + step["target"])
 
 	await _advance_until("meet_lan")
+	_check(_game.quest_hud.quest_objective.text == "Chào Cô Lan và Bà Sáu · Xem J", "Both neighbors are named before pinning.")
+	_game.interaction_manager._set_input_device(true)
+	_check(_game.quest_hud.quest_objective.text.ends_with("Xem LB"), "Gamepad journal hint.")
+	_game.interaction_manager._set_input_device(false)
 	await _key(KEY_J)
 	_press("Cốt truyện")
 	_press("Ghim · Góc bếp Bà Sáu")
 	var pinned: Vector2 = _story.points["sau"].global_position
-	_check(_game.quest_hud.quest_objective.text == "Bếp nhà Bà Sáu", "The HUD shows the chosen parallel objective.")
+	_check(_game.quest_hud.quest_objective.text == "Chào Bà Sáu ở phía đông sân chung", "The HUD shows the chosen parallel objective.")
 	_check(_quests.start_quest(BREAD), "Set up an active core quest competing for the minimap.")
 	var map_data: RefCounted = _area.get("_map_data")
 	var competing: Vector2 = _area.npc_map_position("NPC_KhachHang")
@@ -78,11 +90,14 @@ func _run() -> void:
 	await _continue()
 	_check(_state.capture() == before and _state.current()["quest"]["id"] == "story_01", "Continue restores the first journal checkpoint.")
 	_check(_activities._tracked_marker().get("position") == _story.points["sau"].global_position, "Continue restores the specific pinned story point.")
+	_check(_game.quest_hud.quest_objective.text == "Chào Bà Sáu ở phía đông sân chung", "Continue restores the pinned instructions.")
 	await _advance_until("help_greens")
+	_check(_quests.get_story_objective(_state.current()) == "Phụ 2 sạp trong chợ · Xem J", "Name the two-stall choice.")
 	await _point("greens")
 	_press("Đặt rau thơm vào giỏ thấp")
 	_check(not _state.did("help_greens"), "Sorting the produce into the wrong basket is reversible.")
 	_press("Đặt rau thơm vào rổ nhỏ")
+	_check(_quests.get_story_objective(_state.current()) == "Phụ thêm 1 sạp · Xem J", "Update the count after helping one stall.")
 	_check(_story.points["greens"].variant, "The sorted basket remains visible after the task.")
 	await _advance_until("choose_recipe")
 	await _key(KEY_K)
@@ -356,7 +371,14 @@ func _check_festival_route(checkpoint: String, theme: String) -> void:
 		_check(not _state.did("prep_game"), "An incorrect practice answer leaves the station open.")
 		_press("Ba ô kế tiếp")
 	_check(not _story.points["game" if kitchen else "food"].visible, "The unused station is packed away.")
+	_check(_quests.get_story_objective(_state.current()).contains("việc còn thiếu"), "Check the board before the festival is ready.")
+	await _key(KEY_J)
+	_press("Cốt truyện")
+	_check(not _detail().contains("fest_14") and _detail().contains("Bảng Chuẩn bị"), "The ending journal names the board.")
+	await _check_choice_layout()
+	await _key(KEY_ESCAPE)
 	_prepare_party(0)
+	_check(_quests.get_story_objective(_state.current()) == "Ra sân chung chọn giờ khai hội", "Offer opening time once ready.")
 	await _point("festival")
 	var minute: int = _game.world_clock.get_minutes()
 	var opening: String = "Ngày %d lúc %02d:%02d" % [_game.world_clock.get_day(), minute / 60, minute % 60]
@@ -401,8 +423,7 @@ func _check_festival_route(checkpoint: String, theme: String) -> void:
 	_check(_detail().contains("Bà Sáu" if kitchen else "Cô Mai"), "The group photo includes the invited guest.")
 	_press("← Trở lại")
 	_press("Rủ cả xóm")
-	_press("Chụp bóng")
-	_check(_detail().contains("Cô Lan"), "The mirror photo reflects Lan's invitation.")
+	_check(_button("Chụp bóng") == null, "Only the timer remains")
 	_press("← Trở lại")
 	_check(_state.capture() == before_photo, "Optional photos do not advance or alter the saved story.")
 	_press("Xem cảnh kết")
@@ -548,6 +569,10 @@ func _advance_until(stop: String, theme: String = "kitchen") -> void:
 		var target: Area2D = _story.points[step["target"]]
 		if _activities.get("_selected") != target.id:
 			await _point(target.id)
+		if step["id"] == "read_welcome":
+			_game.interaction_manager._set_input_device(true)
+			_check(_detail().contains("Mở LB") and _detail().contains("Nhấn Back"), "Welcome board follows the input device.")
+			_game.interaction_manager._set_input_device(false)
 		var button: String = step["action"]
 		var options: Array = step.get("options", [])
 		if not options.is_empty():
@@ -586,7 +611,6 @@ func _legacy(id: String) -> void:
 		BREAD:
 			await _talk("NPC_CoLan")
 			await _talk("NPC_KhachHang")
-			await _talk("NPC_CoLan")
 		CAT:
 			await _talk("NPC_BacTu")
 			var cat: CharacterBody2D = _game.lost_cat
@@ -606,6 +630,10 @@ func _legacy(id: String) -> void:
 			await _talk("NPC_BacTu")
 		SAUCE:
 			await _talk("NPC_BaSau")
+			await _key(KEY_J)
+			_press("Cốt truyện")
+			_check(_detail().contains("25.000 đồng") and _detail().contains("Ngoài giờ"), "Show the actual advance and after-hours option.")
+			await _key(KEY_ESCAPE)
 			_game.world_clock.restore_minutes(23 * 60)
 			var cash: Node = root.get_node("WalletManager")
 			_check(cash.get_balance() - _quests.get_fish_sauce_reserve() == 35000, "The core quest reserves its advance.")
@@ -616,6 +644,7 @@ func _legacy(id: String) -> void:
 			_check(shop.visible and shop.purchase_item("nuoc_mam"), "Night counter honors the fish-sauce quest.")
 			_check(cash.get_balance() == 0, "The reserved advance covers the full purchase.")
 			shop.close_shop()
+			_check(_quests.get_story_objective(_state.current()) == "Đưa chai nước mắm cho Bà Sáu", "Stop recommending a purchase once the bottle is in inventory.")
 			await _talk("NPC_BaSau")
 	_check(_quests.get_quest_status(id) == 3, "Completed core quest: " + id)
 
@@ -788,5 +817,7 @@ func _launch_party() -> void:
 	_press("Khai hội ngay")
 	_check(_story.film != null, "Party launched from the yard")
 	while _story.film != null:
+		if _story.film.stage == 5 and _story.film.photo.scene.countdown < 0:
+			await _key(KEY_SPACE)
 		await process_frame
 	_check(_quests.festival.party_done, "Group photo opens the after-party")

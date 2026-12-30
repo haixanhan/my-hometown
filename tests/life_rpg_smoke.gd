@@ -71,7 +71,7 @@ func _check_jobs_and_food() -> void:
 	_check(_energy() == 100 and _clock.get_day() == 1 and _life.reputation() == 0, "new game starts with a clean day and full energy")
 	_inventory.add_item("tra_da", 3)
 	await _wait(0.1)
-	await _tap(KEY_F)
+	await _tap(KEY_1)
 	_check(_inventory.get_item_quantity("tra_da") == 3, "food is kept when energy is full")
 	await _visit("board")
 	var time_before: int = _clock.get_minutes()
@@ -84,7 +84,9 @@ func _check_jobs_and_food() -> void:
 	_check(mid_job["life"]["active_job"] == "delivery" and mid_job["life"]["energy"] == 75, "accepting an unfinished job autosaves its progress")
 	_press("Ghim điểm")
 	_check(_area.get("_map_data").get("waypoint") == _life.get("_points")["market_drop"].global_position, "job guidance uses the existing waypoint")
-	await _tap(KEY_F)
+	await _tap(KEY_1)
+	_check(_energy() == 75 and _inventory.get_item_quantity("tra_da") == 3, "no consumption before the animation completes")
+	await _wait(1.6)
 	_check(_energy() == 87 and _inventory.get_item_quantity("tra_da") == 2, "a hotbar drink restores energy")
 	_inventory.add_item("banh_mi")
 	await _wait(0.12)
@@ -128,6 +130,7 @@ func _check_neighbors_and_market() -> void:
 	await _wait(0.15)
 	await _tap(KEY_L)
 	_press("Tặng trà đá")
+	_check(_game.get_node("QuestActivities").memories.book.has("tea"), "Successful neighbor gift is a casual memory")
 	_check(_life.affinity("NPC_CoHoa") == 3 and _inventory.get_item_quantity("tra_da") == 1, "gift consumes one drink and increases affinity")
 	_check(_disabled("Đã tặng quà"), "a second gift on the same day is unavailable")
 	await _tap(KEY_L)
@@ -168,6 +171,7 @@ func _check_legacy_festival() -> void:
 
 
 func _check_home() -> void:
+	var balance: int = _wallet.get_balance()
 	_check(await _area.teleport_player(Vector2(112, 534)), "approach the player house")
 	await _wait(0.15)
 	await _tap(KEY_E)
@@ -178,27 +182,16 @@ func _check_home() -> void:
 	if room == null:
 		return
 	await _use_room_spot(room, "StorageSpot")
-	var first_row: HBoxContainer = _life.get("_panel").get("_actions").get_child(0)
-	var store_button: Button = first_row.get_child(1)
-	store_button.pressed.emit()
-	_check(int(_life.state.storage["tra_da"]) == 1 and not _inventory.has_item("tra_da"), "deposit transfers the same item into storage")
-	var take_button: Button = _life.get("_panel").get("_actions").get_child(0).get_child(2)
-	take_button.pressed.emit()
-	_check(not _life.state.storage.has("tra_da") and _inventory.has_item("tra_da"), "withdraw transfers it back")
-	_life.get("_panel").get("_actions").get_child(0).get_child(1).pressed.emit()
+	_check(_game.screen_ui.is_inventory_open(), "cabinet opens the home bag")
+	_game.screen_ui._move(0, 5, false)
+	_check(_inventory.slots[5].get("item_id") == "tra_da" and not _inventory.has_item("tra_da"), "deposit transfers the same item into storage")
+	_game.screen_ui._move(5, 0, false)
+	_check(_inventory.slots[5].is_empty() and _inventory.has_item("tra_da"), "withdraw transfers it back")
+	_game.screen_ui._move(0, 5, false)
 	await _tap(KEY_ESCAPE)
-
-	_check(_quests.start_quest("buy_fish_sauce"), "set up Bà Sáu's protected cash")
-	await _use_room_spot(room, "DecorSpot")
-	_check(_disabled("Mua bộ nội thất"), "furniture purchase preserves cash reserved for the fish-sauce errand")
-	await _tap(KEY_ESCAPE)
-	_quests.reset_quest("buy_fish_sauce")
-	await _tap(KEY_E)
-	var balance: int = _wallet.get_balance()
-	_press("Mua bộ nội thất")
-	_check(_life.state.house_upgraded and _wallet.get_balance() == balance - 22000, "upgrade spends once and changes the house")
-	_check(_disabled("Đã lắp"), "the same upgrade cannot charge twice")
-	await _tap(KEY_ESCAPE)
+	_check(room.get_node("LampDesk").texture != null and room.has_node("HomeFurnishings"), "default furnishings")
+	_check(not room.has_node("DecorSpot") and _wallet.get_balance() == balance, "no purchase point or charge")
+	_check(room.get_node("Backdrop").material.get_shader_parameter("desk"), "lamp illuminates the room")
 
 	await _use_room_spot(room, "RestSpot")
 	_press("Ngủ đến sáng")
@@ -211,6 +204,16 @@ func _check_continue() -> void:
 	var legacy: Dictionary = snapshot.duplicate(true)
 	legacy.erase("life")
 	var format: GDScript = load("res://scripts/save_format.gd")
+	for flag in [false, true, null]:
+		var old: Dictionary = snapshot.duplicate(true)
+		if flag == null:
+			old.life.erase("house_upgraded")
+		else:
+			old.life.house_upgraded = flag
+		_check(format.is_valid(old), "accept previous furniture state")
+		var restored := preload("res://scripts/life_state.gd").new()
+		restored.restore(old.life)
+		_check(restored.capture(4).house_upgraded, "furnished by default")
 	_check(format.is_valid(legacy), "previous version-3 saves can omit the new data")
 	var invalid: Dictionary = snapshot.duplicate(true)
 	invalid["life"]["day"] = -1
@@ -218,7 +221,7 @@ func _check_continue() -> void:
 	if not await _reload_game():
 		return
 	_check(_area.is_player_indoors() and _clock.get_day() == 4 and _energy() == 100, "Continue resumes inside the house at the saved day")
-	_check(_life.state.house_upgraded and int(_life.state.storage.get("tra_da", 0)) == 1, "Continue restores furnishings and storage")
+	_check(_area.get_node("Interiors").get("_room").has_node("LampDesk") and _inventory.slots[5].get("item_id") == "tra_da", "Continue restores furnishings and storage")
 	_check(_life.affinity("NPC_CoHoa") == 3 and _life.reputation() == 12, "Continue restores relationships and combines quest and bonus reputation")
 	_check(_life.state.last_lantern_day == 3 and int(_life.state.finished_jobs.get("cleanup", 0)) == 1, "Continue preserves event claims and job history")
 	_check(_inventory.get_item_quantity("banh_trung_thu") == 1, "Continue preserves exactly one legacy mooncake")
@@ -231,12 +234,64 @@ func _check_continue() -> void:
 	var before: float = _player.position.x
 	_shift(true)
 	Input.action_press("ui_right")
-	const TICKS := 22
+	const TICKS := 30
 	for tick in TICKS:
 		await physics_frame
 	Input.action_release("ui_right")
 	_shift(false)
-	_check(_player.position.x - before > float(_player.get_script().SPEED) * float(TICKS) / Engine.physics_ticks_per_second and _energy() < 100, "Shift runs faster and burns energy while moving")
+	_check(_player.position.x - before > float(_player.get_script().SPEED) * float(TICKS) / Engine.physics_ticks_per_second and _energy() == 100 and _life.state.sprint_remainder > 0.0, "Short sprint is faster and accrues a fractional cost")
+	await _check_movement_speed(room.to_global(Vector2(110, 175)))
+
+
+func _check_movement_speed(origin: Vector2) -> void:
+	_life.state.sprint_remainder = 0.0
+	_life.record_sprint(191.0)
+	_check(_energy() == 100, "No full point before 192 px")
+	_life.record_sprint(1.0)
+	_check(_energy() == 99, "Split sprint costs one point at 192 px")
+	_life.record_sprint(384.0)
+	_check(_energy() == 97, "Long sprint costs one point per six tiles")
+	Input.action_press("ui_right")
+	for lap: int in 6:
+		_player.global_position = origin
+		for tick: int in 40:
+			await physics_frame
+		_check(_player.global_position.x > origin.x + 55, "Walk a clear stretch")
+	Input.action_release("ui_right")
+	_check(_energy() == 97, "Walking beyond 320 px is free")
+	var colors := {51: "#9ed65c", 50: "#f6d35c", 21: "#f6d35c", 20: "#ffa451", 1: "#ffa451", 0: "#ff7166"}
+	for level: int in colors:
+		_life._panel.set_energy(level)
+		var fill: StyleBoxFlat = _life._panel._energy.get_theme_stylebox("fill")
+		_check(fill.bg_color == Color(colors[level]), "Energy color at %d" % level)
+	for shift: bool in [false, true]:
+		_shift(shift)
+		await physics_frame
+		Input.action_press("ui_right")
+		for energy: int in [100, 71, 70, 51, 50, 31, 30, 20, 6, 5, 1, 0]:
+			_player.global_position = origin
+			_life.state.energy = energy
+			_life.state.sprint_remainder = 0.0
+			var expected := 137.2 if shift and energy > 0 else 98.0
+			await physics_frame
+			var actual := _player.get_real_velocity().length()
+			_check(absf(actual - expected) < 0.05, "Energy %d, Shift %s: expected %.2f px/s, got %.2f" % [energy, shift, expected, actual])
+		Input.action_release("ui_right")
+	_shift(false)
+	await physics_frame
+	_check(not _life.can_sprint(), "No sprint at zero energy")
+	_check(_player.velocity.is_zero_approx() and _player.animated_sprite.speed_scale == 1.0, "Stopping restores idle animation speed")
+	if _inventory.can_add_item("tra_da"):
+		_inventory.add_item("tra_da")
+	await _tap(KEY_1)
+	await _wait(1.6)
+	_check(_energy() == 12 and _life.can_sprint(), "Food enables sprint again")
+	Input.action_press("ui_right")
+	Input.action_press("ui_down")
+	await physics_frame
+	_check(absf(_player.get_real_velocity().length() - 98.0) < 0.05, "Diagonal walk stays at normal speed")
+	Input.action_release("ui_down")
+	Input.action_release("ui_right")
 
 
 func _reload_game() -> bool:

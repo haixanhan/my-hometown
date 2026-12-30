@@ -38,6 +38,7 @@ func _run() -> void:
 	var game: Node2D = await _continue_from_v2()
 	var definition: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(WORLD))
 	_check(definition["seams"].size() == 13, "the outdoor network includes the garden alley shortcut")
+	_check_dividers(game)
 	_check_vehicle_surfaces()
 	await _check_street_bends(game)
 	await _check_seams(game, definition)
@@ -155,6 +156,29 @@ func _walk_bend(player: CharacterBody2D, points: Array[Vector2], label: String) 
 		if player.global_position.distance_to(point) > 6.0:
 			_check(false, "%s bend is walkable to %s, reached %s" % [label, point, player.global_position])
 			return
+
+
+func _check_dividers(game: Node2D) -> void:
+	var layout: RefCounted = game.area_manager.get("_world")
+	var perimeter := game.get_node("Boundaries/OutdoorPerimeter")
+	var space := game.get_world_2d().direct_space_state
+	var query := PhysicsPointQueryParameters2D.new()
+	var count := 0
+	for wall: Rect2 in layout.perimeter_walls():
+		if not layout.is_divider_wall(wall):
+			continue
+		var step := Vector2.DOWN if wall.size.x == 2.0 else Vector2.RIGHT
+		var length := int(maxf(wall.size.x, wall.size.y)) - 2
+		for offset in range(16, length, 32):
+			query.position = wall.position + Vector2.ONE + step * offset
+			var blocked := false
+			for hit: Dictionary in space.intersect_point(query):
+				if hit.collider == perimeter:
+					blocked = true
+					break
+			_check(blocked, "outdoor divider collision at " + str(query.position))
+			count += 1
+	print("Closed divider cells checked: ", count)
 
 
 func _check_seams(game: Node2D, world: Dictionary) -> void:

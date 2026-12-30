@@ -3,6 +3,7 @@ extends Node
 const MAX_BALANCE := 9007199254740991
 
 signal balance_changed(new_balance: int)
+signal insufficient_funds
 
 var _balance: int = 0
 
@@ -29,6 +30,7 @@ func spend_money(amount: int) -> bool:
 		return false
 
 	if not can_afford(amount):
+		insufficient_funds.emit()
 		return false
 
 	_balance -= amount

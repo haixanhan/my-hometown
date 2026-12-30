@@ -1,7 +1,17 @@
 extends Control
 
 const SLOT_SCENE_PATH: String = "res://scenes/ui/inventory_slot.tscn"
-const HOTBAR_SLOT_COUNT: int = 9
+signal use_requested(index: int)
+signal home_required
+
+const HOTBAR_SLOT_COUNT := InventoryManager.CARRY
+var at_home := false
+var ticket_used := false
+var _carry_slots: Array[InventorySlot] = []
+var _picked := -1
+var _split_picked := false
+var _home_label := Label.new()
+var _carry_label := Label.new()
 const ITEM_DATABASE = preload("res://scripts/item_database.gd")
 
 @onready var hotbar: Control = get_node_or_null("Hotbar") as Control
@@ -30,13 +40,11 @@ var _wallet_manager: Node
 var _slot_scene: PackedScene
 var _hotbar_slots: Array[InventorySlot] = []
 var _inventory_slots: Array[InventorySlot] = []
-var _item_entries: Array[Dictionary] = []
-var _warned_unknown_item_ids: Dictionary[String, bool] = {}
 var _inventory_open: bool = false
 var _refresh_queued: bool = false
-var _overflow_warning_emitted: bool = false
 var _selected_hotbar_index: int = 0
 var _selected_inventory_index: int = 0
+var _hotbar_timer := Timer.new()
 
 
 func _ready() -> void:
@@ -45,6 +53,11 @@ func _ready() -> void:
 		push_warning("InventoryUI is expected to be attached to ScreenUI.")
 	if hotbar == null:
 		push_error("InventoryUI is missing Hotbar.")
+		return
+	_hotbar_timer.one_shot = true
+	add_child(_hotbar_timer)
+	_connect_signal(_hotbar_timer, &"timeout", _dim_hotbar)
+	_highlight_hotbar()
 	if hotbar_slot_container == null:
 		push_error("InventoryUI is missing Hotbar/SlotContainer.")
 	if inventory_window == null:
@@ -83,7 +96,8 @@ func _ready() -> void:
 	header.move_child(bag, 0)
 	$Hotbar/HotbarBackground.hide()
 	_connect_signal(interaction_manager, &"input_device_changed", _update_hints)
-	close_button.pressed.connect(close_inventory)
+	_connect_signal(close_button, &"pressed", close_inventory)
+	_update_hints(false)
 	inventory_window.hide()
 	_inventory_open = false
 
@@ -126,64 +140,69 @@ func _ready() -> void:
 		)
 
 	if interaction_manager != null:
-		interaction_manager.gameplay_input_lock_changed.connect(_on_gameplay_input_lock_changed)
+		_connect_signal(interaction_manager, &"gameplay_input_lock_changed", _on_gameplay_input_lock_changed)
 
 
 func _input(event: InputEvent) -> void:
-	if (
-		event.is_action_pressed("toggle_inventory")
-		and not _is_key_echo(event)
-	):
+	if event.is_echo():
+		return
+	if event.is_action_pressed("toggle_inventory"):
 		if _inventory_open:
 			close_inventory()
 		elif not _is_dialogue_active() and not _is_gameplay_input_locked():
 			open_inventory()
 		get_viewport().set_input_as_handled()
 		return
-
-	if (
-		_inventory_open
-		and event.is_action_pressed("ui_cancel")
-		and not _is_key_echo(event)
-	):
-		close_inventory()
-		get_viewport().set_input_as_handled()
-		return
-
-	if not _inventory_open and _is_gameplay_input_locked():
-		return
-
-	if event is InputEventKey:
-		var key_event: InputEventKey = event as InputEventKey
-		if not key_event.pressed or key_event.echo:
-			return
-		var hotbar_index: int = _get_hotbar_index_for_key(
-			key_event.physical_keycode
+	if _inventory_open:
+		if event is InputEventMouseButton:
+			$InventoryWindow/WindowPanel/ControlHint.text = "Kéo thả · Chuột phải tách đôi"
+		elif event is InputEventKey:
+			_update_hints(false)
+		var split: bool = event.is_pressed() and (
+			(event is InputEventJoypadButton and event.button_index == JOY_BUTTON_X)
+			or (event is InputEventKey and event.keycode == KEY_T)
 		)
-		if hotbar_index >= 0 and (
-			_inventory_open or not _is_dialogue_active()
-		):
-			select_hotbar_slot(hotbar_index)
+		if event.is_action_pressed("ui_cancel"):
+			if _picked >= 0:
+				_picked = -1
+				_split_picked = false
+				_refresh_inventory()
+			else:
+				close_inventory()
 			get_viewport().set_input_as_handled()
-			return
-
-	if event is InputEventMouseButton:
-		var mouse_event: InputEventMouseButton = event as InputEventMouseButton
-		if not mouse_event.pressed:
-			return
-		var wheel_direction: int = 0
-		if mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			wheel_direction = -1
-		elif mouse_event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			wheel_direction = 1
-
-		if wheel_direction != 0 and not _is_dialogue_active():
-			var next_index: int = posmod(
-				_selected_hotbar_index + wheel_direction,
-				HOTBAR_SLOT_COUNT
-			)
-			select_hotbar_slot(next_index)
+		elif split or event.is_action_pressed("ui_accept"):
+			var focused := get_viewport().gui_get_focus_owner() as InventorySlot
+			if focused != null and focused.storage_index >= 0:
+				if split and focused.item_quantity < 2:
+					if _picked < 0:
+						space_summary.text = "Cần ít nhất 2 món để tách."
+				elif (split or _picked < 0) and not focused.item_id.is_empty():
+					_picked = focused.storage_index
+					_split_picked = split
+					_inspect(_picked)
+					space_summary.text = "Tách đôi · Chọn ô đích rồi xác nhận" if split else "Chọn ô đích rồi nhấn xác nhận"
+				elif _picked >= 0:
+					_move(_picked, focused.storage_index, _split_picked)
+				get_viewport().set_input_as_handled()
+		return
+	if _is_gameplay_input_locked() or _is_dialogue_active() or not event.is_pressed():
+		return
+	if event is InputEventKey:
+		var key: int = event.physical_keycode if event.physical_keycode else event.keycode
+		if key >= KEY_1 and key <= KEY_5:
+			_use(key - KEY_1)
 			get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		select_hotbar_slot(posmod(_selected_hotbar_index + (-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1), HOTBAR_SLOT_COUNT))
+		get_viewport().set_input_as_handled()
+
+
+func _use(index: int) -> void:
+	if _inventory_open or _is_gameplay_input_locked() or _is_dialogue_active():
+		return
+	select_hotbar_slot(index)
+	if not get_selected_item_id().is_empty():
+		use_requested.emit(index)
 
 
 func is_inventory_open() -> bool:
@@ -195,215 +214,171 @@ func get_selected_hotbar_index() -> int:
 
 
 func get_selected_item_id() -> String:
-	var index: int = _selected_inventory_index if _inventory_open else _selected_hotbar_index
-	return String(_item_entries[index]["item_id"]) if index < _item_entries.size() else ""
+	return InventoryManager.slots[_selected_hotbar_index].get("item_id", "")
 
 
-func set_selected_hotbar_index(slot_index: int) -> void:
-	if slot_index < 0 or slot_index >= HOTBAR_SLOT_COUNT:
-		push_warning("Invalid hotbar slot index: " + str(slot_index))
-		return
-
-	select_hotbar_slot(slot_index)
+func set_selected_hotbar_index(index: int) -> void:
+	select_hotbar_slot(clampi(index, 0, HOTBAR_SLOT_COUNT - 1))
 
 
 func open_inventory() -> void:
-	if (
-		_inventory_open
-		or _is_dialogue_active()
-		or _is_gameplay_input_locked()
-	):
+	if _inventory_open or _is_dialogue_active() or _is_gameplay_input_locked():
 		return
-	if inventory_window == null:
-		push_error("Cannot open InventoryWindow: node is missing.")
+	if not at_home:
+		home_required.emit()
 		return
-
 	_inventory_open = true
+	item_description_label.add_theme_font_size_override("font_size", 13 if AudioManager.large_text else 12)
+	item_name_label.add_theme_font_size_override("font_size", 16 if AudioManager.large_text else 14)
+	_update_hints(interaction_manager.using_gamepad)
 	inventory_window.show()
 	_set_gameplay_input_locked(true)
-	_refresh_selected_item_details()
+	_refresh_inventory()
 	_inventory_slots[_selected_inventory_index].grab_focus()
 
 
 func close_inventory() -> void:
 	if not _inventory_open:
 		return
-
+	if get_viewport().gui_is_dragging():
+		get_viewport().gui_cancel_drag()
+	_picked = -1
+	_split_picked = false
 	_inventory_open = false
-	if inventory_window != null:
-		inventory_window.hide()
+	inventory_window.hide()
 	_set_gameplay_input_locked(false)
 
 
-func select_hotbar_slot(slot_index: int) -> void:
-	if slot_index < 0 or slot_index >= HOTBAR_SLOT_COUNT:
-		push_warning("Invalid hotbar slot index: " + str(slot_index))
-		return
+func select_hotbar_slot(index: int) -> void:
+	if index >= 0 and index < HOTBAR_SLOT_COUNT:
+		_highlight_hotbar()
+		_selected_hotbar_index = index
+		_refresh_inventory()
 
-	_selected_hotbar_index = slot_index
-	_selected_inventory_index = slot_index
-	_update_slot_selection()
-	_refresh_selected_item_details()
-	if _inventory_open:
-		_inventory_slots[slot_index].grab_focus()
+
+func _highlight_hotbar() -> void:
+	hotbar.modulate.a = 1.0
+	_hotbar_timer.start(5.0)
+
+
+func _dim_hotbar() -> void:
+	hotbar.modulate.a = 0.82
 
 
 func _create_slots() -> void:
-	for index in range(HOTBAR_SLOT_COUNT):
-		var hotbar_slot: InventorySlot = _slot_scene.instantiate() as InventorySlot
-		if hotbar_slot == null:
-			push_error("Inventory slot scene root must use InventorySlot.")
-			return
-		hotbar_slot.name = "Slot%02d" % (index + 1)
-		hotbar_slot.slot_clicked.connect(_on_hotbar_slot_clicked.bind(index))
-		hotbar_slot_container.add_child(hotbar_slot)
-		hotbar_slot.set_slot_data("", 0, str(index + 1), "")
-		_hotbar_slots.append(hotbar_slot)
+	var panel: Panel = $InventoryWindow/WindowPanel
+	panel.offset_top = -166
+	panel.offset_bottom = 166
+	panel.get_node("HeaderRow/TitleLabel").text = "Tủ đồ tại nhà"
+	for caption: Label in [_home_label, _carry_label]:
+		caption.theme_type_variation = &"StatusLabel"
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		caption.size.x = 304
+		panel.add_child(caption)
+	_home_label.position = Vector2(14, 38)
+	item_grid.position.y = 58
+	_carry_label.position = Vector2(14, 129)
+	space_summary.position.y = 185
+	space_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var details: Panel = panel.get_node("ItemDetailsPanel")
+	details.position.y = 205
+	details.size.y = 81
+	item_description_label.size.y = 54
+	panel.get_node("ControlHint").position.y = 295
+	close_button.position.y = 295
+	var row := HBoxContainer.new()
+	row.position = Vector2(82, 149)
+	row.add_theme_constant_override("separation", 2)
+	panel.add_child(row)
+	for i in HOTBAR_SLOT_COUNT:
+		var slot := _slot_scene.instantiate() as InventorySlot
+		hotbar_slot_container.add_child(slot)
+		_connect_signal(slot, &"slot_clicked", _use.bind(i))
+		_hotbar_slots.append(slot)
+		_carry_slots.append(_home_slot(row, i))
+	for i in InventoryManager.INVENTORY_SLOT_COUNT:
+		_inventory_slots.append(_home_slot(item_grid, i + HOTBAR_SLOT_COUNT))
+	close_button.focus_neighbor_top = close_button.get_path_to(_carry_slots.back())
 
-	item_grid.columns = HOTBAR_SLOT_COUNT
-	for index in range(InventoryManager.INVENTORY_SLOT_COUNT):
-		var inventory_slot: InventorySlot = \
-			_slot_scene.instantiate() as InventorySlot
-		if inventory_slot == null:
-			push_error("Inventory slot scene root must use InventorySlot.")
-			return
-		inventory_slot.name = "GridSlot%02d" % (index + 1)
-		var slot_number: String = str(index + 1) if index < HOTBAR_SLOT_COUNT else ""
-		inventory_slot.slot_clicked.connect(
-			_on_inventory_slot_clicked.bind(index)
-		)
-		inventory_slot.focus_mode = Control.FOCUS_ALL
-		inventory_slot.focus_entered.connect(_on_inventory_slot_clicked.bind(index))
-		item_grid.add_child(inventory_slot)
-		if index >= InventoryManager.INVENTORY_SLOT_COUNT - HOTBAR_SLOT_COUNT:
-			inventory_slot.focus_neighbor_bottom = inventory_slot.get_path_to(close_button)
-		inventory_slot.set_slot_data("", 0, slot_number, "")
-		_inventory_slots.append(inventory_slot)
-	close_button.focus_neighbor_top = close_button.get_path_to(_inventory_slots.back())
+
+func _home_slot(parent: Container, index: int) -> InventorySlot:
+	var slot := _slot_scene.instantiate() as InventorySlot
+	slot.storage_index = index
+	slot.focus_mode = Control.FOCUS_ALL
+	parent.add_child(slot)
+	_connect_signal(slot, &"focus_entered", _inspect.bind(index))
+	_connect_signal(slot, &"slot_clicked", _inspect.bind(index))
+	_connect_signal(slot, &"stack_dropped", _move)
+	return slot
+
+
+func _move(source: int, destination: int, split: bool) -> void:
+	_picked = -1
+	_split_picked = false
+	if not at_home or not _inventory_open:
+		return
+	var changed := InventoryManager.move_stack(source, destination, split)
+	_refresh_inventory()
+	_inspect(destination)
+	if split and not changed:
+		space_summary.text = "Chọn ô trống hoặc cùng loại còn chỗ."
+	if changed and not SaveManager.save_game():
+		space_summary.text = "Chưa ghi được bản lưu."
 
 
 func _refresh_inventory() -> void:
-	if _inventory_manager == null:
-		return
-
-	var item_snapshot: Dictionary = _inventory_manager.call("get_all_items")
-	var item_ids: Array[String] = []
-	for item_id_variant in item_snapshot.keys():
-		item_ids.append(str(item_id_variant))
-	item_ids.sort()
-
-	_item_entries.clear()
-	for item_id in item_ids:
-		var definition: Dictionary = _get_item_definition(item_id)
-		var max_stack: int = maxi(1, int(definition.get("max_stack", 1)))
-		var remaining_quantity: int = int(item_snapshot.get(item_id, 0))
-		while remaining_quantity > 0:
-			var stack_quantity: int = mini(remaining_quantity, max_stack)
-			_item_entries.append({
-				"item_id": item_id,
-				"quantity": stack_quantity
-			})
-			remaining_quantity -= stack_quantity
-
-	if _item_entries.size() > InventoryManager.INVENTORY_SLOT_COUNT:
-		if not _overflow_warning_emitted:
-			push_warning(
-				"InventoryUI has more than 27 stacks; excess stacks are not displayed."
-			)
-			_overflow_warning_emitted = true
-	else:
-		_overflow_warning_emitted = false
-
-	_update_slot_data(_hotbar_slots, HOTBAR_SLOT_COUNT)
-	_update_slot_data(
-		_inventory_slots,
-		InventoryManager.INVENTORY_SLOT_COUNT
-	)
-	_update_slot_selection()
-	space_summary.text = "%d / %d ô đã dùng" % [
-		mini(_item_entries.size(), InventoryManager.INVENTORY_SLOT_COUNT),
-		InventoryManager.INVENTORY_SLOT_COUNT,
-	]
-	_refresh_selected_item_details()
+	var used := 0
+	var carried := 0
+	for i in InventoryManager.TOTAL:
+		var entry := InventoryManager.slots[i]
+		var id: String = entry.get("item_id", "")
+		var item: Dictionary = ITEM_DATABASE.get_definition(id)
+		var number := str(i + 1) if i < HOTBAR_SLOT_COUNT else ""
+		var targets: Array[InventorySlot] = []
+		if i < HOTBAR_SLOT_COUNT:
+			if not id.is_empty():
+				carried += 1
+			targets.append(_hotbar_slots[i])
+			targets.append(_carry_slots[i])
+		else:
+			targets.append(_inventory_slots[i - HOTBAR_SLOT_COUNT])
+			if not id.is_empty():
+				used += 1
+		for slot in targets:
+			slot.set_slot_data(id, entry.get("quantity", 0), number, item.get("icon_path", ""))
+			var spent := id == InventoryManager.TICKET and ticket_used
+			slot.modulate = Color(0.58, 0.58, 0.58) if spent else Color.WHITE
+			slot.tooltip_text = "Đã dùng hôm nay" if spent else item.get("display_name", id)
+	for i in HOTBAR_SLOT_COUNT:
+		_hotbar_slots[i].set_selected(i == _selected_hotbar_index)
+	_home_label.text = "Đồ để ở nhà   ·   %d/%d" % [used, InventoryManager.INVENTORY_SLOT_COUNT]
+	_carry_label.text = "Đồ mang theo   ·   %d/%d" % [carried, HOTBAR_SLOT_COUNT]
+	space_summary.text = "Chọn đồ để chuyển giữa tủ và túi"
+	if InventoryManager.pending_count():
+		space_summary.text = "Còn đồ chờ nhận. Hãy để trống ô ở nhà."
+	if _inventory_open:
+		var focused := get_viewport().gui_get_focus_owner() as InventorySlot
+		_inspect(focused.storage_index if focused != null and focused.storage_index >= 0 else _selected_inventory_index + HOTBAR_SLOT_COUNT)
 
 
-func _update_slot_data(slots: Array[InventorySlot], slot_count: int) -> void:
-	for index in range(mini(slots.size(), slot_count)):
-		var item_id: String = ""
-		var quantity: int = 0
-		var icon_path: String = ""
-		if index < _item_entries.size():
-			var entry: Dictionary = _item_entries[index]
-			item_id = str(entry.get("item_id", ""))
-			quantity = int(entry.get("quantity", 0))
-			var definition: Dictionary = _get_item_definition(item_id)
-			icon_path = str(definition.get("icon_path", ""))
-
-		var slot_number: String = ""
-		if index < HOTBAR_SLOT_COUNT:
-			slot_number = str(index + 1)
-		slots[index].set_slot_data(
-			item_id,
-			quantity,
-			slot_number,
-			icon_path
-		)
+func set_ticket_used(value: bool) -> void:
+	if ticket_used != value:
+		ticket_used = value
+		_refresh_inventory()
 
 
-func _refresh_selected_item_details() -> void:
-	if (
-		item_name_label == null
-		or item_description_label == null
-		or selected_quantity_label == null
-	):
-		return
-
-	if (
-		_selected_inventory_index < 0
-		or _selected_inventory_index >= _item_entries.size()
-	):
-		item_name_label.text = "Túi đồ đang trống" if _item_entries.is_empty() else "Ô trống"
-		item_description_label.text = (
-			"Đồ nhặt được và hàng mua sẽ xuất hiện ở đây."
-			if _item_entries.is_empty() else "Chọn một ô có vật phẩm để xem chi tiết."
-		)
-		selected_quantity_label.text = ""
-		return
-
-	var entry: Dictionary = _item_entries[_selected_inventory_index]
-	var item_id: String = str(entry.get("item_id", ""))
-	var quantity: int = int(entry.get("quantity", 0))
-	var definition: Dictionary = _get_item_definition(item_id)
-	item_name_label.text = str(definition.get("display_name", item_id))
-	item_description_label.text = str(
-		definition.get("description", "Chưa có mô tả.")
-	)
-	selected_quantity_label.text = "× %d" % quantity
-
-
-func _update_slot_selection() -> void:
-	for index in range(_hotbar_slots.size()):
-		_hotbar_slots[index].set_selected(index == _selected_hotbar_index)
-	for index in range(_inventory_slots.size()):
-		_inventory_slots[index].set_selected(
-			index == _selected_inventory_index
-		)
-
-
-func _get_item_definition(item_id: String) -> Dictionary:
-	var definition: Dictionary = ITEM_DATABASE.get_definition(item_id)
-	if definition.is_empty():
-		if not _warned_unknown_item_ids.has(item_id):
-			_warned_unknown_item_ids[item_id] = true
-			push_warning("Missing item definition: " + item_id)
-		return {
-			"item_id": item_id,
-			"display_name": item_id,
-			"description": "Chưa có mô tả.",
-			"max_stack": 1,
-			"icon_path": ""
-		}
-	return definition
+func _inspect(index: int) -> void:
+	if index >= HOTBAR_SLOT_COUNT:
+		_selected_inventory_index = index - HOTBAR_SLOT_COUNT
+	for slot in _inventory_slots + _carry_slots:
+		slot.set_selected(slot.storage_index == index)
+		slot.mark_transfer(_picked, _split_picked)
+	var entry := InventoryManager.slots[index]
+	var id: String = entry.get("item_id", "")
+	var item: Dictionary = ITEM_DATABASE.get_definition(id)
+	item_name_label.text = item.get("display_name", "Ô trống" if id.is_empty() else id)
+	item_description_label.text = item.get("description", "Kéo vật phẩm vào hàng 1–5 để mang theo.")
+	selected_quantity_label.text = "" if entry.is_empty() else "× %d" % entry.quantity
 
 
 func _set_gameplay_input_locked(is_locked: bool) -> void:
@@ -432,38 +407,8 @@ func _is_dialogue_active() -> bool:
 func _update_hints(gamepad: bool) -> void:
 	close_button.text = "Đóng  ·  B" if gamepad else "Đóng  ·  Esc"
 	$InventoryWindow/WindowPanel/ControlHint.text = (
-		"D-pad  ·  Chọn ô" if gamepad else "1–9  Chọn nhanh  ·  F  Dùng món"
+		"A chuyển · X tách đôi" if gamepad else "Enter chuyển · T tách đôi"
 	)
-
-
-func _get_hotbar_index_for_key(physical_keycode: int) -> int:
-	match physical_keycode:
-		KEY_1:
-			return 0
-		KEY_2:
-			return 1
-		KEY_3:
-			return 2
-		KEY_4:
-			return 3
-		KEY_5:
-			return 4
-		KEY_6:
-			return 5
-		KEY_7:
-			return 6
-		KEY_8:
-			return 7
-		KEY_9:
-			return 8
-	return -1
-
-
-func _is_key_echo(event: InputEvent) -> bool:
-	if event is InputEventKey:
-		var key_event: InputEventKey = event as InputEventKey
-		return key_event.echo
-	return false
 
 
 func _connect_signal(
@@ -521,6 +466,7 @@ func _on_item_removed(
 
 
 func _on_inventory_changed() -> void:
+	_highlight_hotbar()
 	_queue_inventory_refresh()
 
 
@@ -540,19 +486,3 @@ func _on_gameplay_input_lock_changed(locked: bool) -> void:
 	hotbar.visible = not locked and not _is_dialogue_active()
 
 
-func _on_hotbar_slot_clicked(slot_index: int) -> void:
-	select_hotbar_slot(slot_index)
-
-
-func _on_inventory_slot_clicked(slot_index: int) -> void:
-	if (
-		slot_index < 0
-		or slot_index >= InventoryManager.INVENTORY_SLOT_COUNT
-	):
-		push_warning("Invalid inventory slot index: " + str(slot_index))
-		return
-	_selected_inventory_index = slot_index
-	if slot_index < HOTBAR_SLOT_COUNT:
-		_selected_hotbar_index = slot_index
-	_update_slot_selection()
-	_refresh_selected_item_details()

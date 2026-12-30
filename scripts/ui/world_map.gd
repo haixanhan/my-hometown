@@ -25,6 +25,8 @@ var _quest_buttons: Dictionary = {}
 var _quest_positions: Dictionary = {}
 var _tracked_button: Button
 var _tracked_id: String
+var _return_to_journal: Callable
+var _return_label := "sổ"
 
 
 func configure(data: MAP_DATA, area: Node, interaction: Node) -> void:
@@ -45,6 +47,21 @@ func open_map() -> void:
 	if visible or _interaction.is_gameplay_input_locked() or bool(_interaction.get("dialogue_open")):
 		return
 	_interaction.set_gameplay_input_locked(true)
+	_present_map()
+
+
+func preview_destination(destination: Vector2, caption: String, resume: Callable, return_label := "sổ") -> void:
+	# The journal keeps the gameplay and clock locks throughout this round trip.
+	_return_to_journal = resume
+	_return_label = return_label
+	_present_map()
+	_canvas.preview = destination
+	_canvas.preview_caption = caption
+	_canvas.focus_on(destination, 2.5)
+	_close_button.grab_focus()
+
+
+func _present_map() -> void:
 	_area.set_world_map_open(true)
 	if _canvas == null:
 		_build_layout()
@@ -52,7 +69,10 @@ func open_map() -> void:
 	_canvas.fit_world()
 	_refresh()
 	show()
-	_place_button.grab_focus()
+	_place_button.visible = not _return_to_journal.is_valid()
+	_clear_button.visible = _place_button.visible
+	if _place_button.visible:
+		_place_button.grab_focus()
 
 
 func close_map() -> void:
@@ -60,8 +80,15 @@ func close_map() -> void:
 		return
 	_canvas.reset_drag()
 	_canvas.end_waypoint_selection()
+	_canvas.preview = Vector2.INF
+	_canvas.preview_caption = ""
 	hide()
 	_area.set_world_map_open(false)
+	if _return_to_journal.is_valid():
+		var resume := _return_to_journal
+		_return_to_journal = Callable()
+		resume.call()
+		return
 	_interaction.set_gameplay_input_locked(false)
 
 
@@ -259,7 +286,10 @@ func _update_device(gamepad: bool) -> void:
 		return
 	_update_minimap_hint(gamepad)
 	_close_button.text = "Đóng  B" if gamepad else "Đóng  Esc"
-	if _canvas.has_focus():
+	if _return_to_journal.is_valid():
+		_close_button.text = "Về %s  %s" % [_return_label, "B" if gamepad else "Esc"]
+		_controls_hint.text = ("Xem điểm đến · B về " if gamepad else "Kéo xem · Cuộn thu phóng · Esc về ") + _return_label
+	elif _canvas.has_focus():
 		_controls_hint.text = "D-pad di chuyển · A xác nhận · B quay lại" if gamepad else "Phím hướng để di chuyển · Enter xác nhận · Esc quay lại"
 	else:
 		_controls_hint.text = "D-pad di chuyển · A chọn · B đóng" if gamepad else "Bấm đặt mốc · Kéo xem · Cuộn thu phóng"

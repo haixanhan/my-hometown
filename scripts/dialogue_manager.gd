@@ -33,8 +33,10 @@ var closing_dialogue: bool = false
 var dialogue_lines: Array[String] = []
 var current_line_index: int = 0
 var current_speaker: String = ""
+var casual_npc: String = ""
 var typing_progress: float = 0.0
 var dialogue_tween: Tween
+var _rate := 45.0
 
 
 func _ready() -> void:
@@ -79,8 +81,8 @@ func _process(delta: float) -> void:
 		show_next_line()
 		return
 
-	if typewriter_enabled:
-		typing_progress += delta * typewriter_speed
+	if _rate > 0:
+		typing_progress += delta * _rate
 		var previous: int = dialogue_text.visible_characters
 		dialogue_text.visible_characters = mini(
 			int(typing_progress),
@@ -92,7 +94,8 @@ func _process(delta: float) -> void:
 
 func start_dialogue(
 	speaker: String,
-	lines: Array[String]
+	lines: Array[String],
+	neighbor: String = ""
 ) -> void:
 	if _gameplay_input_locked():
 		return
@@ -103,6 +106,7 @@ func start_dialogue(
 		return
 
 	current_speaker = speaker
+	casual_npc = neighbor
 	dialogue_lines = lines.duplicate()
 	current_line_index = 0
 
@@ -112,7 +116,16 @@ func start_dialogue(
 	dialogue_started.emit()
 
 	speaker_name.text = current_speaker
+	var large := AudioManager.large_text
+	dialogue_text.add_theme_font_size_override("font_size", 18 if large else 14)
+	speaker_name.add_theme_font_size_override("font_size", 17 if large else 15)
+	continue_hint.add_theme_font_size_override("font_size", 14 if large else 12)
+	line_counter.add_theme_font_size_override("font_size", 13 if large else 11)
+	_rate = typewriter_speed if AudioManager.reading_speed == 1 else AudioManager.READING_SPEEDS[AudioManager.reading_speed]
+	if not typewriter_enabled:
+		_rate = 0.0
 	dialogue_box.show()
+	_paginate()
 	display_current_line()
 	_play_open_animation()
 
@@ -124,17 +137,46 @@ func _gameplay_input_locked() -> bool:
 	)
 
 
+func _paginate() -> void:
+	# Count all pages after story listeners have added their lines.
+	dialogue_text.visible_characters = -1
+	const MAX_ROWS := 5
+	var index := 0
+	while index < dialogue_lines.size():
+		var line := dialogue_lines[index]
+		dialogue_text.text = line
+		index += 1
+		if dialogue_text.get_line_count() <= MAX_ROWS:
+			continue
+		var low := 1
+		var high := line.length()
+		while low < high:
+			var mid := (low + high + 1) >> 1
+			dialogue_text.text = line.left(mid)
+			if dialogue_text.get_line_count() <= MAX_ROWS:
+				low = mid
+			else:
+				high = mid - 1
+		var prefix := line.left(low)
+		var split := maxi(prefix.rfind(" "), prefix.rfind("\n")) + 1
+		if split < low / 2.0:
+			split = low
+		dialogue_lines[index - 1] = line.left(split)
+		dialogue_lines.insert(index, line.substr(split))
+
+
 func display_current_line() -> void:
 	if current_line_index >= dialogue_lines.size():
 		close_dialogue()
 		return
-
+	dialogue_text.visible_characters = -1
 	dialogue_text.text = dialogue_lines[current_line_index]
+	var row_height := dialogue_text.get_line_height() + dialogue_text.get_theme_constant("line_spacing")
 	var rows: int = dialogue_text.get_line_count()
-	var text_height: float = rows * (dialogue_text.get_line_height() + 2.0)
+	var text_height: float = rows * row_height
 	dialogue_box.offset_top = dialogue_box.offset_bottom - maxf(MIN_BOX_HEIGHT, 52.0 + text_height)
 	typing_progress = 0.0
-	if typewriter_enabled:
+	if _rate > 0:
 		dialogue_text.visible_characters = 0
 	else:
 		dialogue_text.visible_characters = \
@@ -229,6 +271,7 @@ func _finish_close_dialogue() -> void:
 	closing_dialogue = false
 	can_advance = false
 	dialogue_closed.emit()
+	casual_npc = ""
 
 	dialogue_lines.clear()
 	current_line_index = 0

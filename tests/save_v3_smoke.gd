@@ -108,7 +108,9 @@ func _check_migration() -> String:
 	_check(_save.save_game(), "write v3 with weather and unloaded NPC state")
 	var round_trip: String = FileAccess.get_file_as_string(SAVE)
 	var latest: Dictionary = JSON.parse_string(round_trip)
-	_check(latest["world_changes"]["npcs"]["NPC_CoMai"]["position"] == {"x": 1713.0, "y": 134.0}, "persist streamed NPC position by ID")
+	var mai: Dictionary = latest["world_changes"]["npcs"]["NPC_CoMai"]
+	_check(mai["position"] == {"x": 1713.0, "y": 134.0}, "persist streamed NPC position by ID")
+	_check_paused_pose(mai["performance"], "saved")
 	_check(FileAccess.get_file_as_string(V2_ARCHIVE) == v2, "later saves retain migration archive")
 	unload_current_scene()
 	return round_trip
@@ -137,8 +139,22 @@ func _check_round_trip(v3: String) -> void:
 	_check(await area.teleport_player(Vector2(1712, 157)), "reactivate saved market NPC")
 	var vendor: Area2D = game.get_node("NPC_CoMai")
 	var pose: AnimatedSprite2D = vendor.get_node("AnimatedSprite2D")
-	_check(vendor.position == Vector2(1713, 134) and pose.animation == &"idle_right" and pose.frame == 1, "restore NPC position and pose across sessions")
+	_check(vendor.position == Vector2(1713, 134), "restore Cô Mai's position across sessions")
+	await process_frame
+	await process_frame
+	_check_paused_pose(pose.call("capture_streaming_state"), "restored")
+	pose.play()
+	await process_frame
+	_check(pose.animation == &"rest_right" and pose.is_playing(), "Cô Mai resumes her evening rest facing right")
 	unload_current_scene()
+
+
+func _check_paused_pose(pose: Dictionary, stage: String) -> void:
+	_check(
+		pose["animation"] == "idle_right" and not pose["playing"]
+		and pose["frame"] == 1 and is_equal_approx(pose["progress"], 0.25),
+		"Cô Mai's %s paused pose: %s" % [stage, pose]
+	)
 
 
 func _check_previous_cat_location(v3: String) -> void:

@@ -1,13 +1,19 @@
 extends Node2D
 ## Visuals only, in yard coordinates. No changes to bodies, schedules or quest time.
 const SHEET = preload("res://assets/festival/festival.png")
+const VISITORS: Texture2D = preload("res://assets/characters/residents/visitors.png")
 const ATLAS = preload("res://assets/festival/festival.json")
 const POINT = preload("res://scripts/main_story_point.gd")
+const FESTIVAL = preload("res://scripts/festival_state.gd")
+const BANQUET = preload("res://scripts/festival_banquet.gd")
 const HERO_FRAMES: SpriteFrames = preload("res://pixel_chars/trung_thu/festival.tres")
 const INK := Color("#281934")
 const GOLD := Color("#ffcf65")
+const DRUM_CENTER := Vector2(450,591)
 const SKIN := Color("#ffc18b")
 const LAMPS := ["star", "carp", "rabbit", "carousel"]
+const SPARK_COLORS := [Color("#ffbe47"), Color("#7ceaff"), Color("#ff87b4")]
+const RUNNER_SHIRTS := [Color.WHITE, Color("#b4ceff"), Color("#ffb592")]
 var time := 0.0
 var march := 0.0
 var blocked := false
@@ -17,7 +23,9 @@ var afternoon := false
 var clock: Node
 var tuan: Node2D
 var phase: String
+var posing := false
 var tier: int
+var extra_guests: bool
 var reduced: bool
 var route := Curve2D.new()
 var player: Node2D
@@ -34,8 +42,9 @@ func setup(yard: Node2D, points: Dictionary) -> void:
 	host = points.festival
 	clock = yard.clock
 	tuan = points.tuan
-	if phase == "fireworks":
+	if phase in ["banquet", "lion_dance", "fireworks", "moonlight", "watch_sky", "sparkler_run"]:
 		z_index = 50
+	extra_guests = yard.program >= FESTIVAL.Program.PARADE
 	tier = yard.tier
 	reduced = yard.reduced
 	player = get_tree().get_first_node_in_group("player")
@@ -70,7 +79,7 @@ func add_cinematic_hero() -> void:
 			foot = Vector2(348, 625)
 		"lion_dance":
 			clip = &"clap_left"
-			foot = Vector2(518, 610)
+			foot = Vector2(563, 623)
 		"group_photo":
 			clip = &"greet_down"
 			foot = Vector2(464, 597)
@@ -170,24 +179,43 @@ func _stroke(a: Vector2, b: Vector2, color: Color, width := 2) -> void:
 
 func _draw() -> void:
 	draw_set_transform(-position)
+	if posing:
+		draw_rect(Rect2(180,410,550,330),Color("#1a12333b"))
+		BANQUET.draw_tables(self, time, extra_guests, true)
+		return
+	if phase in ["moonlight", "fireworks"]:
+		_sky()
+		return
+	if phase == "watch_sky":
+		_watch_sky()
+		return
 	if phase == "after_party":
 		if afternoon:
 			_after_party()
 		return
 	_tea()
+	if phase == "sparkler_run":
+		_sparkler_run()
+		return
 	if phase == "banquet":
+		draw_set_transform(Vector2(-5, -17) - position)
+		_play_shuttlecock()
+		draw_set_transform(-position)
 		if not host._guests.invite_sau.visible:
 			draw_texture(POINT.GUESTS.invite_sau.get_frame_texture(&"idle_right", 0),Vector2(449,527))
 		if QuestManager.story.response("theme") == "serve":
-			_neighbor(0, Vector2(532 - roundf(time*5), 599))
-			_piece("rice", Vector2(523 - roundf(time*5), 588))
+			var x := 539 - roundf(minf(time * 5, 24))
+			_neighbor(0, Vector2(x, 599))
+			_piece("rice", Vector2(x - 9, 588))
+		BANQUET.draw_tables(self, time, extra_guests)
+		return
 	if phase == "group_photo":
 		_neighbor(0, Vector2(435, 593))
 		if hero == null:
 			var photo: Texture2D = player.get("animated_sprite").sprite_frames.get_frame_texture(&"idle_down", 0)
 			draw_texture(photo, Vector2(464,581) - photo.get_size()*0.5)
 		_piece("clap", Vector2(526, 620))
-		if tier >= 1:
+		if extra_guests or tier >= 1:
 			_neighbor(4, Vector2(421,620))
 		if tier >= 2:
 			_neighbor(3, Vector2(449,622))
@@ -200,9 +228,12 @@ func _draw() -> void:
 	elif act == "fireworks":
 		_sky()
 	if act not in ["lantern_parade","group_photo"]:
-		_spectator(Vector2(551, 617), 0.12, act == "lion_dance")
-		if tier > 0:
-			_spectator(Vector2(361, 606), 1.79, act == "lion_dance")
+		var dancing := act == "lion_dance"
+		_spectator(Vector2(585, 604) if dancing else Vector2(551, 617), 0.12, dancing)
+		if extra_guests or tier > 0:
+			_spectator(Vector2(315, 604) if dancing else Vector2(361, 606), 1.79, dancing)
+		if extra_guests:
+			_neighbor(4, Vector2(337, 623) if dancing else Vector2(399, 625))
 	if act == "group_photo":
 		_piece("carry", Vector2(487, 600))
 		return
@@ -293,6 +324,56 @@ func _child(i: int) -> void:
 	draw_set_transform(-position)
 
 
+func _sparkler_run() -> void:
+	# Stagger the starts and draw the far side of the loop behind the near side.
+	var lap := maxf(0.0, time - 0.55) * TAU / 3.65
+	for near: bool in [false, true]:
+		for i in 3:
+			var angle := lap + i * TAU / 3.0 + 0.45
+			var depth := sin(angle)
+			if (depth >= 0.0) != near:
+				continue
+			# Keep the loop on the paving between the bicycle and street lamp.
+			var foot := Vector2(450 + 40 * cos(angle), 613 + 21 * depth).round()
+			var side := -1 if near else 1
+			var stride := sin(lap * 9.0 + i * 1.6) if lap > 0 else 0.0
+			var lift := roundf(absf(stride) * 2.0)
+			draw_rect(Rect2(foot.x - 8, foot.y, 16, 2), Color("#29193695"))
+			draw_set_transform(foot - position, 0, Vector2(side, 1))
+			for leg: int in [-1, 1]:
+				var toe := Vector2(roundf(leg * (2 + 5 * stride)), -roundf(maxf(0, -leg * stride * 5)))
+				_stroke(Vector2(leg * 3, -8 - lift), toe, Color("#485382"), 3)
+				_stroke(toe, toe + Vector2(3, 0), SPARK_COLORS[i], 2)
+			_piece("carry", Vector2(0, -lift), RUNNER_SHIRTS[i], 12)
+			var tip := Vector2(19, -26 - lift)
+			_stroke(Vector2(10, -14 - lift), tip, Color("#ffde95"), 1)
+			draw_set_transform(-position)
+			_sparkler(foot + Vector2(side * tip.x, tip.y), i, side)
+
+
+func _sparkler(tip: Vector2, child: int, side: int) -> void:
+	var lit := time - 0.08 - child * 0.16
+	if lit < 0.0:
+		return
+	var color: Color = SPARK_COLORS[child]
+	var strength := smoothstep(0.0, 0.15, lit) * (1.0 - smoothstep(5.05, 5.55, time))
+	for radius in [17, 11, 6]:
+		draw_circle(tip, radius, Color(color, 0.15 * strength))
+	# Each spark keeps its own launch direction until it falls and fades.
+	for j in (6 if reduced else 17):
+		var cycle := lit * (2.4 + 0.25 * (j % 4)) + j * 0.618
+		var age := fmod(cycle, 1.0)
+		var angle := j * 2.4 + floorf(cycle) * 1.7 + child
+		var velocity := Vector2.from_angle(angle) * (9 + 3 * (j % 4))
+		var p := tip + velocity * age + Vector2(-side * 4, 8) * age * age
+		var tail := (p - velocity * 0.16).round()
+		draw_line(tail, p.round(), Color(color, (1.0 - age) * strength), 1)
+		draw_rect(Rect2(p.round(), Vector2.ONE), Color(Color.WHITE, strength * (1.0 - age)))
+	for axis: Vector2 in [Vector2.RIGHT, Vector2.DOWN]:
+		var ray := axis * (3 if reduced else 3 + roundi(sin(lit * 18)))
+		draw_line(tip - ray, tip + ray, Color(Color.WHITE, strength), 1)
+
+
 func _spectator(p: Vector2, delay: float, dance: bool) -> void:
 	var t := time - delay
 	var clap := dance and fposmod(t, 4.8) < 3.35
@@ -308,23 +389,28 @@ func _dance() -> void:
 	var beat := time * PI / beat_period
 	var rise := smoothstep(-0.4, 0.8, -cos(time * TAU / 3.2))
 	var lift := roundf(16 * rise + 3 * absf(sin(beat)))
-	_piece("lion_shadow", Vector2(455,606), Color(1,1,1,1-rise*0.45))
-	for x: int in [436,471]:
-		for side: int in [-1,1]:
-			var step := maxf(0, side * sin(beat + x*0.1))
-			var foot := Vector2(x + side*6, 604 - roundf(4 * step))
-			var hip := Vector2(x + side*4, 589 - lift*0.55)
-			var knee := foot + Vector2(-6 + rise*4, -7 - rise*4)
-			_stroke(hip, knee, Color("#c73d34"), 6)
-			_stroke(knee, foot, Color("#e35824"), 5)
-			_stroke(knee-Vector2(3,0), knee+Vector2(3,0), GOLD, 2)
-			_stroke(foot-Vector2(4,0),foot+Vector2(3,0),GOLD,3)
-	draw_set_transform(Vector2(465,604)-position, 0.24*rise)
-	_piece("lion_body", Vector2(0,-lift*0.48))
-	draw_set_transform(Vector2(432,604-lift)-position, 0.13*sin(beat*0.5))
-	_piece("lion_head", Vector2.ZERO)
+	var center := DRUM_CENTER
+	# Mirror the entire pair of dancers, including their steps and head tilt.
+	for facing: int in [-1, 1]:
+		var anchor := Vector2(center.x + facing * (72 - roundf(6 * rise)), 604) - position
+		var flip := Vector2(facing, 1)
+		draw_set_transform(anchor, 0, flip)
+		_piece("lion_shadow", Vector2(0,2), Color(1,1,1,1-rise*0.45))
+		for x: int in [-19,16]:
+			for side: int in [-1,1]:
+				var step := maxf(0, side * sin(beat + (PI if x > 0 else 0.0)))
+				var foot := Vector2(x + side*6, -roundf(4 * step))
+				var hip := Vector2(x + side*4, -15 - lift*0.55)
+				var knee := foot + Vector2(-6 + rise*4, -7 - rise*4)
+				_stroke(hip, knee, Color("#c73d34"), 6)
+				_stroke(knee, foot, Color("#e35824"), 5)
+				_stroke(knee-Vector2(3,0), knee+Vector2(3,0), GOLD, 2)
+				_stroke(foot-Vector2(4,0),foot+Vector2(3,0),GOLD,3)
+		draw_set_transform(anchor + Vector2(10*facing,0), facing*0.24*rise, flip)
+		_piece("lion_body", Vector2(0,-lift*0.48))
+		draw_set_transform(anchor + Vector2(-23*facing,-lift), facing*0.13*sin(beat*0.5), flip)
+		_piece("lion_head", Vector2.ZERO)
 	draw_set_transform(-position)
-	var center := Vector2(389,591)
 	if drummer:
 		draw_texture(drummer, center-Vector2(20,34))
 	else:
@@ -342,9 +428,74 @@ func _dance() -> void:
 			draw_line(tip+Vector2(-4,0),tip+Vector2(4,0),Color.WHITE,2)
 
 
+func _play_shuttlecock() -> void:
+	# The two children take turns keeping the shuttlecock off the ground.
+	var t := fmod(time, 1.6) / 0.8
+	var arc := t if t < 1.0 else 2.0 - t
+	_neighbor(3, Vector2(411, 613 - roundf(3 * maxf(0, 1 - arc * 6))))
+	_neighbor(4, Vector2(448, 613 - roundf(3 * maxf(0, arc * 6 - 5))))
+	var p := Vector2(419 + 22 * arc, 606 - 128 * arc * (1.0 - arc)).round()
+	draw_rect(Rect2(p - Vector2(1, 0), Vector2(4, 3)), Color("#ed5540"))
+	draw_line(p, p + Vector2(-2, -5), Color("#fff0ae"), 2)
+	draw_line(p, p + Vector2(2, -5), Color.WHITE, 2)
+
+
+func _visitor(look: int, facing: int, foot: Vector2) -> void:
+	var cell := Rect2(0, (look * 4 + facing) * 40, 40, 40)
+	draw_texture_rect_region(VISITORS, Rect2(foot - Vector2(20, 34), Vector2(40, 40)), cell)
+
+
+func _watch_sky() -> void:
+	_visitor(1, 3, Vector2(404, 605))
+	_visitor(0, 3, Vector2(431, 613))
+	_visitor(2, 3, Vector2(511, 608))
+	var frames: SpriteFrames = player.get("animated_sprite").sprite_frames
+	var back := frames.get_frame_texture(&"idle_up", 0)
+	draw_texture(back, Vector2(457, 593) - back.get_size() * 0.5)
+	# Soft pools of reflected light under the guests, fading between bursts.
+	for i in 3:
+		var glow: Color = [Color("#ffbe65"), Color("#ff89af"), Color("#89dcff")][i]
+		var power := 0.3 if reduced else pow(maxf(0.0, sin(time * 2.3 - i * 1.8)), 2.0)
+		var center := Vector2(368 + 88 * i, 594)
+		draw_set_transform(center - position, 0, Vector2(1, 0.39))
+		for radius in [94, 74, 54, 34]:
+			draw_circle(Vector2.ZERO, radius, Color(glow, 0.065 * power))
+	draw_set_transform(-position)
+	for i in 3:
+		var flight := maxf(0, time - 0.55 - i * 0.32)
+		var rise := flight * (22 + i * 3) + flight * flight * 2.2
+		var drift := 3 * flight + 5 * sin(flight * 1.9 + i)
+		var start: Vector2 = [Vector2(447, 569), Vector2(398, 581), Vector2(503, 581)][i]
+		_paper_lantern(start + Vector2(drift, -rise), 9 - int(rise / 36), i)
+
+
+func _paper_lantern(center: Vector2, half: int, index: int) -> void:
+	paper_lantern(self,center,half,index,time,reduced)
+
+
+static func paper_lantern(canvas: CanvasItem, center: Vector2, half: int, index: int, seconds: float, still: bool) -> void:
+	var p := center.round()
+	var flicker := 0.0 if still else sin(seconds * 6.0 + index * 1.7)
+	for radius in [3.0, 2.0, 1.5]:
+		canvas.draw_circle(p, roundf(half * radius), Color(1, 0.47, 0.12, 0.085 + 0.012 * flicker))
+	# Tapered silk sides, a bright paper panel and a narrow open rim.
+	var height := roundi(half * 1.35)
+	for y in range(-height, height):
+		var t := float(y + height) / (2 * height)
+		var width := half - roundi(half * (maxf(0.0, t - 0.42) * 0.6 + maxf(0.0, 0.14 - t) * 1.9))
+		var shade := Color("#e84927").lerp(Color("#ffd05b"), t)
+		canvas.draw_rect(Rect2(p.x - width, p.y + y, 2 * width + 1, 1), shade)
+		canvas.draw_rect(Rect2(p.x - width + 2, p.y + y, maxi(1, width * 2 - 3), 1), shade.lerp(Color("#fff5a6"), t * 0.83))
+	var base := p + Vector2(0, height)
+	var rim := maxi(1, roundi(half * 0.65))
+	canvas.draw_rect(Rect2(base.x - rim, base.y, 2 * rim + 1, 2), Color("#ad3d24"))
+	canvas.draw_rect(Rect2(base.x - 1, base.y - rim, 3, rim + 1), Color("#fffdd0"))
+	canvas.draw_rect(Rect2(base.x - 1, base.y + 1, 3, 2), GOLD)
+
+
 func _sky() -> void:
 	# The dedicated sky view is a distant cutaway. Leave the playable road visible in free roam.
-	if phase == "fireworks":
+	if phase in ["fireworks", "moonlight"]:
 		for band in 64:
 			draw_rect(Rect2(144, 200+band*4, 640, 4), Color("#111633").lerp(Color("#554064"), band/64.0))
 		for i in 56:
@@ -354,6 +505,14 @@ func _sky() -> void:
 			draw_circle(moon, radius, Color("#ffbc7310"))
 		draw_circle(moon, 13, Color("#ffdf99"))
 		draw_circle(moon + Vector2(-1,-1), 12, Color("#fff2bc"))
+		if phase == "fireworks":
+			for i in (4 if reduced else 9):
+				var age := fmod(time * (0.115 + (i % 3) * 0.014) + i * 0.37, 1.0)
+				var x := 318 + (i * 83) % 281
+				if x > 507 and x < 558:
+					x += 46
+				x += 7 * sin(time * 0.85 + i)
+				_paper_lantern(Vector2(x, 443 - age * 174), 4 + i % 3 - int(age * 2), i)
 		for i in 32:
 			var x := 144 + i*21
 			var roof := 429 - (i*7 % 18)
@@ -369,6 +528,8 @@ func _sky() -> void:
 			if i % 3:
 				draw_rect(Rect2(x+4,top+4,3,4),Color("#ffb55c"))
 
+	if phase == "moonlight":
+		return
 	for i in (1 if reduced else 3):
 		var age := fmod(time + i * 0.33, 3.2)
 		var p := Vector2([454,561,348][i], [343,374,370][i])

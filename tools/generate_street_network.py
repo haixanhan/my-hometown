@@ -75,9 +75,9 @@ def road(index):
         if index == 19:
             tile = tile.transpose(Image.Transpose.ROTATE_90)
     elif index in (20, 21):
-        for x in (4, 13, 22):
-            draw.rectangle((x, 0, x + 4, 31), fill=PAINT)
-            draw.point((x + 1, 5 + x % 6), fill=ASPHALT_LIGHT)
+        for y in range(2, 32, 8):
+            draw.rectangle((3, y, 28, y + 3), fill=PAINT)
+            draw.point((5 + y % 6, y + 1), fill=ASPHALT_LIGHT)
         if index == 21:
             tile = tile.transpose(Image.Transpose.ROTATE_90)
     elif index == 22:

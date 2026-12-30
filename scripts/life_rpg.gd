@@ -1,11 +1,11 @@
 extends Node2D
 
+signal memory_event(key: String, npc: String)
+
 const RULES = preload("res://scripts/life_state.gd")
 const POINT = preload("res://scripts/life_point.gd")
 const PANEL = preload("res://scripts/ui/life_panel.gd")
 const ITEMS = preload("res://scripts/item_database.gd")
-const HOUSE_UPGRADE: Texture2D = preload("res://assets/interiors/house_upgrade.png")
-const FOOD: Array[String] = ["tra_da", "nuoc_mia", "banh_bao", "banh_trung_thu"]
 const OUTDOOR_POINTS := {
 	"board": ["neighborhood", Vector2(347, 326), "Bảng việc làm"],
 	"market_drop": ["cho", Vector2(82, 408), "Điểm giao bưu phẩm"],
@@ -16,13 +16,27 @@ const OUTDOOR_POINTS := {
 const HOME_POINTS := {
 	"bed": ["RestSpot", "Nghỉ tại giường"],
 	"storage": ["StorageSpot", "Mở tủ đồ"],
-	"decor": ["DecorSpot", "Trang trí nhà"],
 }
 const MARKET_BAO_PRICE := 6500
 const MARKET_TEA_VALUE := 1000
-const SPRINT_PIXELS_PER_ENERGY := 56.0
-const BENCH_ENERGY := 20
-const BENCH_MINUTES := 10
+const SPRINT_PIXELS_PER_ENERGY := 192.0
+const ACTION = preload("res://scripts/player_activity.gd")
+const DELIVERY = preload("res://scripts/food_delivery.gd")
+const ORCHARD = preload("res://scripts/orchard.gd")
+const FISHING = preload("res://scripts/fishing.gd")
+const HUMOR = preload("res://scripts/neighborhood_humor.gd")
+
+var action := ACTION.new()
+const REST = preload("res://scripts/rest_moments.gd")
+var rest: REST
+var past: Node
+var incidents: Node
+var luck: Node
+var delivery := DELIVERY.new()
+var humor: HUMOR
+var orchard := ORCHARD.new()
+var fishing := FISHING.new()
+var pho := preload("res://scripts/pho_kitchen.gd").new()
 
 var state := RULES.new()
 var _player: CharacterBody2D
@@ -32,7 +46,6 @@ var _interaction: Node
 var _inventory_ui: Control
 var _panel: PANEL
 var _outdoors: Node2D
-var _house_decor: Node2D
 var _points: Dictionary[String, POINT] = {}
 var _home_points: Array[POINT] = []
 var _current: String = ""
@@ -55,11 +68,55 @@ func configure(player: CharacterBody2D, area: Node, clock: Node, interaction: No
 	_panel = PANEL.new()
 	_panel.name = "LifePanel"
 	screen.add_child(_panel)
-	_panel.dismissed.connect(_close_panel)
-	_clock.minute_changed.connect(_on_minute_changed)
-	_area.get_node("Interiors").room_changed.connect(_on_room_changed)
+	if not _panel.dismissed.is_connected(_close_panel):
+		_panel.dismissed.connect(_close_panel)
+	if not _panel.preview_requested.is_connected(_preview_notice):
+		_panel.preview_requested.connect(_preview_notice)
+	if not _clock.minute_changed.is_connected(_on_minute_changed):
+		_clock.minute_changed.connect(_on_minute_changed)
+	var interiors: Node = _area.get_node("Interiors")
+	if not interiors.room_changed.is_connected(_on_room_changed):
+		interiors.room_changed.connect(_on_room_changed)
+	action.configure(self)
+	_player.add_child(action)
+	_player.add_child(fishing)
+	fishing.setup(self)
+	delivery.setup(self)
+	_outdoors.add_child(delivery)
+	if not screen.use_requested.is_connected(action.use):
+		screen.use_requested.connect(action.use)
+	var home_hint := _panel.notify.bind("Chỉ có thể sắp xếp đồ mang theo ở nhà.")
+	if not screen.home_required.is_connected(home_hint):
+		screen.home_required.connect(home_hint)
 	_panel.set_energy(state.energy)
 	_on_minute_changed(_clock.get_minutes())
+
+
+func start_outdoors() -> void:
+	humor = HUMOR.new()
+	orchard.setup(self)
+	pho.setup(self)
+	_outdoors.add_child(humor)
+	humor.setup(self)
+	incidents = preload("res://scripts/street_incidents.gd").new()
+	_outdoors.add_child(incidents)
+	incidents.setup(self)
+	rest = REST.new()
+	add_child(rest)
+	rest.setup(self)
+	luck = preload("res://scripts/neighborhood_luck.gd").new()
+	add_child(luck)
+	luck.setup(self)
+	update_daily_hud()
+
+
+func update_daily_hud() -> void:
+	_inventory_ui.set_ticket_used(state.delivery_day == _clock.get_day())
+	_area.set_rest_markers(orchard.benches, outdoor_rest_left() == 0)
+
+
+func finish_harvest(site: Area2D) -> void:
+	orchard.collect(site)
 
 
 func get_save_data() -> Dictionary:
@@ -78,40 +135,34 @@ func affinity(npc_id: String) -> int:
 
 
 func reputation() -> int:
-	return state.reputation_bonus + QuestManager.get_earned_reputation()
+	return maxi(0, state.reputation_bonus + QuestManager.get_earned_reputation() - state.fines)
 
 
 func can_sprint() -> bool:
 	return state.energy > 0
 
 
+func outdoor_rest_left() -> int:
+	return state.rest_left(_clock.get_day())
+
+
 func outdoor_rest_available() -> bool:
-	return state.energy < RULES.MAX_ENERGY and state.last_outdoor_rest_day != _clock.get_day()
+	return state.energy < RULES.MAX_ENERGY and outdoor_rest_left() > 0
 
 
-func rest_outdoors() -> String:
-	if not outdoor_rest_available():
-		return "Hôm nay bạn đã nghỉ ở ghế." if state.last_outdoor_rest_day == _clock.get_day() else "Năng lượng đang đầy."
-	var restored: int = mini(BENCH_ENERGY, RULES.MAX_ENERGY - state.energy)
-	state.energy += restored
-	var minute: int = _clock.get_minutes() + BENCH_MINUTES
-	if minute >= 1440:
-		_clock.restore_day(_clock.get_day() + 1)
-		minute -= 1440
-	state.last_outdoor_rest_day = _clock.get_day()
-	_clock.restore_minutes(minute)
-	var result: String = "Đã nghỉ 10 phút. Năng lượng +%d." % restored
-	_commit(result)
-	return result
+func rest_outdoors(bench: Vector2) -> String:
+	if not action.mode.is_empty() or _area.is_player_indoors():
+		return ""
+	action.sit(bench)
+	return ""
 
 
 func record_sprint(distance: float) -> void:
 	state.sprint_remainder += distance / SPRINT_PIXELS_PER_ENERGY
 	if state.sprint_remainder >= 1.0:
 		var used: int = floori(state.sprint_remainder)
-		state.energy = maxi(0, state.energy - used)
 		state.sprint_remainder = fposmod(state.sprint_remainder, 1.0)
-		_panel.set_energy(state.energy)
+		spend_energy(used)
 
 
 func spend_energy(amount: int) -> void:
@@ -131,65 +182,71 @@ func _add_point(parent: Node2D, position: Vector2, id: String, title: String, ou
 
 
 func _on_room_changed(id: String, room: Node2D) -> void:
+	if luck != null and _inventory_ui.at_home and room == null:
+		luck.leaving_home = true
+	_panel.clear_notice()
+	_inventory_ui.at_home = id == "player_house"
 	for point: POINT in _home_points:
 		if is_instance_valid(point):
 			_interaction.unregister_npc(point)
 	_home_points.clear()
-	_house_decor = null
 	_outdoors.visible = room == null
 	if room != null:
-		room.configure_lighting(_clock, state)
+		room.configure_lighting(_clock)
 	if id == "player_house":
 		for spot_id: String in HOME_POINTS:
 			var spot: Array = HOME_POINTS[spot_id]
 			var marker: Marker2D = room.get_node(spot[0])
 			_home_points.append(_add_point(room, marker.position, spot_id, spot[1], false))
-		_house_decor = room.get_node("UpgradeDisplay")
-		_house_decor.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_house_decor.draw.connect(_draw_house_upgrade.bind(_house_decor))
-		_house_decor.queue_redraw()
-
-
-func _draw_house_upgrade(anchor: Node2D) -> void:
-	if state.house_upgraded:
-		anchor.draw_texture(HOUSE_UPGRADE, Vector2(-25, -24))
 
 
 func _on_minute_changed(minute: int) -> void:
+	if not orchard.benches.is_empty() and state.harvest_day != _clock.get_day():
+		orchard.new_day()
+		update_daily_hud()
 	for id: String in RULES.EVENTS:
 		_points[id].set_event_lit(RULES.event_is_open(id, _clock.get_day(), minute))
+		var event: Dictionary = RULES.EVENTS[id]
+		if minute == event.end-15 and RULES.is_event_day(id, _clock.get_day()) and _area.get_current_area_id() == OUTDOOR_POINTS[id][0]:
+			_panel.notify("%s sắp kết thúc · Còn 15 phút." % event.title, 1)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _panel == null:
+	if _panel == null or (_current == "board" and not _panel._overlay.visible):
 		return
 	if not _current.is_empty() and event.is_action_pressed("ui_cancel"):
 		_close_panel()
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventKey and event.pressed and not event.echo:
-		var key: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
-		if key == KEY_F and not _interaction.dialogue_open and (
-			not _interaction.is_gameplay_input_locked() or _inventory_ui.is_inventory_open()
-		):
-			_use_food(_inventory_ui.get_selected_item_id())
-			get_viewport().set_input_as_handled()
-			return
 	if event.is_action_pressed("toggle_life_journal"):
 		if _current == "journal":
 			_close_panel()
 		elif not _interaction.is_gameplay_input_locked() and not _interaction.dialogue_open:
 			_open_panel("journal")
+		else:
+			return
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("interact") and not _interaction.is_gameplay_input_locked() and not _interaction.dialogue_open:
 		var point: POINT = _interaction.get_prompt_target() as POINT
 		if point != null and point.outdoor != _area.is_player_indoors() and point.overlaps_body(_player):
-			_open_panel(point.id)
+			if pho.points.has(point.id):
+				pho.interact(point.id)
+			elif point.id == "storage":
+				_inventory_ui.open_inventory()
+			elif point.id.begins_with("bench_"):
+				rest_outdoors(point.global_position)
+			elif point.id.begins_with("tree_"):
+				action.harvest(point)
+			elif point == delivery:
+				_open_panel("receive")
+			else:
+				_open_panel(point.id)
 			get_viewport().set_input_as_handled()
 
 
 func _open_panel(id: String) -> void:
+	_panel.clear_notice()
 	_current = id
 	_gift_target = _nearby_neighbor()
 	_interaction.set_gameplay_input_locked(true)
@@ -206,18 +263,23 @@ func _close_panel() -> void:
 
 
 func _render_panel() -> void:
+	if _current.begins_with("pho_"):
+		pho.render()
+		return
 	match _current:
 		"journal":
 			_render_journal()
+		"fish_book", "fish_vendor", "fish_gift":
+			fishing.render()
 		"board":
 			_render_board()
 		"bed":
 			_panel.display("Nghỉ tại giường", "Ngủ đến 07:00 ngày mai và hồi đầy năng lượng.")
 			_panel.add_action("Ngủ đến sáng", _sleep_until_morning)
-		"storage":
-			_render_storage()
-		"decor":
-			_render_decor()
+		"order", "receive":
+			delivery.render()
+		"caught":
+			orchard.render_event()
 		"market_day":
 			_render_market()
 		"market_drop", "park_pickup", "park_drop":
@@ -225,8 +287,8 @@ func _render_panel() -> void:
 
 
 func _render_journal() -> void:
-	var details: String = "Ngày %d  ·  Danh tiếng %d\n%s\nChợ phiên ngày 2 mỗi tuần.\nF dùng món đã chọn · Giữ Shift để chạy nhanh." % [
-		_clock.get_day(), reputation(), _job_summary(),
+	var details: String = "Ngày %d  ·  Danh tiếng %d  ·  Năng lượng %d/100\n%s\nChợ phiên ngày 2 mỗi tuần.\n1–5 dùng đồ · I mở túi ở nhà · Giữ Shift để chạy nhanh." % [
+		_clock.get_day(), reputation(), state.energy, _job_summary(),
 	]
 	var gifted := PackedStringArray()
 	for id: String in RULES.NEIGHBORS:
@@ -234,11 +296,15 @@ func _render_journal() -> void:
 			gifted.append("%s %d" % [RULES.NEIGHBORS[id], affinity(id)])
 	if not gifted.is_empty():
 		details += "\nThân thiết  " + " · ".join(gifted)
-	_panel.display("Sổ sinh hoạt", details)
+	var who: String = SaveManager.opening.name
+	_panel.display("Sổ sinh hoạt" if who.is_empty() else "Sổ sinh hoạt · " + who, details)
+	_panel.show_journal_links()
 	var stop: String = state.next_job_stop()
 	if not stop.is_empty():
 		_panel.add_action("Ghim điểm làm việc", _guide.bind(stop))
 	_panel.add_action("Ghim bảng việc làm", _guide.bind("board"))
+	if fishing.unlocked():
+		_panel.add_action(fishing.journal_title(), _open_panel.bind("fish_book"))
 	if not _gift_target.is_empty():
 		var label: String = "Tặng trà đá cho " + RULES.NEIGHBORS[_gift_target]
 		if int(state.relationships.get(_gift_target, {}).get("day", 0)) == _clock.get_day():
@@ -246,9 +312,33 @@ func _render_journal() -> void:
 		_panel.add_action(label, _gift, _can_gift(_gift_target))
 
 
+func _preview_notice(destination: Vector2, caption: String) -> void:
+	var chart := _inventory_ui.get_node("WorldMap")
+	if _current != "board" or chart.visible:
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	_panel.close()
+	chart.preview_destination(destination, caption, _resume_board.bind(focus), "bảng")
+
+
+func _resume_board(focus: Control) -> void:
+	_panel._overlay.show()
+	if is_instance_valid(focus) and _panel._overlay.is_ancestor_of(focus):
+		focus.grab_focus()
+	else:
+		_panel._close.grab_focus()
+
+
 func _render_board() -> void:
 	var details: String = _job_summary() + "\nMỗi việc trả công một lần mỗi ngày."
+	var guide: bool = not QuestManager.story.did("read_welcome")
+	if guide:
+		details += "\nTìm bảng chào? Đi sang phải rồi xuống dưới."
 	_panel.display("Bảng việc làm", details)
+	if guide:
+		var point: Array = QuestManager.story.points["notice"]
+		var destination: Vector2 = _area.region_origin(point[0]) + Vector2(point[1], point[2])
+		_panel.add_map_preview(destination, point[3])
 	for id: String in RULES.JOBS:
 		var job: Dictionary = RULES.JOBS[id]
 		var label: String = "%s · %s · −%d NL" % [job["title"], WalletManager.format_vnd(job["wage"]), job["energy"]]
@@ -311,19 +401,9 @@ func _finish_job_step() -> void:
 	state.finished_jobs[id] = _clock.get_day()
 	state.add_reputation(job["reputation"])
 	WalletManager.add_money(job["wage"])
+	if id == "delivery" and luck != null:
+		luck.chance("L04",.35)
 	_commit("Đã nhận %s và %d danh tiếng." % [WalletManager.format_vnd(job["wage"]), job["reputation"]])
-
-
-func _use_food(id: String) -> void:
-	var amount: int = int(ITEMS.get_definition(id).get("energy", 0))
-	if amount <= 0:
-		_panel.notify("Chọn đồ ăn hoặc thức uống trước khi dùng.")
-	elif state.energy == RULES.MAX_ENERGY:
-		_panel.notify("Năng lượng đã đầy.")
-	elif InventoryManager.remove_item(id):
-		var before: int = state.energy
-		state.energy = mini(RULES.MAX_ENERGY, state.energy + amount)
-		_commit("Đã hồi %d năng lượng." % (state.energy - before))
 
 
 func _sleep_until_morning() -> void:
@@ -334,59 +414,6 @@ func _sleep_until_morning() -> void:
 	state.sprint_remainder = 0.0
 	_close_panel()
 	_commit("Chào buổi sáng. Năng lượng đã đầy.")
-
-
-func _render_storage() -> void:
-	_panel.display("Tủ đồ", "Cất hoặc lấy một món mỗi lần.\nSố lượng hiển thị theo túi đồ và tủ.")
-	for id: String in FOOD:
-		var name: String = ITEMS.get_definition(id)["display_name"]
-		var stored: int = int(state.storage.get(id, 0))
-		var carried: int = InventoryManager.get_item_quantity(id)
-		_panel.add_storage_row("%s   %d / %d" % [name, carried, stored],
-			_transfer_storage.bind(id, true), _transfer_storage.bind(id, false),
-			carried > 0, stored > 0 and InventoryManager.can_add_item(id))
-
-
-func _transfer_storage(id: String, into_storage: bool) -> void:
-	if _current != "storage" or id not in FOOD:
-		return
-	var stored: int = int(state.storage.get(id, 0))
-	if into_storage:
-		if not InventoryManager.remove_item(id):
-			return
-		state.storage[id] = stored + 1
-	elif stored > 0 and InventoryManager.can_add_item(id):
-		if stored == 1:
-			state.storage.erase(id)
-		else:
-			state.storage[id] = stored - 1
-		InventoryManager.add_item(id)
-	else:
-		return
-	_commit("Đã cập nhật tủ đồ.")
-
-
-func _render_decor() -> void:
-	var can_buy: bool = _can_spend(RULES.HOUSE_UPGRADE_PRICE)
-	var detail: String = "Bộ nội thất gồm bàn nhỏ, đèn và chậu cây."
-	if state.house_upgraded:
-		detail = "Đã lắp bàn nhỏ, đèn và chậu cây trong nhà."
-	elif not can_buy:
-		var available: int = maxi(0, WalletManager.get_balance() - QuestManager.get_fish_sauce_reserve())
-		detail += "\nCó thể chi %s." % WalletManager.format_vnd(available)
-	_panel.display("Trang trí nhà", detail)
-	_panel.add_action(
-		"Đã lắp bộ nội thất" if state.house_upgraded else "Mua bộ nội thất · %s" % WalletManager.format_vnd(RULES.HOUSE_UPGRADE_PRICE),
-		_buy_decor, not state.house_upgraded and can_buy)
-
-
-func _buy_decor() -> void:
-	if _current != "decor" or state.house_upgraded or not _spend(RULES.HOUSE_UPGRADE_PRICE):
-		return
-	state.house_upgraded = true
-	if is_instance_valid(_house_decor):
-		_house_decor.queue_redraw()
-	_commit("Đã lắp bộ nội thất mới.")
 
 
 func _nearby_neighbor() -> String:
@@ -420,6 +447,7 @@ func _gift() -> void:
 	if InventoryManager.remove_item(RULES.GIFT_ITEM):
 		var added: int = mini(3, 100 - affinity(_gift_target))
 		state.relationships[_gift_target] = {"points": state.affinity(_gift_target) + added, "day": _clock.get_day()}
+		memory_event.emit("tea", _gift_target)
 		_commit("%s nhận quà. Thân thiết +%d." % [RULES.NEIGHBORS[_gift_target], added])
 
 

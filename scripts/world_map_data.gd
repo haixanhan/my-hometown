@@ -14,6 +14,10 @@ var bounds: Rect2
 var tile_size: Vector2i
 var regions: Dictionary = {}
 var landmarks: Dictionary
+var rest_spots: Dictionary = {}
+var rest_used := false
+var courier := Vector2.INF
+var terrain: PackedByteArray
 var junctions: Array[Vector2]
 var npc_positions: Dictionary
 var _waypoint_npc := ""
@@ -32,6 +36,7 @@ func configure(
 	places: Dictionary, npcs: Dictionary, cat: Node2D
 ) -> void:
 	_layout = layout
+	terrain = cells
 	_cat = cat
 	bounds = layout.pixel_bounds()
 	tile_size = layout.tile_size

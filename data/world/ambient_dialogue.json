@@ -1,0 +1,260 @@
+{
+  "NPC_CoLan": ["Bánh mới ra lò đây!", "Vỏ giòn rụm luôn nè.", "Ổ bánh còn ấm tay đó."],
+  "NPC_CoMai": ["Rau mới cắt đây cô ơi!", "Cải non ngọt lắm nha!", "Thêm ngò cho thơm nè."],
+  "NPC_ChuBay": ["Cá tươi đây bà con ơi!", "Mẻ cá sáng nay đẹp ghê!", "Cá này kho ngon lắm."],
+  "NPC_CoHanh": ["Thịt tươi đây cô ơi!", "Để cô lựa miếng ngon.", "Miếng này nấu canh ngọt lắm."],
+  "NPC_BacTu": ["Mới đó đã hết buổi rồi.", "Gió lay cả giàn hoa kìa.", "Mấy đứa nhỏ vui ghê."],
+  "NPC_BaSau": ["Cái sân mới quét xong.", "Lại đầy lá nữa rồi!", "Hàng xóm đông vui ha!"],
+  "NPC_CoHoa": ["Trà đá mát lạnh đây!", "Bánh bao còn nóng nè!", "Nước mía không con?"],
+  "NPC_KhachHang": ["Thơm mùi bánh quá!", "Hôm nay đi vòng xa chút.", "Đường này có bóng mát."],
+  "neighborhood": [
+    "Hẻm nay thơm mùi bánh.",
+    "Nhà ai phơi áo sớm ghê.",
+    "Hoa giấy nở rồi kìa!",
+    "Cây nhà bà sai trái quá.",
+    "Đầu ngõ có xe kem đó.",
+    "Con mèo nhà ai mập ghê!",
+    "Bữa nay hẻm mát ha.",
+    "Nắng tới bậc thềm rồi."
+  ],
+  "cho": [
+    "Rau vừa về còn tươi rói!",
+    "Cá hôm nay đẹp ghê.",
+    "Cho thêm cọng hành nha.",
+    "Để tui xách giùm một túi.",
+    "Cân tròn ký nghen cô.",
+    "Thơm mùi ngò quá trời!",
+    "Bữa nay ăn canh chua ha?",
+    "Tui quên đem giỏ rồi!"
+  ],
+  "truong_hoc": [
+    "Để mẹ cầm cặp cho.",
+    "Nép vô lề con ơi.",
+    "Cổng trường rợp bóng mát.",
+    "Ngày xưa tôi học ở đây.",
+    "Cây phượng lớn quá rồi.",
+    "Tụi nhỏ lớn nhanh ghê!"
+  ],
+  "cong_vien": [
+    "Đi thêm một vòng nữa ha?",
+    "Mỏi chân thì ngồi chút.",
+    "Bữa nay gió mát ghê.",
+    "Thảm cỏ còn đọng sương.",
+    "Bầy chim dạn người quá!",
+    "Cây này trổ hoa rồi.",
+    "Hít sâu... thở ra...",
+    "Nãy giờ mấy vòng rồi?"
+  ],
+  "trung_tam": [
+    "Ghé hiệu sách chút nha.",
+    "Tiệm sửa xe đông ghê.",
+    "Coi chừng trễ giờ đó.",
+    "Trà đá hai ly cô ơi!",
+    "Hôm nay đường thoáng ha.",
+    "Qua đường cùng tôi đi."
+  ],
+  "ben_xe": [
+    "Còn kịp chuyến mà!",
+    "Để vali bên này nè.",
+    "Tới nơi nhớ gọi về nha.",
+    "Ngồi gần cửa sổ thích hơn.",
+    "Mang quà về cho má đó.",
+    "Vé để túi nào ta?"
+  ],
+  "canh_dong": [
+    "Gió qua đồng nghe đã ghê.",
+    "Bùn còn dính ống quần.",
+    "Để mai tui mang rổ lớn.",
+    "Mùi rơm thơm quá!",
+    "Bờ ruộng trơn đó nghen.",
+    "Nhìn kìa, chuồn chuồn!"
+  ],
+  "ngoai_o": [
+    "Con trâu đi thong thả ghê.",
+    "Gió thổi bay nón mất!",
+    "Đi qua cầu nhớ chậm nha.",
+    "Hàng tre nghe xào xạc.",
+    "Vườn sau xanh um rồi.",
+    "Ngoài này yên tĩnh ghê."
+  ],
+  "bo_song": [
+    "Sóng vỗ bờ nghe vui tai.",
+    "Gió sông mát rượi!",
+    "Nhìn mặt nước lấp lánh kìa.",
+    "Tui ngồi đây ngắm ghe.",
+    "Cá vừa quẫy đằng kia!",
+    "Ngồi xa mép nước nha."
+  ],
+  "neighbors": [
+    "Bà ăn sáng chưa?~Ăn rồi, còn ông?~Tui còn chờ ổ bánh.",
+    "Cây nhà ai thơm vậy?~Hoa cau bên hàng rào đó.",
+    "Đi đâu mà vội vậy?~Tui quên khóa cửa!",
+    "Chị mới cắt tóc hả?~Nhìn ra liền ha!",
+    "Vườn bà xanh ghê!~Nhờ mấy trận mưa đó.",
+    "Hôm qua nhà ai hát vậy?~Ông Tư thử loa mới mà!",
+    "Đang nấu món gì vậy?~Bí mật!~Thơm cả ngõ rồi!",
+    "Cái giỏ này đẹp ghê!~Con gái tui đan đó."
+  ],
+  "vendor": [
+    "Ai mua bánh đây...!",
+    "Ghé coi chút cô ơi!",
+    "Hàng mới đây bà con ơi!",
+    "Ai mua ghé lại nè!",
+    "Lại đây lựa bà con ơi!"
+  ],
+  "sticky": [
+    "Xôi nóng đây...!",
+    "Xôi đậu, xôi bắp đây!",
+    "Xôi dẻo thơm đây cô ơi!",
+    "Ai xôi lạc không...?"
+  ],
+  "bread": [
+    "Bánh mì nóng giòn đây!",
+    "Ai bánh mì không...!",
+    "Bánh mì mới ra lò đây!",
+    "Bánh mì thơm giòn đây!"
+  ],
+  "pole": [
+    "Rau xanh đây cô ơi!",
+    "Hành ngò mới hái đây!",
+    "Ai mua rau không...!",
+    "Rau vườn tươi đây!"
+  ],
+  "cream": [
+    "Kem đây... kem đây!",
+    "Kem đậu xanh mát lạnh!",
+    "Ai ăn kem dừa không?",
+    "Kem que đây!"
+  ],
+  "pupil": [
+    "Chờ tớ với!",
+    "Cậu làm xong bài chưa?",
+    "Cho tớ mượn cây bút!",
+    "Cặp cậu có gì thế?",
+    "Mai nhớ đem cầu nha!",
+    "Qua đây chơi nè!",
+    "Cái nơ mới xinh ghê!",
+    "Ê, buộc dây giày kìa!",
+    "Đố cậu bắt được tớ!",
+    "Tớ để dành nửa ổ nè."
+  ],
+  "play": [
+    "Tới lượt tớ rồi!",
+    "Đỡ nè!",
+    "Chơi thêm ván nữa đi!",
+    "Một, hai, ba... chạy!",
+    "Coi tớ nè!",
+    "Suýt nữa thì trúng!",
+    "Đội mình cố lên!",
+    "Đổi bên đi!"
+  ],
+  "morning": [
+    "Chào buổi sáng nghen!",
+    "Nay dậy sớm ha!",
+    "Pha ly cà phê thôi.",
+    "Mùi phở thơm tới đây!",
+    "Ăn sáng rồi hãy đi nha."
+  ],
+  "noon": [
+    "Trưa rồi, ăn cơm thôi.",
+    "Thèm ly nước mía ghê!",
+    "Nghỉ trưa chút đi.",
+    "Bụng tui réo rồi nè."
+  ],
+  "evening": [
+    "Đi đón con về thôi.",
+    "Mau về nấu cơm nào.",
+    "Đèn đường lên rồi ha.",
+    "Gió chiều mát ghê."
+  ],
+  "rain": [
+    "Mưa rồi, né vô đi!",
+    "May mà có mang dù.",
+    "Coi chừng trượt nha!",
+    "Quần áo còn phơi ngoài sân!",
+    "Lại quên áo mưa rồi.",
+    "Che chung dù nè!"
+  ],
+  "sun": [
+    "Nắng đẹp quá ha!",
+    "Phơi đồ mau khô lắm.",
+    "Đội nón vô nghen!",
+    "Trời trong veo luôn."
+  ],
+  "after": [
+    "Mưa tạnh rồi đó!",
+    "Còn đọng nước kìa.",
+    "Mùi đất sau mưa dễ chịu ghê.",
+    "Cất dù được rồi."
+  ],
+  "bread_done": [
+    "Cô Lan nướng bánh khéo ghê.",
+    "Ổ bánh tới nơi còn ấm!",
+    "Giao bánh lẹ ghê ha!"
+  ],
+  "cat": [
+    "Mèo con đi đâu mất nhỉ?",
+    "Bác Tư trông nó lắm.",
+    "Mèo nhỏ ham chơi ghê."
+  ],
+  "returned": [
+    "Bác Tư mừng lắm ha!",
+    "Mèo con về rồi hả?",
+    "Có nó nhà vui hẳn!"
+  ],
+  "market": [
+    "Mấy sạp gọn gàng ghê!",
+    "Bà con chợ quý con lắm.",
+    "Hôm nay ai cũng tươi tỉnh!"
+  ],
+  "photo": [
+    "Tấm ảnh hôm bữa đẹp ghê.",
+    "Có ảnh làm kỷ niệm rồi.",
+    "Bữa đó ai cười tươi nhất?"
+  ],
+  "pho": [
+    "Phở bác Năm thơm ghê!",
+    "Thèm phở thêm hành quá.",
+    "Nồi nước dùng ngọt thanh!"
+  ],
+  "festival": [
+    "Sắp tới hội rồi đó!",
+    "Mong tới đêm hội quá!",
+    "Rủ cả nhà đi hội nha."
+  ],
+  "party": [
+    "Đèn lồng đẹp quá!",
+    "Phố mình vui như Tết!",
+    "Qua coi hội đi!"
+  ],
+  "closing": [
+    "Nhớ đêm hội ghê!",
+    "Hôm ấy vui quá trời!",
+    "Vẫn còn giữ chiếc đèn nè."
+  ],
+  "energy": [
+    "Mệt thì nghỉ chân nha.",
+    "Ngồi nghỉ chút đi con.",
+    "Đi từ từ thôi nghen!"
+  ],
+  "run": [
+    "Chạy lẹ dữ ha!",
+    "Đi đâu mà vội thế?",
+    "Chậm thôi, coi chừng té!"
+  ],
+  "fish": [
+    "Nay câu cá mát tay ha!",
+    "Kho tiêu ngon lắm đó.",
+    "Có cá cho bữa chiều rồi!"
+  ],
+  "ate": [
+    "Ăn phở ngon không con?",
+    "Thêm tí chanh mới đã!",
+    "No bụng rồi ha!"
+  ],
+  "delivery": [
+    "Có người giao đồ kìa!",
+    "Đồ ăn tới nhanh ghê!",
+    "Chắc phần này còn nóng!"
+  ]
+}

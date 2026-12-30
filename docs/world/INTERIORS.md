@@ -2,7 +2,7 @@
 
 | Địa điểm | Cửa ngoài trời | Tương tác trong phòng |
 |---|---|---|
-| Nhà của bạn | Cửa có biển ở phía nam đường chính, gần tọa độ thế giới `(112, 534)`. | Nhấn **E** cạnh giường, tủ đồ hoặc điểm trang trí để dùng. Nhấn **E** cạnh thảm cửa để ra ngoài. |
+| Nhà của bạn | Cửa có biển ở phía nam đường chính, gần tọa độ thế giới `(112, 534)`. | Nhấn **E** cạnh giường hoặc tủ đồ để dùng. Nhấn **E** cạnh thảm cửa để ra ngoài. |
 | Tạp hóa Cô Hoa | Trước biển **TẠP HÓA CÔ HOA**, gần `(432, 176)`. | Nhấn **E** cạnh Cô Hoa để mua hàng hoặc hỏi giờ mở cửa. Ra ngoài bằng thảm ở cửa. |
 
 Khi người chơi đến gần cửa, HUD hiển thị lời nhắc **E**. Game làm tối

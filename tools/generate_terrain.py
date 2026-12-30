@@ -173,24 +173,134 @@ def pavement(d,kind,i,near,n):
         curb(d,2,n)
 
 
-def asphalt(d,i,near,n,join):
+def country_roads(cells,kinds):
+    """Visual overrides only. Distances and route anchors are in local tiles."""
+    regions = json.loads((ROOT/"data/world/world.json").read_text(encoding="utf8"))["regions"]
+    for name in ("canh_dong","ngoai_o","bo_song"):
+        ox,oy = regions[name]["origin"]
+        size = json.loads((ROOT/f"data/areas/{name}.json").read_text(encoding="utf8"))["map_size"]
+        for y in range(size["height"]):
+            for x in range(size["width"]):
+                pos = ox+x,oy+y
+                z = cells.get(pos)
+                if name=="canh_dong":
+                    if z==(6,3,3):
+                        kinds[pos] = "earth"
+                    continue
+                if kinds.get(pos)=="asphalt":
+                    if name=="ngoai_o":
+                        kinds[pos] = "earth" if x==0 else "gravel" if x<4 else "concrete"
+                    else:
+                        kinds[pos] = "gravel" if x>=14 else "concrete"
+                elif z and z[0]==6 and (z[2]<2 or z==(6,2,3)):
+                    kinds[pos] = "shoulder"
+                elif z==(6,3,3):
+                    kinds[pos] = "earth" if name=="ngoai_o" else "gravel"
+
+
+def country_surface(im,d,kind,near,n,x,y,kinds):
+    if kind=="concrete":
+        for distance in (1,2,3):
+            if kinds.get((x,y+distance))=="asphalt":
+                # Old tar patches taper off up the approach to the village.
+                for j in range(4-distance):
+                    u,v = (n*9+j*13)%24, (22-j*8+n%6)
+                    patch(d,u,v,14-j*3,6,"#938b80" if distance==1 else "#aba08d",j%2)
+                break
+    if kind=="gravel":
+        # Weather the whole transition rather than outlining a rectangular patch.
+        for k,(dx,dy) in enumerate(DIR):
+            for distance in (1,2,3):
+                other = kinds.get((x+dx*distance,y+dy*distance))
+                if other=="gravel":
+                    continue
+                if other in ("earth","concrete"):
+                    base = tile(other,n)
+                    for a in range(32):
+                        reach = 15 + round(6*math.sin((a+n)/6)+3*math.sin(a/2))
+                        for b in range(32):
+                            u,v = ((a,b),(31-b,a),(31-a,31-b),(b,31-a))[k]
+                            fade = max(0,(reach+24-b-14*(distance-1))/52)
+                            if fade>0:
+                                old,new = im.getpixel((u,v)),base.getpixel((u,v))
+                                im.putpixel((u,v),tuple(round(p+(q-p)*fade) for p,q in zip(old,new)))
+                break
+    # Joint lines span both halves of a slab. Leave junctions unscored.
+    if kind=="concrete":
+        for k in (0,1):
+            if near[k]==near[k+2]=="concrete" and (x if k else y)%3==0:
+                edge(d,k,[(0,0),(31,0)],"#8f8377")
+                edge(d,k,[(0,1),(31,1)],"#d9cbb2")
+                edge(d,k,[(5+n,1),(7+n,1)],"#a59883")
+    for k,other in enumerate(near):
+        if other=="grass":
+            verge(d,k,n+k,True)
+        elif other=="water":
+            lip(d,k,[(0,3),(8,6),(15,3),(23,7),(31,3)],0,"#758046")
+        elif kind=="concrete" and other in ("shoulder","gravel","earth","asphalt"):
+            depth = {"shoulder":2,"asphalt":10,"gravel":6,"earth":8}[other]
+            profile = [(0,depth),(6,depth+1),(10,depth+n%4),(16,depth+1),
+                       (22,depth-1),(27,depth+1),(31,depth)]
+            lip(d,k,profile,2,"#a5937a")
+            lip(d,k,profile,0,{"asphalt":TAR,"gravel":"#bda98a"}.get(other,"#c49b68"))
+            if other!="asphalt":
+                edge(d,k,[(6+n,depth+3),(8+n,depth+3)],"#e0c593")
+        elif kind=="gravel" and other in ("earth","sett","shoulder"):
+            profile = [(0,5),(6,8),(12,4+n),(19,9),(26,11),(31,5)]
+            if other=="sett":
+                for u in (2+n,14+n):
+                    edge(d,k,[(u,0),(u+2,3),(u+6,1),(u+7,0)],"#8c854d")
+            else:
+                lip(d,k,profile,0,"#daad71" if other=="earth" else "#cba46e")
+
+
+def center_lines(cells,kinds):
+    """Resolve paired lanes in world space, including across chunk boundaries."""
+    lines = {}
+    for (x,y),z in cells.items():
+        if z not in ((6,2,2),(6,3,2)) or kinds[x,y]!="asphalt":
+            continue
+        vertical = z[1]==3
+        dx,dy = (1,0) if vertical else (0,1)
+        for sign in (-1,1):
+            a = (x+sign*dx,y+sign*dy)
+            if kinds.get(a)!="asphalt" or cells[a] not in ((6,0,2),(6,1,2),z):
+                continue
+            # No paint through junctions, beside a third lane or on a bend.
+            if any(kinds.get((x+i*sign*dx,y+i*sign*dy))=="asphalt" for i in (-1,2)):
+                continue
+            if any(kinds.get((u+j*dy,v+j*dx))!="asphalt"
+                   for u,v in ((x,y),a) for j in (-1,1)):
+                continue
+            left,top = min(x,a[0]),min(y,a[1])
+            lines[left,top] = 1 if vertical else 2
+            lines[left+dx,top+dy] = 3 if vertical else 0
+    # Mixed authored/generated stretches sometimes mark every tile. Thin
+    # consecutive dashes in world order without changing isolated markings.
+    for (x,y),side in sorted(lines.items()):
+        if side==2 and lines.get((x-1,y))==2:
+            del lines[x,y],lines[x,y+1]
+        elif side==1 and lines.get((x,y-1))==1:
+            del lines[x,y],lines[x+1,y]
+    return lines
+
+
+def asphalt(d,i,near,n,join,line):
     for k,other in enumerate(near):
         if other in PAVEMENT or other=="grass":
             for j,c in enumerate(("#383642","#46454f","#4d505e")):
                 edge(d,k,[(0,j),(31,j)],c)
             if other=="grass":
                 verge(d,k,n,False)
-    if i in (18,19):
-        k = i-18
-        edge(d,k,[(4,14),(25,14),(25,16),(4,16)],"#edb962")
-        edge(d,k,[(5,14),(11,14)],"#ffd782")
-        edge(d,k,[(18+n%4,16),(21+n%4,16)],"#978272")
+    if line is not None:
+        edge(d,line,[(5,0),(26,0)],"#edb962")
+        edge(d,line,[(7+n%4,0),(11+n%4,0)],"#ffd782" if n%3 else "#b08959")
     elif i in (20,21):
         k = i-20
-        for x in (3,15,27):
-            edge(d,k,[(x-2,0),(x+3,0),(x+3,31),(x-2,31)],"#eee1c0")
-            edge(d,k,[(x-2,5+n),(x,7+n),(x-2,10+n)],"#aaa394")
-            edge(d,k,[(x+3,22),(x+2,24),(x+3,28)],"#b8aca0")
+        for y in range(2,32,8):
+            edge(d,k,[(3,y),(28,y),(28,y+3),(3,y+3)],"#eee1c0")
+            edge(d,k,[(5+n,y),(8+n,y),(6+n,y+1)],"#baaf98")
+            edge(d,k,[(22,y+3),(24,y+2),(26,y+3)],"#d2c5a8")
     elif i==22:
         cover(d)
     elif i==37:
@@ -267,7 +377,7 @@ def court():
     return im
 
 
-def ground_cell(pos,cells,kinds,pitch):
+def ground_cell(pos,cells,kinds,pitch,lines):
     x,y = pos
     s,u,v = cells[pos]
     kind = kinds[pos]
@@ -283,10 +393,12 @@ def ground_cell(pos,cells,kinds,pitch):
     near = [kinds.get(p,kind) for p in neighbors]
     i = v*8+u if s==6 else -1
     if kind=="asphalt":
-        if s==0 and v==5:
-            i=18
         join = u if s==8 else (0 if i==32 else None)
-        asphalt(d,i,near,n,join)
+        asphalt(d,i,near,n,join,lines.get(pos))
+        if s==0 and v==5:  # Bus bay guides are not through lanes.
+            d.rectangle((5,14,26,16),"#edb962")
+    elif kind in ("concrete","shoulder","gravel"):
+        country_surface(im,d,kind,near,n,x,y,kinds)
     elif kind in PAVEMENT:
         pavement(d,kind,i,near,n)
         if kind=="walk" and n==4 and "asphalt" in near and i not in RAMPS and (x+y)%3==0:
@@ -307,9 +419,23 @@ def ground_cell(pos,cells,kinds,pitch):
     elif kind=="earth":
         if (s,u,v)==(0,2,6):
             tracks(d,x,y,[int(cells.get(p)==(s,u,v)) for p in neighbors])
+        elif (s,u,v) in ((6,3,3),(8,9,0)):
+            # Only the two inner strips of a four-wide farm lane carry ruts.
+            for dx,dy in ((0,1),(1,0)):
+                if all(kinds.get((x+j*dx,y+j*dy))=="earth" for j in (-1,1)):
+                    outer = [kinds.get((x+j*dx,y+j*dy))=="earth" for j in (-2,2)]
+                    if sum(outer)==1 and all(kinds.get((x+j*dy,y+j*dx))=="earth" for j in (-1,1)):
+                        tracks(d,x,y,[dx,dy,dx,dy])
+                        break
         for k,other in enumerate(near):
             if other=="grass":
                 verge(d,k,n+k,True)
+            elif other in PADDY and n%3:
+                for a in (4,8,15):
+                    edge(d,k,[(a,4+n),(a+5,2+n)],"#ae7d43")
+                    edge(d,k,[(a,3+n),(a+5,1+n)],"#f5cf72")
+            elif other=="water":
+                lip(d,k,[(0,5),(8,9),(18,6),(25,10),(31,5)],0,"#b48654")
     if kind in ("earth","water",*PAVEMENT):
         for k,(dx,dy) in enumerate(DIR):
             # Fill diagonal notches and round convex corners on exposed verges.
@@ -437,8 +563,10 @@ def compile_map(check=False):
     w,h = map(int,index["bounds"]["size"])
     canvas = Image.new("RGB",(w*32,h*32))
     pitch = court()
+    country_roads(cells,kinds)
+    lines = center_lines(cells,kinds)
     for x,y in cells:
-        canvas.paste(ground_cell((x,y),cells,kinds,pitch),((x-origin[0])*32,(y-origin[1])*32))
+        canvas.paste(ground_cell((x,y),cells,kinds,pitch,lines),((x-origin[0])*32,(y-origin[1])*32))
     landscape(canvas,kinds,props,origin)
     atlas,lookup = pack(canvas,kinds,origin)
     if check:

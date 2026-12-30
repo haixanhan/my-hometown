@@ -42,7 +42,8 @@ tệp riêng mang tên `QUEST_SYSTEM_MASTER_PLAN.md`.
   theo ID mục tiêu.
 - NPC gọi `complete_quest()` rồi cộng tiền vào ví theo giá trị trả về.
   `SaveManager` trì hoãn lần lưu từ `quest_updated` tới sau lượt xử lý đó.
-  Túi đồ có 27 ô stack và `can_add_item()` tính sức chứa từng lượt gọi.
+  Năm ô mang theo và 14 ô ở nhà được lưu riêng. Vật giao nhiệm vụ không
+  chiếm ô. Bà Sáu tặng thêm phiếu giao hàng sau khi nhận nước mắm.
   Cửa hàng và sinh hoạt dùng khoản ứng 25.000 đ cho nước mắm qua
   `get_fish_sauce_reserve()`.
 - `DialogueManager` có gõ chữ từng ký tự, tín hiệu mở/đóng và nhập bằng **E**.

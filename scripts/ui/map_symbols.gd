@@ -11,6 +11,17 @@ const CROSSING := Color("#cdb893")
 
 static func marker(canvas: CanvasItem, point: Vector2, kind: String, dim: bool = false) -> void:
 	match kind:
+		"bench":
+			var tint := Color("#979c94") if dim else Color("#a7ed98")
+			canvas.draw_rect(Rect2(point - Vector2(5, 4), Vector2(10, 8)), INK)
+			canvas.draw_rect(Rect2(point - Vector2(4, 3), Vector2(8, 2)), tint)
+			canvas.draw_rect(Rect2(point - Vector2(4, 0), Vector2(8, 1)), tint)
+			for x in [-3, 2]:
+				canvas.draw_rect(Rect2(point + Vector2(x, 1), Vector2(1, 2)), tint)
+		"courier":
+			canvas.draw_circle(point, 5, INK)
+			canvas.draw_rect(Rect2(point - Vector2(3, 3), Vector2(6, 6)), Color("#ff955a"))
+			canvas.draw_line(point - Vector2(0, 3), point, PLAYER)
 		"quest":
 			canvas.draw_circle(point, 5.0, INK)
 			canvas.draw_circle(point, 3.9, QUEST)

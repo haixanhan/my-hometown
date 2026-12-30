@@ -11,9 +11,11 @@ config_version=5
 [application]
 
 config/name="MyHomeTown"
+config/name.closed_beta_d10="MyHomeTown-Beta10"
 run/main_scene="res://MainMenu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
+run/max_fps.windows=60
 
 [audio]
 
@@ -35,6 +37,7 @@ window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="viewport"
 window/stretch/scale_mode="integer"
+window/vsync/vsync_mode.windows=0
 
 [input]
 

@@ -116,8 +116,14 @@ func _run() -> void:
 	story.mark(["start_festival", "join_festival", "closing"])
 	for old: Dictionary in [{}, legacy, {"version": 2, "records": {}}]:
 		migrated.restore(old)
+		_check(migrated.program == FESTIVAL.Program.FIREWORKS, "Legacy celebrations keep fireworks.")
 		_check(migrated.party_done and not migrated.start("fest_14") and not migrated.claim("fest_14").is_empty(), "Old ending stays complete without extra cash")
 		_check(migrated.can_restore(migrated.capture()), "Migrated save validates")
+	var future: Dictionary = migrated.capture()
+	future.version += 1
+	_check(not migrated.can_restore(future), "Unknown future festival format is rejected.")
+	migrated.restore({"version": 3, "records": {}, "party_done": false, "wish": ""})
+	_check(migrated.program == FESTIVAL.Program.UNSET, "Pre-party v3 saves use live reputation.")
 	await preload("res://tests/audio_cleanup.gd").drain(self)
 	print("Festival story smoke complete. Failures: %d" % failures)
 	quit(1 if failures > 0 else 0)

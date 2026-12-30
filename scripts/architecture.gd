@@ -8,7 +8,7 @@ enum { VILLA, BALCONY, GARAGE, BOOKS, REPAIR, DINER, COTTAGE, FISHER, TEA,
 const SITES := {
 	"neighborhood": [
 		[32,0,GARAGE], [28,2,BALCONY], [43,2,CLAY], [25,3,VILLA], [37,3,SLATE],
-		[33,10,JADE], [23,11,CLAY], [42,13,PHO], [13,14,TEA], [16,15,VILLA],
+		[33,10,JADE], [23,11,CLAY], [13,14,TEA], [16,15,VILLA],
 		[28,15,BALCONY], [31,16,GARAGE], [24,23,SLATE], [38,23,CLAY],
 		[11,25,JADE], [44,26,VILLA], [18,27,BALCONY], [30,27,GARAGE],
 	],
@@ -43,8 +43,7 @@ const SITES := {
 }
 # Text remains in the original Vietnamese labels. Mount them on the new lintels.
 const SIGNS := {
-	Vector2i(448,535): [464,476], Vector2i(1387,430): [1392,383],
-	Vector2i(1341,403): [1290,403], Vector2i(-208,560): [-224,497],
+	Vector2i(448,535): [464,476], Vector2i(-208,560): [-224,497],
 	Vector2i(1200,1424): [1200,1369], Vector2i(1296,1424): [1296,1366],
 	Vector2i(752,1616): [752,1586], Vector2i(2448,1168): [2432,1201],
 	Vector2i(2224,1296): [2176,1201], Vector2i(2736,1104): [2736,1040],
@@ -106,7 +105,7 @@ func configure(layers: Dictionary, world: RefCounted, streamer: Node, clock: Nod
 				props.replaced[cell] = true
 				props.replaced[cell + Vector2i(2, 0)] = true
 				foreground.replaced[cell + Vector2i.RIGHT] = true
-			elif slot in [PHO, FRUIT, RED, GOLD, GREEN]:
+			elif slot in [FRUIT, RED, GOLD, GREEN]:
 				size = Vector2i(3, 1)
 				layer = foreground
 				for dx in 3:
@@ -114,8 +113,6 @@ func configure(layers: Dictionary, world: RefCounted, streamer: Node, clock: Nod
 				# Scale and covered counter are part of the new stall sprites.
 				if slot == FRUIT:
 					props.replaced[cell + Vector2i.RIGHT] = true
-				if slot == PHO:
-					props.replaced[cell + Vector2i.UP] = true
 			else:
 				if slot in [STATION, STOP, POST, SCHOOL]:
 					size = Vector2i(4, 3 if slot == SCHOOL else 2)

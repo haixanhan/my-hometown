@@ -14,18 +14,21 @@ const PHOTO := {
 	"invite_mai": Vector2(540, 598), "alley": Vector2(375, 596),
 }
 const PARADE := [Vector2(370, 602), Vector2(405, 602), Vector2(447, 606), Vector2(489, 606), Vector2(539, 607)]
-const RING := Vector2(427, 591)
+const RING := preload("res://scripts/festival_performance.gd").DRUM_CENTER
 const PHOTO_SPOT := Vector2(464, 594)
 var _choices: Array = []
 var _lit := CanvasItemMaterial.new()
 var phase := ""
+var vendor: AnimatedSprite2D
 var tier := -1
+var program := -1
 var set_lanterns: Callable
 var reduced := OS.get_cmdline_user_args().has("--reduced-fx")
 var lighting: LIGHTING
 const SHOW = preload("res://scripts/festival_performance.gd")
 var show: SHOW
 var clock: Node
+var pho: RefCounted
 var hanging: Array[Sprite2D] = []
 
 
@@ -40,17 +43,18 @@ static func decoration_tier(score: int) -> int:
 	return 2 if score >= 6 else (1 if score > 0 else 0)
 
 
-func present(points: Dictionary, scene: String, score: int) -> void:
+func present(points: Dictionary, scene: String, score: int, show_program: int = -1) -> void:
 	var level := decoration_tier(score)
 	var host: POINT = points["festival"]
 	var choices := [points["flags"].station_layout, points["food"].station_layout,
 		points["flags"].variant, points["food"].variant, points["game"].variant,
 		host.market_basket, host.bread_basket, reduced]
-	if phase == scene and tier == level and choices == _choices:
+	if phase == scene and tier == level and choices == _choices and program == show_program:
 		return
 	hanging.clear()
 	_choices = choices
 	phase = scene
+	program = show_program
 	tier = level
 	for child in get_children():
 		child.free()
@@ -65,14 +69,16 @@ func present(points: Dictionary, scene: String, score: int) -> void:
 			seats[id] = to_global(arrangement[id])
 	if phase == "banquet":
 		seats["invite_sau"] = to_global(Vector2(477, 561))
+		seats["invite_mai"] = to_global(Vector2(555, 568))
+		seats["alley"] = to_global(Vector2(352, 578))
 	if phase == "after_party":
 		seats["invite_sau"] = to_global(Vector2(450, 571))
 	host.arrange_guests(seats)
 	host._guests.invite_sau.material = null
-	if phase == "group_photo":
+	if phase in ["group_photo", "watch_sky"]:
 		for guest: AnimatedSprite2D in host._guests.values():
 			if guest.visible:
-				guest.play(&"idle_down")
+				guest.play(&"idle_down" if phase == "group_photo" else &"idle_up")
 	show = null
 	lighting = null
 	if active and phase != "preparation":
@@ -83,12 +89,27 @@ func present(points: Dictionary, scene: String, score: int) -> void:
 		set_lanterns.call(null)
 	if not active:
 		return
+	if pho != null and pho.flags.has("festival") and phase in ["sunset", "banquet", "group_photo", "after_party"]:
+		var nam := preload("res://scripts/pho_art.gd").new()
+		nam.name = "BacNam"
+		nam.photo = phase == "group_photo"
+		nam.position = Vector2(491,620) if nam.photo else Vector2(530,581)
+		nam.z_index = 3
+		nam.process_mode = Node.PROCESS_MODE_ALWAYS
+		nam.material = _lit
+		add_child(nam)
 	_gate()
 	_stations(points)
 	if phase == "preparation":
 		_piece("chair", 581, 589)
 		_piece("market_basket", 607, 587)
 		_piece("toys", 328, 589)
+		if points.flags.variant:
+			_young_helper(3, Vector2(344, 574))
+		if points.game.variant:
+			_young_helper(4, Vector2(417, 584))
+		if points.food.variant and QuestManager.festival.pending_step("fest_13").is_empty():
+			_actor(POINT.CO_MAN, 517, 567)
 		return
 	_canopies()
 	if phase == "after_party":
@@ -102,25 +123,30 @@ func present(points: Dictionary, scene: String, score: int) -> void:
 	_piece("toys", 307, 599)
 	_piece("stand", 526, 579)
 	_piece("fruit", 526, 580, false, -8)
-	var vendor := _actor(POINT.CO_MAN, 509 if phase == "banquet" else 584, 561 if phase == "banquet" else 601)
+	var dining := phase in ["banquet", "group_photo"]
+	vendor = _actor(POINT.CO_MAN, 509 if dining else 584, 561 if dining else 601)
 	vendor.visible = not points.has("co_man") or not points.co_man.is_visible_in_tree()
+	if phase == "watch_sky":
+		vendor.play(&"idle_up")
 	if phase == "banquet":
 		vendor.material = _lit
 		host._guests.invite_sau.material = _lit
 	if tier >= 1:
 		_piece("stand", 456, 580)
 		_piece("pomelo_pup", 456, 581, false, -8)
-		_piece("tea_table", 619, 611)
-		_piece("tray", 619, 612, false, -15)
+		if not dining:
+			_piece("tea_table", 619, 611)
+			_piece("tray", 619, 612, false, -15)
 	if tier >= 2:
 		_piece("earth_mask", 345, 576)
 		_piece("pinwheel", 357, 580)
-		_piece("pinwheel", 600, 611, false, -12)
+		if not dining:
+			_piece("pinwheel", 600, 611, false, -12)
 	if host.market_basket:
 		_piece("market_basket", 525, 602)
 	if host.bread_basket:
-		_piece("bread_basket", 609, 614)
-	if phase == "banquet":
+		_piece("bread_basket", 636 if dining else 609, 588 if dining else 614)
+	if dining:
 		_piece("sweet_soup", 491, 586, false, -14)
 		if QuestManager.festival.did("fest_13"):
 			_piece("stand", 544, 589)
@@ -228,6 +254,21 @@ func _piece(key: String, x: int, y: int, luminous := false, lift := 0) -> Sprite
 	if lighting:
 		lighting.register_piece(sprite, key)
 	return sprite
+
+
+func _young_helper(row: int, spot: Vector2) -> void:
+	var helper := Sprite2D.new()
+	helper.texture = POINT.STORY_CAST
+	helper.region_enabled = true
+	helper.region_rect = Rect2(0, row * 40, 40, 40)
+	helper.position = spot
+	helper.offset.y = -14
+	add_child(helper)
+	if not reduced:
+		var motion := helper.create_tween().set_loops()
+		motion.tween_interval(1.2 + row * 0.23)
+		motion.tween_property(helper, "offset:y", -17.0, 0.24)
+		motion.tween_property(helper, "offset:y", -14.0, 0.24)
 
 
 func _actor(frames: SpriteFrames, x: int, y: int) -> AnimatedSprite2D:

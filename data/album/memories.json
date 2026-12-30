@@ -1,0 +1,21 @@
+{
+  "read_welcome": ["Khu phố", "Ngày mình đến", "Hồi mới tới, mình chỉ nhớ đường về nhà nhờ mùi bánh mì của Cô Lan.", 0],
+  "meet_tuan": ["Sân chung", "Viên phấn cụt", "Lúc làm quen, Tuấn cầm một viên phấn cụt. Hồi trước, mỗi nhà vẽ một ô ở sân này.", 1],
+  "cat": ["Khu phố", "Tìm mèo cho bác", "Mình chạy hết một vòng công viên. Đến lúc về, cái đuôi nhỏ cứ quấn lấy chân bác.", 2],
+  "recipe": ["Chợ khu phố", "Chuyện xửng xôi", "Cô Hạnh nhớ phần đậu xanh. Cô Mai nhớ phải ngâm nếp từ đêm hôm trước.", 3],
+  "fish": ["Bờ sông", "Phao chìm rồi!", "Lần đầu phao chìm, suýt nữa mình quên kéo.", 4],
+  "take_photo": ["Xóm Vườn", "Tấm ảnh cũ", "Chị Lụa đưa mình tấm ảnh. Mái ngói dài và hai vạch phấn trông quen quá.", 5],
+  "read_letter": ["Bến xe", "Lá thư chưa gửi", "Trong sổ chuyến cuối có một lá thư. Người viết chỉ xin giữ một chiếc bàn nhỏ ở sân chung.", 6],
+  "restore_yard": ["Sân chung", "Chiếc bàn dưới bóng cây", "Hai chiếc ghế vừa khít. Giữa sân vẫn còn chỗ cho tụi nhỏ chạy qua.", 1],
+  "banquet": ["Sân chung", "Mâm cỗ đêm Rằm", "Bữa cơm đông nhất từ ngày mình tới xóm.", 7],
+  "fish_dinner": ["Sân chung", "Mâm cỗ đêm Rằm", "Cá mình câu được Chú Bảy chiên giòn. Lúc mình ngồi xuống, Tuấn đã ăn đến miếng thứ ba.", 10],
+  "lantern_parade": ["Sân chung", "Rước đèn", "Mấy đứa nhỏ giơ đèn lên cao. Đi đến đâu, mấy ngôi sao đi theo đến đó.", 8],
+  "group_photo": ["Sân chung", "Đủ mặt cả xóm", "Ngày mới tới, mình chưa biết tên ai. Bây giờ đứng chen mãi mới lọt vào khung hình.", 9],
+  "visit_lan": ["Tiệm bánh Cô Lan", "Ghé chơi một lát", "Cô Lan dặn rảnh thì ghé chơi. Bữa nay mình ghé thật.", -1],
+  "visit_tu": ["Khu phố", "Lại gặp Bác Tư", "Mình ghé hỏi thăm Bác Tư. Nghe bác bảo con mèo về nhà an toàn rồi, mình mới yên tâm.", -1],
+  "tea": ["Hàng xóm", "Một ly trà đá", "Mình mang một ly trà đá sang tặng %s. Hôm ấy, chỉ vậy thôi cũng thấy vui.", -1],
+  "snack": ["Tạp hóa Cô Hoa", "Một chiếc bánh bao", "Đang đi ngang thì bụng réo. Mình tạt vào tiệm Cô Hoa mua cái bánh bao.", -1],
+  "pho_rain": ["Phở Gia Truyền", "Mưa bên mái bạt", "Tuấn chạy vào trú mưa, ngồi xuống ghế bên cạnh. Ăn xong mới để ý trời đã tạnh từ bao giờ.", -1],
+  "pho_field": ["Cánh đồng Bàu Sen", "Phở giữa đồng", "Đứng bên bờ ruộng mà vẫn nhận được tô phở nóng của Bác Năm.", -1],
+  "sell": ["Sạp cá Chú Bảy", "Tiền cá trong túi", "Mình bán cá cho Chú Bảy. Lúc về, cái giỏ nhẹ đi một chút, túi quần nặng thêm một chút.", -1]
+}

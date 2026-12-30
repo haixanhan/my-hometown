@@ -5,9 +5,8 @@ const HOUSE: Texture2D = preload("res://assets/lighting/house.png")
 const SHOP: Texture2D = preload("res://assets/lighting/shop.png")
 
 var _clock: Node
-var _life: RefCounted
 var _lighting: ShaderMaterial
-var _last_light := Vector3(-1, -1, -1)
+var _last_light := Vector2(-1, -1)
 
 @export var floor_area: Rect2
 @export var furniture: Array[Rect2] = []
@@ -38,9 +37,8 @@ func _ready() -> void:
 		solid.add_child(collision)
 
 
-func configure_lighting(clock: Node, life: RefCounted) -> void:
+func configure_lighting(clock: Node) -> void:
 	_clock = clock
-	_life = life
 	_lighting = ShaderMaterial.new()
 	_lighting.shader = ROOM_LIGHT
 	_lighting.set_shader_parameter("illumination", SHOP if keeper != null else HOUSE)
@@ -57,8 +55,7 @@ func _process(_delta: float) -> void:
 func _update_lighting() -> void:
 	var minute: int = _clock.get_minutes()
 	var cloud := snappedf(_clock.weather_cloud_cover, 0.01)
-	var desk: bool = keeper == null and _life.house_upgraded
-	var sample := Vector3(minute, cloud, int(desk))
+	var sample := Vector2(minute, cloud)
 	if sample == _last_light:
 		return
 	_last_light = sample
@@ -66,7 +63,7 @@ func _update_lighting() -> void:
 	_lighting.set_shader_parameter("day", _clock.sunlight())
 	_lighting.set_shader_parameter("sunset", sunset)
 	_lighting.set_shader_parameter("cloud", cloud)
-	_lighting.set_shader_parameter("desk", desk)
+	_lighting.set_shader_parameter("desk", has_node("LampDesk"))
 
 
 func camera_bounds() -> Rect2:

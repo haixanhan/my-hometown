@@ -50,7 +50,9 @@ static func validate(data: Variant) -> Dictionary:
 
 
 static func _validate_quest(record: Dictionary, points: Dictionary, prior: Dictionary) -> String:
-	for key: String in ["title", "description", "thanks"]:
+	if record.has("active_note") and not _text(record["active_note"]):
+		return "Thiếu nội dung active_note"
+	for key: String in ["title", "description", "thanks", "ready_objective"]:
 		if not _text(record.get(key)):
 			return "Thiếu nội dung " + key
 	if not _target(record.get("offer"), points) or (record.get("finish") != "" and not _target(record.get("finish"), points)):
@@ -98,6 +100,8 @@ static func _validate_step(step: Dictionary, points: Dictionary) -> bool:
 	if type not in STEP_TYPES or not _text(step.get("label")) or not _schedule(step):
 		return false
 	if not (LIFE.NEIGHBORS.has(target) if type == "talk" else points.has(target)):
+		return false
+	if step.has("hud") and not _text(step["hud"]):
 		return false
 	if step.has("line") and not _text(step["line"]):
 		return false

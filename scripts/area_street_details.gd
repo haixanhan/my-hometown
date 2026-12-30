@@ -2,11 +2,14 @@
 
 const FIREFLIES = preload("res://scripts/night_fireflies.gd")
 const FESTIVAL = preload("res://scripts/festival_lighting.gd")
+const ELECTRIC = preload("res://scripts/electric_lighting.gd")
 const WALL_NOTICES: Texture2D = preload("res://assets/tilesets/wall_notices.png")
 const NOTICE_SIZE := Vector2(58, 33)
 const LIGHT_LIMIT := 9
 const FITTINGS: Texture2D = preload("res://assets/lighting/fixtures.png")
 const PROFILES := {
+	"lamp": preload("res://assets/lighting/lamp.png"),
+	"lightbox": preload("res://assets/lighting/lightbox.png"),
 	"street": preload("res://assets/lighting/street.png"),
 	"porch": preload("res://assets/lighting/porch.png"),
 	"kitchen": preload("res://assets/lighting/kitchen.png"),
@@ -20,6 +23,8 @@ const PROFILES := {
 const LIGHT_REACH := 105.0
 const REFRESH_SECONDS := 0.10
 const FIXTURES := {
+	"lamp": {"color": Color("#ffd399"), "energy": 0.80},
+	"lightbox": {"energy": 0.60},
 	"street": {"color": Color("#ffce91"), "energy": 0.74},
 	"porch": {"color": Color("#ffbc73"), "energy": 0.93},
 	"lantern": {"color": Color("#ff9056"), "energy": 0.76},
@@ -44,6 +49,7 @@ var _drips: Array
 var _shadows: Array
 var _floor_overlay: Node2D
 var _bulbs := Node2D.new()
+var _electric := ELECTRIC.new()
 var _notices: Node2D
 var _fireflies: Node2D
 var _view := Rect2()
@@ -67,7 +73,7 @@ func rebuild(layout: Dictionary, world_clock: Node, weather: Node, roads: TileMa
 	_drips = layout["drips"]
 	_shadows = layout["shadows"]
 	var featured: Array = layout["fixtures"]
-	_fixtures.assign(featured)
+	_fixtures.assign(featured.duplicate(true))
 	for pair: Array in layout["lights"]:
 		var point := Vector2(pair[0], pair[1])
 		if not featured.any(func(fixture: Dictionary) -> bool: return point.distance_squared_to(fixture["position"]) < 20.0 * 20.0):
@@ -77,6 +83,7 @@ func rebuild(layout: Dictionary, world_clock: Node, weather: Node, roads: TileMa
 		_profiles[kind] = PROFILES[kind].get_image()
 	var emission := CanvasItemMaterial.new()
 	emission.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	_electric.install(_fixtures, emission)
 	_bulbs.material = emission
 	_bulbs.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_bulbs)
@@ -119,6 +126,8 @@ func rebuild(layout: Dictionary, world_clock: Node, weather: Node, roads: TileMa
 		panel.size = panel.get_combined_minimum_size()
 		var point: Array = sign["position"]
 		panel.position = Vector2(float(point[0]), float(point[1])) - panel.size / 2.0
+		_electric.register_sign(label, Vector2(point[0], point[1]), _fixtures)
+	add_child(_electric)
 
 
 func _mount_notices(notices: Array, buildings: TileMapLayer) -> void:
@@ -194,6 +203,8 @@ func _update_lights() -> void:
 	_cooking = maxf(breakfast, _kitchen)
 	_active.clear()
 	var center := Vector2.INF
+	var power := maxf(_night, smoothstep(0.44, 0.88, _rain) * 0.38)
+	_electric.refresh(_view, _night, power)
 	if _festival:
 		center = _festival.to_global(FESTIVAL.MOON)
 		_festival.refresh(_world_clock, _rain)
@@ -210,7 +221,7 @@ func _update_lights() -> void:
 		if not _view.grow(LIGHT_REACH).has_point(point):
 			continue
 		var kind: String = fixture["kind"]
-		var intensity: float = maxf(_night, smoothstep(0.44, 0.88, _rain) * 0.38)
+		var intensity := _night if kind == "lightbox" else power
 		if kind == "kitchen":
 			intensity = maxf(intensity * 0.22, _kitchen)
 		# Let the paper lanterns take over the porch and the pillar by the drain.
@@ -219,10 +230,12 @@ func _update_lights() -> void:
 		if intensity <= 0.015:
 			continue
 		var score: float = point.distance_squared_to(_view.get_center())
-		if kind != "street":
+		if kind not in ["street", "lamp", "lightbox"]:
 			score -= 110.0 * 110.0
+		if kind == "lightbox":
+			score += 90.0 * 90.0
 		var style: Dictionary = FIXTURES[kind]
-		_active.append({"position": point, "kind": kind, "color": style["color"],
+		_active.append({"position": point, "kind": kind, "color": fixture.get("color", style.get("color")),
 			"festival": false,
 			"power": intensity * float(style["energy"]), "score": score, "drop": fixture.get("drop", 0)})
 	_active.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["score"] < b["score"])
@@ -287,7 +300,7 @@ func _draw_fittings() -> void:
 	for source: Dictionary in _active:
 		var kind: String = source["kind"]
 		# The festival atlas supplies the visible lantern for these light sources.
-		if kind == "street" or source["festival"]:
+		if kind in ["street", "lamp", "lightbox"] or source["festival"]:
 			continue
 		var point: Vector2 = source["position"]
 		point.y -= source["drop"]

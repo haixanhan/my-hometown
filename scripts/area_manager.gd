@@ -7,6 +7,7 @@ const NEIGHBORHOOD_BLOCK = preload("res://scripts/neighborhood_block.gd")
 const ARCHITECTURE = preload("res://scripts/architecture.gd")
 const STREET_PROPS = preload("res://scripts/street_props.gd")
 const DISTRICT_SCENERY = preload("res://scripts/district_scenery.gd")
+const DIVIDERS = preload("res://assets/block/dividers.png")
 const AREA_STREET_DETAILS = preload("res://scripts/area_street_details.gd")
 const STREET_LIFE = preload("res://scripts/street_life.gd")
 const STREET_WEATHER = preload("res://scripts/street_weather.gd")
@@ -326,6 +327,10 @@ func set_indoor_presentation(indoors: bool, keeper: String = "", keeper_position
 	_street_details.set_outdoors(not indoors)
 	_street_weather.set_outdoors(not indoors)
 	_street_life.set_process(not indoors)
+	_street_life.visible = not indoors
+	if indoors:
+		_street_life._crowd.clear()
+		_street_life.play.clear()
 	AudioManager.set_indoors(indoors)
 	if indoors:
 		_npcs.refresh(_streamer.entity_view())
@@ -352,6 +357,28 @@ func player_map_position() -> Vector2:
 	return _interiors.outdoor_return_position() if is_player_indoors() else _player.global_position
 
 
+func grocery_position() -> Vector2:
+	return _map_data.landmarks["co_hoa_shop"]["position"]
+
+
+func courier_clear(point: Vector2) -> bool:
+	return not region_at_world_position(point).is_empty() and _is_walkable(point, Rect2(-6, -4, 12, 8))
+
+
+func courier_road(point: Vector2) -> bool:
+	var cell: Vector2i = Vector2i((point / 32.0).floor()) - _world.cell_bounds.position
+	return _map_data.terrain[cell.y * _world.cell_bounds.size.x + cell.x] in [3, 4]
+
+
+func set_rest_markers(spots: Dictionary, used: bool) -> void:
+	_map_data.rest_spots = spots
+	_map_data.rest_used = used
+
+
+func track_courier(point: Vector2) -> void:
+	_map_data.courier = point
+
+
 func player_map_direction() -> Vector2:
 	return WORLD_MAP_DATA.facing_direction(_player.get("last_facing"))
 
@@ -370,6 +397,13 @@ func add_activity_landmark(id: String, title: String, region: String, position: 
 
 func set_activity_waypoint(position: Vector2, npc_id: String = "") -> bool:
 	return _map_data.set_waypoint(position, npc_id)
+
+
+func active_quest_destination(id: String) -> Vector2:
+	for marker: Dictionary in _map_data.quest_markers():
+		if marker["id"] == id:
+			return marker["position"]
+	return Vector2.INF
 
 
 func set_quest_marker_provider(provider: Callable) -> void:
@@ -614,30 +648,42 @@ func _create_perimeter_collisions() -> void:
 		collision.position = _boundaries.to_local(wall.get_center())
 		perimeter.add_child(collision)
 
-	var fences := Node2D.new()
-	fences.name = "SeamFences"
-	fences.z_index = 1
-	fences.draw.connect(_draw_seam_fences.bind(fences))
-	_boundaries.add_child(fences)
+	var scenery := Node2D.new()
+	scenery.name = "SeamFences"
+	# Keep actors visible on both sides, including behind a tall canopy.
+	scenery.z_index = -1
+	scenery.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	scenery.draw.connect(_draw_dividers.bind(scenery))
+	_boundaries.add_child(scenery)
 
 
-func _draw_seam_fences(fences: Node2D) -> void:
+func _draw_dividers(scenery: Node2D) -> void:
+	# generate_dividers.py packs vertical strips first, then horizontal strips.
+	const COLUMN := 96
+	const ROW := 104
+	const FOOT := 92
+	var columns: Array[Rect2] = []
+	var rows: Array[Rect2] = []
 	for wall: Rect2 in _walls:
 		if not _world.is_divider_wall(wall):
 			continue
-		var vertical: bool = wall.size.x == 2.0
-		var along: Vector2 = Vector2.DOWN if vertical else Vector2.RIGHT
-		var normal: Vector2 = along.orthogonal()
-		var length: float = wall.size.y if vertical else wall.size.x
-		var center: Vector2 = fences.to_local(wall.get_center())
-		var start: Vector2 = center - along * (length / 2.0 - 1.0)
-		var stop: Vector2 = center + along * (length / 2.0 - 1.0)
-		fences.draw_line(start, stop, Color("#495d52"), 5.0)
-		fences.draw_line(start - normal, stop - normal, Color("#a8a483"), 1.0)
-		for distance in range(0, int(length - 1.0), 24):
-			var post: Vector2 = start + along * distance
-			fences.draw_rect(Rect2(post - Vector2(3, 2), Vector2(6, 5)), Color("#555849"))
-			fences.draw_line(post - Vector2(2, 2), post + Vector2(2, -2), Color("#d2bc88"))
+		# The one-pixel overlap at either end belongs to physics only.
+		if wall.size.x == 2.0:
+			columns.append(wall.grow(-1))
+		else:
+			rows.append(wall.grow(-1))
+	var by_origin := func(a: Rect2, b: Rect2) -> bool: return a.position < b.position
+	columns.sort_custom(by_origin)
+	rows.sort_custom(by_origin)
+	for i in columns.size():
+		var size := Vector2(COLUMN, columns[i].size.y)
+		var start := scenery.to_local(columns[i].position) - Vector2(COLUMN * 0.5, 0)
+		scenery.draw_texture_rect_region(DIVIDERS, Rect2(start, size), Rect2(Vector2(i * COLUMN, 0), size))
+	for i in rows.size():
+		var size := Vector2(rows[i].size.x, ROW)
+		var start := scenery.to_local(rows[i].position) - Vector2(0, FOOT)
+		var uv := Vector2(columns.size() * COLUMN, i * ROW)
+		scenery.draw_texture_rect_region(DIVIDERS, Rect2(start, size), Rect2(uv, size))
 
 
 func set_festival_lanterns(lighting: Node2D) -> void:
@@ -656,7 +702,7 @@ func _initialize_street_systems(decorations: Dictionary) -> void:
 	_gameplay_root.add_child(_street_weather)
 	_street_details.rebuild(decorations, _world_clock, _street_weather, _roads, _buildings)
 	_street_weather.rebuild(decorations, _world_clock, _buildings, _roads, _street_details)
-	_street_life.call("rebuild", decorations, _player, _streamer, _world_clock, _street_weather)
+	_street_life.rebuild(decorations, _player, _streamer, _world_clock, _street_weather, _world, _tile_layers())
 
 
 func _add_atmosphere_details(details: Dictionary) -> void:
@@ -671,16 +717,22 @@ func _add_atmosphere_details(details: Dictionary) -> void:
 			if not source.get(field, []) is Array:
 				continue
 			for row: Variant in source.get(field, []):
-				if not row is Array or row.size() != (3 if field in ["fixtures", "shadows"] else 2):
+				if not row is Array:
 					continue
-				var pair: Array = row.slice(1) if field == "fixtures" else row.slice(0, 2)
+				# Optional vertical drop places the fitting above its pool of light.
+				if field == "fixtures":
+					if row.size() not in [3,4] or (row.size() == 4 and typeof(row[3]) not in [TYPE_INT,TYPE_FLOAT]):
+						continue
+				elif row.size() != (3 if field == "shadows" else 2):
+					continue
+				var pair: Array = row.slice(1, 3) if field == "fixtures" else row.slice(0, 2)
 				var point: Vector2 = _atmosphere_position(region, pair)
 				if not point.is_finite():
 					continue
 				match field:
 					"fixtures":
-						if row[0] in ["porch", "lantern", "kitchen"]:
-							details[field].append({"kind": row[0], "position": point})
+						if row[0] in ["porch", "lantern", "kitchen", "post", "globe"]:
+							details[field].append({"kind": row[0], "position": point, "drop": row[3] if row.size() == 4 else 0})
 					"shadows":
 						if (row[2] is float or row[2] is int) and float(row[2]) >= 3.0 and float(row[2]) <= 40.0:
 							details[field].append({"position": point, "width": float(row[2])})

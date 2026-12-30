@@ -1,7 +1,7 @@
 extends CharacterBody2D
 
-const SPEED: float = 140.0
-const SPRINT_SPEED: float = 196.0
+const SPEED: float = 98.0
+const SPRINT_SPEED: float = SPEED * 1.4
 
 @onready var dialogue_manager = get_node("../UI")
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
@@ -11,9 +11,7 @@ const SPRINT_SPEED: float = 196.0
 
 var last_facing: StringName = &"down"
 var life_rpg: Node
-
-var _move_accum: float = 0.0
-var _steps: int = 0
+var playing_outside := false
 
 
 func _ready() -> void:
@@ -21,7 +19,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if dialogue_manager.dialogue_active or _gameplay_input_locked():
+	if playing_outside or dialogue_manager.dialogue_active or _gameplay_input_locked():
 		velocity = Vector2.ZERO
 		move_and_slide()
 		_update_animation(Vector2.ZERO)
@@ -35,7 +33,10 @@ func _physics_process(delta: float) -> void:
 		"ui_down"
 	)
 
-	var sprinting: bool = not direction.is_zero_approx() and life_rpg != null and life_rpg.can_sprint() and Input.is_physical_key_pressed(KEY_SHIFT)
+	var sprinting: bool = (
+		not direction.is_zero_approx() and life_rpg != null
+		and life_rpg.can_sprint() and Input.is_physical_key_pressed(KEY_SHIFT)
+	)
 	velocity = direction * (SPRINT_SPEED if sprinting else SPEED)
 	if (
 		not direction.is_zero_approx() and area_manager != null
@@ -45,17 +46,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if sprinting:
 		life_rpg.record_sprint(get_position_delta().length())
-	_move_accum += get_position_delta().length()
-	while _move_accum >= 32.0:
-		_move_accum -= 32.0
-		_steps += 1
-		if _steps % 10 == 0 and life_rpg != null:
-			life_rpg.spend_energy(1)
 	_update_animation(velocity, sprinting)
-	AudioManager.update_footsteps(
-		delta,
-		not get_real_velocity().is_zero_approx()
-	)
+	AudioManager.update_footsteps(delta, not get_real_velocity().is_zero_approx())
 
 
 func _gameplay_input_locked() -> bool:

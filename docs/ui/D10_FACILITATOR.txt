@@ -1,0 +1,30 @@
+PHỐ NHÀ MÌNH  /  D10  /  HƯỚNG DẪN QUAN SÁT
+Chỉ dùng với PCK bắt đầu bằng 9EEBF5C7. Không đưa phiếu này cho người chơi.
+
+Giải nén toàn bộ gói. Mở ui/closed_beta.html bằng trình duyệt.
+Chọn P01–P05, mỗi người một mã. Dùng một máy ghi chép cho cả nhóm.
+Mỗi người chơi cần một hồ sơ D10 mới, ví dụ tài khoản Windows riêng.
+Không xóa dữ liệu cũ. Xác nhận không có bản lưu tại menu trước khi bắt đầu.
+Xin phép trước khi ghi nhận. Không lưu thông tin nhận dạng.
+
+1. Đọc câu mở đầu trên phiếu. Bấm Bắt đầu khi đã có thể di chuyển.
+Chỉ ghi lượt đầu. Bấm Ghi giây đọc bảng tại thời điểm đọc, rồi phân loại.
+Nếu gặp Cô Lan hoặc Bà Sáu trước, chọn tuyến đó kể cả khi sau này đọc bảng.
+Tách chủ động tìm việc khỏi nhầm bảng. Ghi lần mở bản đồ và quay lại.
+Khi cần giúp, ghi mốc giây và nội dung. Thao tác có gợi ý không tính là tự làm.
+
+2. Sau 15 phút, hỏi nguyên văn trên phiếu rồi mới giao các thao tác tiếp theo.
+Ghi cả kết quả không thành công. Nếu chưa mở bảng, thử riêng thao tác thoát.
+Mở liên kết thử hai mẫu sổ, chọn đúng thứ tự trên phiếu, bấm Thử lại trước mỗi mẫu.
+Đo cùng một tác vụ cho cả hai. Không gộp lượt thử lại vào kết quả lần đầu.
+
+3. Xuất JSON sau từng lượt. Nhập JSON sẽ thay toàn bộ nhóm sau xác nhận.
+Dữ liệu lưu cục bộ tùy trình duyệt. Không gửi tệp ra ngoài nếu chưa được đồng ý.
+Đủ 5 lượt mới xét ba tiêu chí làm quen. Kiểm tra riêng việc mua, lưu và lỗi chặn.
+Ba tiêu chí đạt không tự động duyệt phát hành.
+
+4. Kiểm tra tay cầm thật riêng. Ghi mẫu thiết bị, kết nối và từng kết quả
+vào phần ghi chú. D-pad chọn tên, A xác nhận, B quay lại, LB/RB/R3 đổi sổ,
+Back mở bản đồ rồi đặt mốc, X chia đồ, Start mở cài đặt. Chuyển bàn phím
+giữa bảng và kiểm tra nhãn, lựa chọn, khóa thao tác phía sau. Không đánh dấu
+đạt nếu mới thử tín hiệu mô phỏng.

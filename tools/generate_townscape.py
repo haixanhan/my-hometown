@@ -323,6 +323,52 @@ def street_edge(kind):
     return image
 
 
+def pho_furniture():
+    # Two tiles per table and six for the counter. Keep collision in the atlas
+    # so that streamed terrain, Continue and the courier share the same route.
+    im = Image.new("RGBA", (256, 32))
+    d = ImageDraw.Draw(im)
+    edge = "#493835"
+    d.ellipse((0, 19, 63, 31), SHADOW)
+    for x, color in [(10, "#dc4935"), (32, "#25848d"), (54, "#dc4935")]:
+        for k in (-5, 5):
+            d.line((x+k, 9, x+k*1.4, 19), edge, 3)
+            d.line((x+k, 9, x+k*1.4, 19), color)
+        d.rounded_rectangle((x-8, 3, x+8, 11), 2, color, edge)
+        d.line((x-6, 5, x+6, 5), "#ffd3a4")
+        d.line((x-2, 7, x+2, 7), edge)
+    for x in (5, 58):
+        d.rectangle((x-1, 19, x+2, 30), "#698284", edge)
+        d.line((x, 22, x, 28), "#f3e5bf")
+    d.rectangle((0, 12, 63, 24), "#687980", edge)
+    d.rectangle((1, 11, 62, 21), "#c1ceca", edge)
+    d.line((3, 12, 60, 12), "#fff9dc")
+    d.line((3, 22, 60, 22), "#a4aca3")
+    for x in (4, 17, 20, 38, 42, 54):
+        d.line((x, 19, x+5, 14), "#e0e4d5")
+    # Side bin, chilli sauce, garlic vinegar, napkins and chopsticks.
+    d.rectangle((12, 25, 19, 30), "#9e412f", edge)
+    d.line((13, 26, 18, 26), "#ef8851")
+    d.rectangle((18, 10, 23, 15), "#8f5133", edge)
+    for x in (19, 21, 23):
+        d.line((x, 11, x-1, 5+x%3), edge)
+        d.point((x, 10), "#ffcb7b")
+    d.rectangle((40, 9, 43, 15), "#dd432b", edge)
+    d.rectangle((41, 7, 42, 9), "#ffc859")
+    d.rectangle((44, 11, 48, 15), "#f3d696", edge)
+    d.line((45, 11, 47, 11), "#e75938")
+    d.rectangle((26, 19, 33, 22), "#518d83", edge)
+    d.line((28, 19, 30, 17, 32, 19), "#fffae4")
+    d.rectangle((64, 0, 255, 31), "#62352c", edge)
+    for x in range(67, 255, 8):
+        d.rectangle((x, 1, x+4, 29), "#905036")
+        d.line((x, 3, x, 26), "#bd7345")
+    for y in (2, 26):
+        d.rectangle((64, y, 255, y+3), "#64342d", edge)
+        d.line((65, y, 254, y), "#f1bb74")
+    return im
+
+
 def write_townscape_atlas(path):
     atlas = Image.new("RGBA", (384, 288))
     for family in range(len(MATERIALS)):
@@ -331,6 +377,7 @@ def write_townscape_atlas(path):
                                                         (family * 3 + variant) // 12 * 32))
     for edge in range(4):
         atlas.paste(road_join(edge), (edge * 32, 64))
+    atlas.paste(pho_furniture(), (128, 64))
     for index, colors in enumerate((("#6c9170", "#d3be88"), ("#c97757", "#eed3a0"), ("#5f8b90", "#d5c7ac"))):
         atlas.paste(canopy(*colors), (index * 96, 96))
     for index, kind in enumerate(PROPS):
@@ -353,6 +400,10 @@ def townscape_tileset_lines():
         lines.extend((f"{x}:{y}/0 = 0", f'{x}:{y}/0/custom_data_0 = "{MATERIALS[index // 3][4]}"'))
     for x in range(4):
         lines.extend((f"{x}:2/0 = 0", f'{x}:2/0/custom_data_0 = "road"'))
+    for x in range(4, 12):
+        footprint = "PackedVector2Array(-16, -11, 16, -11, 16, 10, -16, 10)" if x < 6 else WALL
+        lines.extend((f"{x}:2/0 = 0", f"{x}:2/0/y_sort_origin = 10",
+                      f"{x}:2/0/physics_layer_0/polygon_0/points = {footprint}"))
     for x in range(9):
         lines.append(f"{x}:3/0 = 0")
     for index, kind in enumerate(PROPS):

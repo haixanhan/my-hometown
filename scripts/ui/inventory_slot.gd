@@ -2,6 +2,9 @@ class_name InventorySlot
 extends Control
 
 signal slot_clicked
+signal stack_dropped(source: int, destination: int, split: bool)
+
+var storage_index := -1
 
 @onready var item_icon: Control = $ItemIcon
 @onready var icon_texture: TextureRect = $ItemIcon/IconTexture
@@ -13,6 +16,7 @@ signal slot_clicked
 
 var item_id: String = ""
 var item_quantity: int = 0
+var _transfer_mark := Label.new()
 var _warned_icon_paths: Dictionary[String, bool] = {}
 
 
@@ -22,6 +26,14 @@ func _ready() -> void:
 	$Background.theme_type_variation = &"SlotPaper"
 	selection_border.remove_theme_stylebox_override("panel")
 	selection_border.theme_type_variation = &"SlotSelected"
+	if storage_index >= 0:
+		var rim := StyleBoxFlat.new()
+		rim.draw_center = false
+		rim.set_border_width_all(2)
+		rim.border_color = Color("#fff1a2")
+		rim.set_corner_radius_all(3)
+		rim.anti_aliasing = false
+		selection_border.add_theme_stylebox_override("panel", rim)
 	item_icon.position = Vector2(3, 3)
 	item_icon.size = Vector2(24, 24)
 	slot_number_label.position = Vector2(4, 2)
@@ -34,6 +46,13 @@ func _ready() -> void:
 	quantity_label.add_theme_font_size_override("font_size", 10)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_transfer_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_transfer_mark.position = Vector2(17, 0)
+	_transfer_mark.add_theme_font_size_override("font_size", 13)
+	_transfer_mark.add_theme_color_override("font_outline_color", Color("#261d24"))
+	_transfer_mark.add_theme_constant_override("outline_size", 4)
+	_transfer_mark.hide()
+	add_child(_transfer_mark)
 	_clear_slot()
 
 
@@ -42,6 +61,10 @@ func _gui_input(event: InputEvent) -> void:
 		return
 
 	var mouse_event: InputEventMouseButton = event as InputEventMouseButton
+	if mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_RIGHT and storage_index >= 0 and item_quantity > 1:
+		force_drag(_payload(true), _preview())
+		accept_event()
+		return
 	if mouse_event.button_index != MOUSE_BUTTON_LEFT or not mouse_event.pressed:
 		return
 
@@ -49,6 +72,67 @@ func _gui_input(event: InputEvent) -> void:
 		grab_focus()
 	slot_clicked.emit()
 	accept_event()
+
+
+func _payload(split: bool) -> Dictionary:
+	return {"source": storage_index, "split": split, "item": item_id}
+
+
+func _preview() -> Control:
+	var preview := TextureRect.new()
+	preview.texture = icon_texture.texture
+	preview.texture_filter = TEXTURE_FILTER_NEAREST
+	preview.modulate.a = 0.9
+	return preview
+
+
+func _get_drag_data(_at: Vector2) -> Variant:
+	if storage_index < 0 or item_id.is_empty():
+		return null
+	set_drag_preview(_preview())
+	return _payload(false)
+
+
+func _can_drop_data(_at: Vector2, data: Variant) -> bool:
+	return storage_index >= 0 and data is Dictionary and data.has_all(["source", "split", "item"]) and data.source != storage_index and _can_receive(data.item, data.split)
+
+
+func _can_receive(source_item: String, split: bool) -> bool:
+	if item_id.is_empty():
+		return true
+	if item_id != source_item:
+		return not split
+	return item_quantity < int(preload("res://scripts/item_database.gd").get_definition(item_id).get("max_stack", 1))
+
+
+func _notification(what: int) -> void:
+	if storage_index < 0 or not is_node_ready():
+		return
+	if what == NOTIFICATION_DRAG_BEGIN:
+		var data: Variant = get_viewport().gui_get_drag_data()
+		if data is Dictionary and data.has_all(["source", "split", "item"]):
+			mark_transfer(data.source, data.split)
+	elif what == NOTIFICATION_DRAG_END:
+		mark_transfer(-1, false)
+
+
+func mark_transfer(source: int, split: bool) -> void:
+	_transfer_mark.hide()
+	if source < 0 or source >= InventoryManager.slots.size():
+		return
+	if storage_index == source:
+		_transfer_mark.text = "↗"
+		_transfer_mark.add_theme_color_override("font_color", Color("#ffed91"))
+	elif not _can_receive(InventoryManager.slots[source].get("item_id", ""), split):
+		_transfer_mark.text = "×"
+		_transfer_mark.add_theme_color_override("font_color", Color("#ff9385"))
+	else:
+		return
+	_transfer_mark.show()
+
+
+func _drop_data(_at: Vector2, data: Variant) -> void:
+	stack_dropped.emit(data.source, storage_index, data.split)
 
 
 func set_slot_data(
@@ -73,6 +157,7 @@ func set_slot_data(
 
 func set_selected(is_selected: bool) -> void:
 	$Background.theme_type_variation = &"SlotActive" if is_selected else &"SlotPaper"
+	$Background.modulate = Color("#728887") if storage_index >= 0 and item_id.is_empty() and not is_selected else Color.WHITE
 	selection_border.visible = is_selected
 
 

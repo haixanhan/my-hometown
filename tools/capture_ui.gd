@@ -57,17 +57,24 @@ func _run() -> void:
 	await _key(KEY_3)
 	_check(game.screen_ui.get_selected_hotbar_index() == 2, "hotbar keyboard")
 	await _shot("items")
+	await _key(KEY_E)
+	await create_timer(0.6).timeout
 	await _key(KEY_I)
 	await _shot("inventory", true)
 	await _key(KEY_ESCAPE)
 	await _pad(JOY_BUTTON_Y)
 	_check(game.screen_ui.is_inventory_open(), "Y opens inventory")
 	await _pad(JOY_BUTTON_DPAD_RIGHT)
-	_check(game.screen_ui.get_selected_item_id() == "nuoc_mia", "D-pad selects next item")
+	_check(root.gui_get_focus_owner() == game.screen_ui.item_grid.get_child(1), "D-pad selects next item")
 	await _shot("pad", true)
 	await _pad(JOY_BUTTON_B)
 	_check(not game.screen_ui.is_inventory_open(), "B closes inventory")
 	await _shot("pad-hud")
+	var house: Node2D = area.get_node("Interiors").get("_room")
+	game.player.global_position = house.get_node("Exit").global_position
+	await create_timer(0.2).timeout
+	await _key(KEY_E)
+	await create_timer(0.6).timeout
 	for row: Array in [[KEY_J, "journal"], [KEY_K, "notebook"], [KEY_L, "life"], [KEY_M, "map"]]:
 		await _key(row[0])
 		_check(game.interaction_manager.is_gameplay_input_locked(), row[1])
@@ -134,6 +141,11 @@ func _check_controls(game: Node) -> void:
 	click.button_index = MOUSE_BUTTON_LEFT
 	await _tap(click)
 	_check(game.screen_ui.get_selected_hotbar_index() == 0, "mouse selects hotbar slot")
+	await create_timer(1.6).timeout
+	_check(await game.area_manager.teleport_player(Vector2(112, 547)), "home for 2x inventory")
+	await create_timer(0.25).timeout
+	await _key(KEY_E)
+	await create_timer(0.6).timeout
 	root.size = Vector2i(1280, 720)
 	await create_timer(0.25).timeout
 	_check(root.get_visible_rect().size == Vector2(640, 360), "2x native viewport")

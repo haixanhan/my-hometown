@@ -4,9 +4,8 @@ const SPRITES: Texture2D = preload("res://assets/characters/street_life.png")
 const VISITOR_SPRITES: Texture2D = preload("res://assets/characters/residents/visitors.png")
 const TOWN_TRAFFIC: Texture2D = preload("res://assets/characters/town_traffic.png")
 const LIVESTOCK: Texture2D = preload("res://assets/characters/suburb_livestock.png")
-const INSECT_SPRITES: Texture2D = preload("res://assets/characters/field_insects.png")
-const INSECT_FRAME := Vector2i(12, 8)
-const INSECT_SPEED := 18.0
+const FIELD_WILDLIFE = preload("res://scripts/field_wildlife.gd")
+const GARDEN_FLOCKS = preload("res://scripts/garden_flocks.gd")
 const LIVESTOCK_FRAME := Vector2i(64, 48)
 const LIVESTOCK_ROWS := {&"buffalo": 0, &"cow": 2}
 const TRAFFIC_FRAME := Vector2i(64, 56)
@@ -58,15 +57,6 @@ class Visitor:
 	var sprite: Sprite2D
 
 
-class Insect:
-	var position: Vector2
-	var velocity: Vector2
-	var kind: int  # 0=butterfly, 1=dragonfly
-	var frame_time: float = 0.0
-	var life: float
-	var sprite: Sprite2D
-
-
 var _rng := RandomNumberGenerator.new()
 var _player: Node2D
 var _terrain: Node
@@ -74,7 +64,10 @@ var _clock: Node
 var _weather: Node
 var _actors: Array[RouteActor] = []
 var _visitors: Array[Visitor] = []
-var _insects: Array[Insect] = []
+var _wildlife := FIELD_WILDLIFE.new()
+var _crowd := preload("res://scripts/pedestrian_manager.gd").new()
+var play := preload("res://scripts/street_play.gd").new()
+var _flocks := GARDEN_FLOCKS.new()
 var _bird_spots: Array[Vector2] = []
 var _lanes: Array = []
 var _bird_wait: float = 4.0
@@ -86,14 +79,19 @@ var _time_rate: float = 1.0
 var _time_limit: int = TRAFFIC_LIMIT
 var _traffic_limit: int = TRAFFIC_LIMIT
 var _traffic_speed: float = 1.0
+var comedy: Node
 
 
-func rebuild(layout: Dictionary, player: Node2D, terrain: Node, clock: Node, weather: Node) -> void:
-	for insect: Insect in _insects:
-		if insect.sprite != null:
-			remove_child(insect.sprite)
-			insect.sprite.queue_free()
-	_insects.clear()
+func rebuild(
+	layout: Dictionary, player: Node2D, terrain: Node, clock: Node, weather: Node,
+	world: RefCounted, layers: Dictionary
+) -> void:
+	if not _wildlife.is_inside_tree():
+		add_child(_wildlife)
+	_wildlife.configure(world, layers)
+	if not _flocks.is_inside_tree():
+		add_child(_flocks)
+	_flocks.configure(world, layers)
 	for actor: RouteActor in _actors:
 		_release_sprite(actor)
 	_actors.clear()
@@ -109,13 +107,6 @@ func rebuild(layout: Dictionary, player: Node2D, terrain: Node, clock: Node, wea
 	_traffic_wait = _rng.randf_range(3.0, 6.0)
 	for point: Array in layout.get("perches", []):
 		_bird_spots.append(_point(point))
-	for point: Array in layout.get("insects", []):
-		var insect := Insect.new()
-		insect.position = _point(point)
-		insect.kind = _rng.randi_range(0, 1)
-		insect.velocity = Vector2(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-0.5, 0.5)).normalized() * INSECT_SPEED
-		insect.life = _rng.randf_range(8.0, 16.0)
-		_insects.append(insect)
 	for pet: Dictionary in layout.get("pets", []):
 		var route: Array[Vector2] = []
 		for point: Array in pet["route"]:
@@ -131,6 +122,12 @@ func rebuild(layout: Dictionary, player: Node2D, terrain: Node, clock: Node, wea
 	for route: Array[Vector2] in layout.get("vendors", []):
 		_spawn(&"vendor", route, CITY_ROWS[&"vendor"], _rng.randf_range(22.0, 32.0), &"vendor")
 	_configure_visitors(layout["visitors"])
+	if not _crowd.is_inside_tree():
+		add_child(_crowd)
+	_crowd.setup(self,world)
+	if not play.is_inside_tree():
+		add_child(play)
+	play.setup(self,world)
 
 
 func _process(delta: float) -> void:
@@ -169,47 +166,11 @@ func _process(delta: float) -> void:
 		else:
 			_release_sprite(actor)
 
-	# Update insects
-	var near_rect: Rect2 = _terrain.entity_view()
-	for index in range(_insects.size() - 1, -1, -1):
-		var insect: Insect = _insects[index]
-		insect.life -= delta
-		if insect.life <= 0.0:
-			if insect.sprite != null:
-				remove_child(insect.sprite)
-				insect.sprite.queue_free()
-			_insects.remove_at(index)
-			continue
-		# Wander
-		insect.velocity += Vector2(_rng.randf_range(-5.0, 5.0), _rng.randf_range(-3.0, 3.0)) * delta
-		var spd: float = insect.velocity.length()
-		if spd > INSECT_SPEED * 1.5:
-			insect.velocity = insect.velocity.normalized() * INSECT_SPEED * 1.5
-		elif spd < INSECT_SPEED * 0.5:
-			insect.velocity = insect.velocity.normalized() * INSECT_SPEED * 0.5
-		insect.position += insect.velocity * delta
-		insect.frame_time += delta * (6.0 if insect.kind == 0 else 10.0)
-		# Draw if near
-		if near_rect.grow(60.0).has_point(insect.position):
-			if insect.sprite == null:
-				var sprite := Sprite2D.new()
-				sprite.texture = INSECT_SPRITES
-				sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-				sprite.region_enabled = true
-				sprite.region_filter_clip_enabled = true
-				sprite.z_index = 2
-				sprite.scale = Vector2(1.0, 1.0)
-				add_child(sprite)
-				insect.sprite = sprite
-			insect.sprite.global_position = insect.position
-			var frame: int = int(insect.frame_time) % 2
-			var col: int = frame + (insect.kind * 2)
-			insect.sprite.region_rect = Rect2(col * INSECT_FRAME.x, insect.kind * INSECT_FRAME.y, INSECT_FRAME.x, INSECT_FRAME.y)
-		else:
-			if insect.sprite != null:
-				remove_child(insect.sprite)
-				insect.sprite.queue_free()
-				insect.sprite = null
+	_wildlife.advance(delta, minute, rain, _player.global_position)
+	_crowd.advance(delta,minute,rain)
+	play.advance(delta,rain)
+	_flocks.advance(delta, minute, rain, _player.global_position)
+	if minute >= 360 and minute < 1140 and rain < 0.65:
 		_bird_wait -= delta
 		if _bird_wait <= 0.0 and not _bird_spots.is_empty():
 			_spawn_birds()
@@ -381,6 +342,10 @@ func _simulation_step(actor: RouteActor, delta: float, near: bool, medium: bool)
 
 
 func _advance(actor: RouteActor, delta: float) -> bool:
+	if comedy!=null and comedy.holds(actor):
+		return true
+	if actor.mode==&"dog" and play.follow(actor,delta):
+		return true
 	var idle: bool = actor.wait > 0.0
 	if idle:
 		actor.wait = maxf(0.0, actor.wait - delta)
@@ -393,6 +358,11 @@ func _advance(actor: RouteActor, delta: float) -> bool:
 	if absf(travel.x) > 0.5:
 		actor.facing_left = travel.x < 0.0
 	var distance: float = actor.speed * delta
+	if comedy!=null and comedy.pack.phase=="run":
+		if actor==comedy.pack.bike:
+			distance *= 1.12
+		elif actor==comedy.pack.cat:
+			distance = 116*delta
 	if actor.kind == &"vehicle":
 		_update_vehicle_facing(actor, travel)
 		distance = _traffic_travel(actor, target, distance * _traffic_speed)
@@ -444,7 +414,7 @@ func _traffic_travel(actor: RouteActor, target: Vector2, distance: float) -> flo
 		if absf(offset.cross(direction)) < 15.0 and gap > 0.0:
 			var clearance: float = _vehicle_gap(actor.mode, other.mode)
 			travel = minf(travel, minf(distance * smoothstep(clearance, clearance + 44.0, gap), maxf(0.0, gap - clearance)))
-	return travel
+	return travel * _crowd.traffic_factor(position,direction,stop_at)
 
 
 func _update_vehicle_facing(actor: RouteActor, travel: Vector2) -> void:
@@ -497,6 +467,8 @@ func _draw_actor(actor: RouteActor) -> void:
 	if actor.sprite == null:
 		var sprite := Sprite2D.new()
 		sprite.texture = LIVESTOCK if livestock else (TOWN_TRAFFIC if city_atlas else SPRITES)
+		if actor.id=="guest_turn":
+			sprite.texture = preload("res://assets/characters/guest_scooter.png")
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sprite.region_enabled = true
 		sprite.region_filter_clip_enabled = true
@@ -509,6 +481,8 @@ func _draw_actor(actor: RouteActor) -> void:
 	actor.sprite.flip_h = actor.facing_left
 	var frame_x: int = int(actor.animation_time) % FRAME_COUNT
 	var frame_y: int = actor.row + int(actor.wait > 0.0 and not city_atlas)
+	if actor.id=="guest_turn":
+		frame_y = actor.row-6
 	actor.sprite.region_rect = Rect2(Vector2(cell.x * frame_x, cell.y * frame_y), Vector2(cell))
 	if actor.kind == &"vehicle":
 		var near_end: float = minf(actor.position.distance_to(actor.route[0]), actor.position.distance_to(actor.route[-1]))
@@ -525,7 +499,10 @@ func _release_sprite(actor: RouteActor) -> void:
 
 func status_counts() -> Dictionary:
 	var counts: Dictionary = {"vehicles": 0, "near_vehicles": 0, "near_animals": 0,
-		"traffic_limit": _traffic_limit, "near_visitors": 0, "near_vendors": 0}
+		"traffic_limit": _traffic_limit, "near_visitors": 0, "near_vendors": 0,
+		"walkers": 0, "wildlife": _wildlife._animals.size(), "talk": int(_crowd.chatter.visible)}
+	for person in _crowd.pool:
+		counts.walkers += int(person.visible)
 	for visitor: Visitor in _visitors:
 		counts["near_visitors"] += int(visitor.sprite != null)
 	for actor: RouteActor in _actors:

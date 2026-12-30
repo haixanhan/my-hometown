@@ -91,8 +91,10 @@ func _run() -> void:
 	var ambient: RefCounted = life.get("_actors")[0]
 	player.position = Vector2(1430, 255)
 	cat.position = Vector2(1393, 255)
+	# Sprint to exercise the cat's running animation in both directions.
+	_shift(true)
 	Input.action_press("ui_right")
-	await create_timer(0.85).timeout
+	await create_timer(145.0 / player.get_script().SPRINT_SPEED).timeout
 	_check(cat.get_node("AnimatedSprite2D").animation == &"run_e", "cat runs east with player")
 	Input.action_release("ui_right")
 	await create_timer(0.6).timeout
@@ -105,9 +107,10 @@ func _run() -> void:
 	_check(camera.limit_right == bounds.end.x and camera.limit_top == bounds.position.y, "camera bounds remain continuous")
 
 	Input.action_press("ui_left")
-	await create_timer(0.95).timeout
+	await create_timer(145.0 / player.get_script().SPRINT_SPEED).timeout
 	_check(cat.get_node("AnimatedSprite2D").animation == &"run_w", "cat runs west with player")
 	Input.action_release("ui_left")
+	_shift(false)
 	await create_timer(0.45).timeout
 	_check(player.position.x < 1536 and player.position.x > 1300, "walked west across seam")
 	_check(cat.position.x < 1536 and cat.get("is_following"), "cat walked west across seam")
@@ -213,29 +216,36 @@ func _run() -> void:
 	quit(int(_failures > 0))
 
 
+func _shift(pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = KEY_SHIFT
+	event.keycode = KEY_SHIFT
+	event.shift_pressed = pressed
+	event.pressed = pressed
+	Input.parse_input_event(event)
+
+
 func _check_bread(game: Node2D, quests: Node, wallet: Node, inventory: Node) -> void:
 	var lan: Node = game.get_node("NPC_CoLan")
 	var customer: Node = game.get_node("NPC_KhachHang")
 	var item_db: GDScript = load("res://scripts/item_database.gd")
 	var stack: int = item_db.get_definition("tra_da")["max_stack"]
-	inventory.add_item("tra_da", stack * 27)
+	inventory.add_item("tra_da", stack * 5)
 	lan.start_conversation()
 	_check(bool(game.get_node("UI").get("dialogue_active")), "full inventory dialogue opened")
 	await _close_dialogue(game)
-	_check(quests.get_quest_status(BREAD) == 0 and not inventory.has_item("banh_mi"), "full inventory blocks bread quest without mutation")
+	_check(quests.get_quest_status(BREAD) == ACTIVE and inventory.has_item("banh_mi"), "bread has separate quest storage even with a full hotbar")
 	var shop: Control = game.get_node("UI/ScreenUI/ShopWindow")
-	wallet.restore_balance(5000)
+	wallet.restore_balance(15000)
 	shop.open_shop()
-	_check(not shop.purchase_item("nuoc_mia") and wallet.get_balance() == 5000, "full inventory purchase leaves balance intact")
+	_check(not shop.purchase_item("nuoc_mia") and wallet.get_balance() == 15000, "full inventory purchase leaves balance intact")
 	shop.close_shop()
 	wallet.restore_balance(0)
-	inventory.clear_inventory()
-	lan.start_conversation()
-	await _close_dialogue(game)
+	inventory.remove_item("tra_da", stack * 5)
 	_check(quests.get_quest_status(BREAD) == ACTIVE and inventory.has_item("banh_mi"), "bread issued")
 	customer.start_conversation()
 	await _close_dialogue(game)
-	_check(quests.get_quest_status(BREAD) == READY and not inventory.has_item("banh_mi"), "bread delivered")
+	_check(quests.get_quest_status(BREAD) == COMPLETED and wallet.get_balance()==20000 and not inventory.has_item("banh_mi"), "customer pays on delivery")
 	lan.start_conversation()
 	await _close_dialogue(game)
 	_check(quests.get_quest_status(BREAD) == COMPLETED and wallet.get_balance() == 20000, "bread paid")

@@ -74,7 +74,8 @@ func _process(delta: float) -> void:
 		fly.position += Vector2.from_angle(fly.heading) * fly.speed * delta
 		fly.pulse += delta * fly.blink_rate
 	_spawn_left -= delta
-	if desired > 0.14 and _spawn_left <= 0.0 and _flies.size() < LIMIT:
+	var cap: int = [8,14,LIMIT][AudioManager.density]
+	if desired > 0.14 and _spawn_left <= 0.0 and _flies.size() < cap:
 		_spawn_left = _rng.randf_range(0.38, 1.02) / maxf(desired, 0.36)
 		var nearby: Array[Vector2] = []
 		for anchor: Vector2 in _anchors:
@@ -82,7 +83,7 @@ func _process(delta: float) -> void:
 				nearby.append(anchor)
 		if not nearby.is_empty():
 			var anchor: Vector2 = nearby[_rng.randi_range(0, nearby.size() - 1)]
-			for index in mini(LIMIT - _flies.size(), _rng.randi_range(1, 3)):
+			for index in mini(cap - _flies.size(), _rng.randi_range(1, 3)):
 				_spawn(anchor)
 	queue_redraw()
 

@@ -152,8 +152,8 @@ khi ở gần nhiều vật thể, giữa hai bên tường và giữa các tr�
 - Có 13 điểm khám phá ở cả 9 khu, gồm sân trà đá, sạp chợ, cổng trường,
   đài phun công viên, quầy gửi hàng bến xe và cầu gỗ bờ sông. Nhấn **K**
   để xem ghi chép và chọn **Đặt mốc** để tìm lại địa điểm trên bản đồ.
-- Ghế sân chung hồi tối đa 20 năng lượng sau 10 phút trong game, dùng
-  một lần mỗi ngày. Bàn trà bán trà đá với giá 3.000 đ, giữ khoản tiền
+- Ghế sân chung hồi 2 điểm mỗi giây, dùng chung 20 điểm mỗi ngày
+  với các ghế khác. Bàn trà bán trà đá với giá 3.000 đ, giữ khoản tiền
   ứng mua nước mắm của nhiệm vụ cũ.
 - Lời nhắc **E** và hành động dùng chung bộ chọn mục tiêu. Cửa được ưu
   tiên khi đứng trong vùng vào cửa. Với các điểm còn lại, hệ thống xét

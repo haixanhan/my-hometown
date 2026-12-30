@@ -79,10 +79,10 @@ func _bounds(sprite: AnimatedSprite2D) -> Rect2:
 func _draw() -> void:
 	var screen := get_viewport_rect()
 	var blocked: Array[Rect2] = []
-	for passerby: Sprite2D in get_tree().get_nodes_in_group("marker_occluder"):
+	for passerby: Node2D in get_tree().get_nodes_in_group("marker_occluder"):
 		if passerby.is_visible_in_tree() and passerby.modulate.a > 0.1:
 			# The visitor atlas has wide transparent margins around the face.
-			var face := passerby.get_rect()
+			var face: Rect2 = passerby.get_rect() if passerby is Sprite2D else Rect2(-9,-34,18,34)
 			face.position.x = face.get_center().x - 9
 			face.size.x = 18
 			face.size.y *= 0.65

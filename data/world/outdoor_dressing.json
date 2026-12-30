@@ -27,8 +27,7 @@
     ["mosaic-slate",310,149],
     ["flowers",337,61],
     ["tar",107,243],
-    ["terracotta",1400,473],
-    ["mosaic-slate",1451,538],
+    ["mosaic-slate",1408,596],
     ["drain",1270,614],
     ["leaves",1295,407],
     ["verge",1293,626],
@@ -36,7 +35,7 @@
     ["flowers",1482,386],
     ["flags",1345,442],
     ["tar",1224,512],
-    ["stone-slope",1496,559]
+    ["stone-slope",1496,364]
   ],
   "cho": [
     ["drain",390,273],

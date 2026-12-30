@@ -79,14 +79,18 @@ static func mount_fixtures(details: Dictionary) -> void:
 		if point == Vector2i(-624,1360):
 			sign["position"] = [-592,1342]
 	var lights: Array = details["lights"]
-	for i in lights.size():
+	for i in range(lights.size() - 1, -1, -1):
 		var p := Vector2i(lights[i][0],lights[i][1])
-		if p in [Vector2i(666,199),Vector2i(2682,551),Vector2i(346,199),
+		if p == Vector2i(666,199):
+			p = Vector2i(762,199) # The pole moved east of the junction.
+		if p in [Vector2i(2682,551),Vector2i(346,199),
 				Vector2i(186,615),Vector2i(314,391),Vector2i(560,-283)]:
 			continue
 		var local := Vector2i(posmod(p.x,32),posmod(p.y,32))
 		if local in [Vector2i(26,7), Vector2i(16,5)]:
-			lights[i] = [p.x-local.x+27,p.y-local.y-13]
+			# Slot 48 has the glass at (27, -13) relative to the cell corner.
+			details["fixtures"].append({"kind": "lamp", "position": Vector2(p-local+Vector2i(27,-13))})
+			lights.remove_at(i)
 
 
 func configure(props: TileMapLayer, streamer: Node, player: CharacterBody2D, weather: Node) -> void:

@@ -75,9 +75,7 @@ func _check_map_input(game: Node2D) -> void:
 	_check(data.get("landmarks").has("player_house") and data.get("landmarks").has("co_hoa_shop"), "both interior entrances are charted")
 
 	screen.open_inventory()
-	await _tap(KEY_M)
-	_check(not map.visible and screen.is_inventory_open() and not radar.visible, "the maps respect the inventory lock")
-	screen.close_inventory()
+	_check(not screen.is_inventory_open() and radar.visible, "outdoor inventory request leaves the radar active")
 	await _tap(KEY_K)
 	_check(not radar.visible and interaction.is_gameplay_input_locked(), "the radar clears under the discovery journal")
 	await _tap(KEY_ESCAPE)

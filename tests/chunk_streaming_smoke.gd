@@ -63,19 +63,20 @@ func _run() -> void:
 	_check(_has_prop_collision(props, tree_point), "tree has a native physics body at spawn")
 
 	_check(await area.teleport_player(Vector2(1090, 255)), "preload west crossing")
-	await _walk(["ui_left"], 0.65)
+	var speed: float = player.get_script().SPEED
+	await _walk(["ui_left"], 90.0 / speed)
 	_check(player.position.x < 1024, "walk west across x=1024")
 	_check(await area.teleport_player(Vector2(1975, 255)), "preload east crossing")
-	await _walk(["ui_right"], 0.65)
+	await _walk(["ui_right"], 90.0 / speed)
 	_check(player.position.x > 2048, "walk east across x=2048")
 	_check(await area.teleport_player(Vector2(1580, 65)), "preload north crossing")
-	await _walk(["ui_up"], 0.45)
+	await _walk(["ui_up"], 75.0 / speed)
 	_check(player.position.y < 0, "walk north into negative chunk row")
-	await _walk(["ui_down"], 0.45)
+	await _walk(["ui_down"], 75.0 / speed)
 	_check(player.position.y > 0, "walk south into chunk row zero")
 	_check(await area.teleport_player(Vector2(1985, 60)), "preload corner crossing")
-	# At 140 px/s a diagonal step covers 99 px/s on each axis. Clear the 63 px gap.
-	await _walk(["ui_up", "ui_right"], 0.70)
+	# A 100 px diagonal clears the 63 px gap on each axis.
+	await _walk(["ui_up", "ui_right"], 100.0 / speed)
 	_check(player.position.x > 2048 and player.position.y < 0, "walk diagonally across a chunk corner")
 
 	_check(await area.teleport_player(EAST), "preload and teleport east")

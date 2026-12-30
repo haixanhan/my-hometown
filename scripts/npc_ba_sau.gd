@@ -118,11 +118,19 @@ func complete_quest() -> void:
 		push_warning("Could not grant fish-sauce quest reward.")
 		return
 
+	var life: Node = get_parent().player.life_rpg
+	life.state.humor["sauce"] = life._clock.get_day()
 	WalletManager.add_money(reward)
 	var lines: Array[String] = [
 		"Đúng chai nước mắm bà cần rồi. Cảm ơn cháu nhé!",
-		"Bà gửi cháu " + WalletManager.format_vnd(reward) + " tiền công."
+		"Bà gửi cháu " + WalletManager.format_vnd(reward) + " tiền công.",
+		"Bà cho cháu phiếu giao hàng. Mỗi ngày đặt một đơn ở tiệm Cô Hoa hoặc quán phở Bác Năm nhé.",
+		"Phiếu ở thanh đồ của cháu rồi." if InventoryManager.has_item(InventoryManager.TICKET) else "Đồ mang theo đầy rồi, bà để phiếu ở nhà cho cháu nhé."
 	]
+	var from_shop: bool = "market_list" in QuestManager.story.notes
+	QuestManager.story.remember("market_list")
+	QuestManager.story.finish("market_list")
+	lines.append("Cô Hoa ghi trên giấy rồi đó, cháu xem bảng ở cổng chợ nhé!" if from_shop else "Ở chợ cần người phụ, cháu ghé bảng phân việc ngay cổng nhé!")
 	dialogue_manager.start_dialogue("Bà Sáu", lines)
 
 
