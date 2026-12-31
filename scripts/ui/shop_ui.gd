@@ -34,7 +34,7 @@ func _ready() -> void:
 
 
 func _update_hint(gamepad: bool) -> void:
-	_close_button.text = "Đóng  ·  B" if gamepad else "Đóng  ·  Esc"
+	_close_button.text = "Đóng  ·  "+PadControls.label(1) if gamepad else "Đóng  ·  Esc"
 
 
 func _unhandled_input(event: InputEvent) -> void:

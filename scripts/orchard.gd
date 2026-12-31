@@ -66,6 +66,7 @@ func collect(tree: SITE) -> void:
 		apply_fine(randi_range(1, 100))
 	life._commit("Đã hái 1 quả %s · +5 NL khi ăn." % SITE.FRUIT[tree.kind])
 	if caught:
+		PadControls.pulse(1.0,0.3)
 		life._open_panel("caught")
 
 

@@ -22,8 +22,7 @@ func _ready() -> void:
 		add_child(source)
 		voices.append(source)
 	# Short, non-musical impacts. Each row contains resonance, decay and noise mix.
-	if ResourceLoader.exists("res://assets/audio/sfx/footstep.ogg"):
-		sounds["paw"] = load("res://assets/audio/sfx/footstep.ogg")
+	sounds["paw"] = impact("paw")
 	var presets := {"bell":[2120,7,0.04],"knock":[165,29,0.25],"ball":[91,22,0.16],
 		"can":[1250,17,0.35],"leaves":[780,13,0.93],"water":[440,15,0.55],
 		"rope":[640,14,0.18],"rain":[120,9,0.85],"wings":[80,10,0.65],"dog":[275,11,0.23],
@@ -45,6 +44,39 @@ func _ready() -> void:
 		stream.mix_rate = 11025
 		stream.data = pcm
 		sounds[id] = stream
+
+
+static func impact(kind: String) -> AudioStreamWAV:
+	var sample := AudioStreamWAV.new()
+	sample.format = AudioStreamWAV.FORMAT_16_BITS
+	sample.mix_rate = 22050
+	var noise := RandomNumberGenerator.new()
+	noise.seed = 327
+	var frames := 3308 if kind == "paw" else 17640
+	var pcm := PackedByteArray()
+	pcm.resize(frames * 2)
+	var low := 0.0
+	for i in frames:
+		var t := float(i) / sample.mix_rate
+		var n := noise.randf_range(-1.0, 1.0)
+		low = lerpf(low, n, 0.075)
+		var value := 0.0
+		match kind:
+			"paw":
+				value = (0.42 * sin(TAU * 186 * t) + low) * exp(-48 * t)
+				value += 0.25 * n * exp(-350 * absf(t - 0.016))
+			"drum":
+				var phase := TAU * (96 * t + 0.65 * (1 - exp(-55 * t)))
+				value = (0.55 * sin(phase) + 0.2 * sin(phase * 1.58)) * exp(-12 * t)
+				value += 0.34 * n * exp(-125 * t)
+			"burst":
+				value = 1.6 * low * exp(-6 * t) + 0.32 * n * exp(-40 * t)
+				if t > 0.08 and noise.randf() < 0.014:
+					value += n * 0.34 * exp(-3 * t)
+		var envelope := minf(1, i / 26.0) * minf(1, (frames - i) / 320.0)
+		pcm.encode_s16(i * 2, roundi(clampf(value, -1, 1) * envelope * 27000))
+	sample.data = pcm
+	return sample
 
 
 func sound(id: String, point: Vector2, pitch := 1.0) -> void:

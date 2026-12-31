@@ -980,9 +980,9 @@ func _on_state_changed(_id: String) -> void:
 	refresh()
 	_area.refresh_activity_markers()
 	if _id == "story_04" and _life.fishing.unlocked() and not InventoryManager.owns_rod():
-		_life._panel.notify("Chú Bảy có cần câu tặng bạn. Xem sổ sinh hoạt (L).")
+		_life._panel.notify("Chú Bảy có cần câu tặng bạn. Xem sổ sinh hoạt ({life}).")
 	if _id == "story_09" and state.did("restore_yard"):
-		_life._panel.notify("Chú Bảy đang gom cá cho mâm cỗ. Xem sổ sinh hoạt (L).")
+		_life._panel.notify("Chú Bảy đang gom cá cho mâm cỗ. Xem sổ sinh hoạt ({life}).")
 
 
 func _on_festival_changed(_id: String) -> void:

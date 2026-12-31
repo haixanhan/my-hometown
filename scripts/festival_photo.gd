@@ -171,7 +171,7 @@ func _draw() -> void:
 		_label(str(3-int(scene.countdown)),63,32)
 		_label("Tuấn ơi, chạy nhanh lên!",350)
 		return
-	var controls := "D-pad  Căn   LB/RB  Zoom   A  Chụp   B  Chụp nhanh" if pad else "↑ ↓ ← →  Căn   −/+  Zoom   Space  Chụp   Esc  Chụp nhanh"
+	var controls := "D-pad  Căn   %s/%s  Zoom   %s  Chụp   %s  Chụp nhanh" % [PadControls.label(9),PadControls.label(10),PadControls.label(0),PadControls.label(1)] if pad else "↑ ↓ ← →  Căn   −/+  Zoom   Space  Chụp   Esc  Chụp nhanh"
 	_label("%d%%    %s" % [100+zoom_step*2,controls],350,13)
 	if replay:
 		draw_rect(Rect2(180,5,280,24),INK)

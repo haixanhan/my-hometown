@@ -93,6 +93,6 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO)
 	if hint > 0:
 		draw_rect(Rect2(0,330,640,30),Color("#14162ceb"))
-		var keys := "A  Xuất PNG     B  Trở lại" if pad else "P  Xuất PNG     Esc  Trở lại"
+		var keys := "%s  Xuất PNG     %s  Trở lại" % [PadControls.label(0),PadControls.label(1)] if pad else "P  Xuất PNG     Esc  Trở lại"
 		var text := "←  %s  →       %s" % [TITLES[style],keys] if message.is_empty() else message
 		draw_string(ThemeDB.fallback_font,Vector2(8,350),text,HORIZONTAL_ALIGNMENT_CENTER,624,13,Color("#fff4d0"))

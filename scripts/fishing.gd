@@ -82,9 +82,9 @@ func render() -> void:
 			panel.add_action("Ghim Chú Bảy", _guide.bind(false))
 		return
 	if not fish.shown and fish.size() == 0:
-		var tip := "Dùng phím 1–5 ở ô cần tre. Khi phao chìm, nhấn Space. Mỗi lượt tốn 2 năng lượng."
+		var tip := "Dùng {item} để thả cần. Khi phao chìm, nhấn {strike}. Mỗi lượt tốn 2 năng lượng."
 		if not InventoryManager.has_item(InventoryManager.ROD):
-			tip = "Cần tre đang ở nhà. Mở túi bằng I và kéo cần vào thanh đồ trước khi đi."
+			tip = "Cần tre đang ở nhà. Mở túi bằng {bag} và chuyển cần vào thanh đồ trước khi đi."
 		panel.display(title, "Chú Bảy  «Ra đầu cầu gỗ ở Bờ sông, câu được con đầu tiên nhớ đem về khoe chú!»\n" + tip, rod)
 		panel.add_action("Ghim đầu cầu gỗ ở Bờ sông", _guide.bind(true))
 		return

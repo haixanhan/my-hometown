@@ -42,6 +42,8 @@ var _ambience_indoors := false
 var _footstep_player: AudioStreamPlayer
 var _purchase_player: AudioStreamPlayer
 var _footstep_timer: float = 0.0
+var _step_index := 0
+var _music_elapsed := 0.0
 
 
 func _ready() -> void:
@@ -72,6 +74,8 @@ func _ready() -> void:
 	_ambience_players[&"Street"] = _ambience_player
 	for layer: StringName in OUTDOOR_LOOPS:
 		var player := _create_player(String(layer) + "AmbiencePlayer", SFX_BUS)
+		if layer in [&"Rain", &"Riverside"] and AudioServer.get_bus_index(layer) >= 0:
+			player.bus = layer
 		player.stream = _load_optional_stream(OUTDOOR_LOOPS[layer])
 		_set_stream_looping(player.stream)
 		_ambience_players[layer] = player
@@ -81,6 +85,7 @@ func _ready() -> void:
 	set_process(false)
 	_footstep_player.stream = _load_optional_stream(FOOTSTEP_PATH)
 	_purchase_player.stream = _load_optional_stream(PURCHASE_PATH)
+	_purchase_player.volume_db = -5.0
 
 
 func _load_reading_options() -> void:
@@ -168,11 +173,14 @@ func stop_menu_music() -> void:
 
 
 func enter_gameplay() -> void:
+	_music_elapsed = 0.0
 	set_process(true)
 
 
 func exit_gameplay() -> void:
 	set_process(false)
+	_music_player.volume_db = 0.0
+	_footstep_player.stop()
 	for layer: StringName in _ambience_players:
 		_ambience_players[layer].stop()
 		_ambience_levels[layer] = 0.0
@@ -212,11 +220,19 @@ func outdoor_sound_layers() -> int:
 
 
 func _process(delta: float) -> void:
+	# Leave room for the neighbourhood between phrases of the short theme.
+	_music_elapsed += delta
+	var phase := fmod(_music_elapsed, 91.0)
+	var presence := 1.0 - smoothstep(12.0, 17.0, phase) + smoothstep(87.0, 91.0, phase)
+	var music_gain := lerpf(0.075, 0.24, presence) if _ambience_indoors else 0.40 * presence
+	_music_player.volume_linear = move_toward(_music_player.volume_linear, music_gain, delta * 0.45)
 	for layer: StringName in _ambience_players:
 		var player: AudioStreamPlayer = _ambience_players[layer]
 		if player.stream == null:
 			continue
 		var indoors_gain: float = (0.19 if layer == &"Rain" else 0.08) if _ambience_indoors else 1.0
+		if _ambience_indoors and layer == &"Street":
+			indoors_gain = 0.22
 		var target: float = _ambience_targets[layer] * indoors_gain
 		var level: float = move_toward(_ambience_levels[layer], target, delta / AMBIENCE_FADE_SECONDS)
 		_ambience_levels[layer] = level
@@ -228,7 +244,7 @@ func _process(delta: float) -> void:
 			player.stop()
 
 
-func update_footsteps(delta: float, is_moving: bool) -> void:
+func update_footsteps(delta: float, is_moving: bool, sprinting := false) -> void:
 	if _footstep_player.stream == null:
 		return
 	if not is_moving:
@@ -239,8 +255,11 @@ func update_footsteps(delta: float, is_moving: bool) -> void:
 	if _footstep_timer > 0.0:
 		return
 
+	_step_index = (_step_index + 1) % 6
+	_footstep_player.pitch_scale = [0.97, 1.04, 0.94, 1.02, 0.99, 1.06][_step_index] * (1.1 if sprinting else 1.0)
+	_footstep_player.volume_db = (-4.0 if sprinting else -6.0) - (_step_index % 2) * 1.4
 	_footstep_player.play()
-	_footstep_timer = FOOTSTEP_INTERVAL
+	_footstep_timer = 0.24 if sprinting else FOOTSTEP_INTERVAL
 
 
 func play_purchase_sfx() -> void:

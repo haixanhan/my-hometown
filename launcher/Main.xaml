@@ -1,0 +1,46 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Góc phố nhỏ" Width="1160" Height="808" MinWidth="780" MinHeight="540" WindowStartupLocation="CenterScreen" Background="#0E2226" Foreground="#FFF2CF" FontFamily="Segoe UI" FontSize="16" UseLayoutRounding="True">
+<Window.Resources>
+<Style TargetType="Button">
+ <Setter Property="Background" Value="#28474A"/><Setter Property="Foreground" Value="#FFF2CF"/><Setter Property="Padding" Value="14,9"/><Setter Property="Cursor" Value="Hand"/>
+ <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+ <Border x:Name="Frame" BorderThickness="2" BorderBrush="Transparent" CornerRadius="8" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
+ <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+ </Border>
+ <ControlTemplate.Triggers>
+ <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#FFE9B3"/></Trigger>
+ <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="White"/></Trigger>
+ <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Frame" Property="Opacity" Value=".55"/></Trigger>
+ </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+</Style>
+<Style x:Key="Note" TargetType="TextBlock"><Setter Property="Foreground" Value="#BED6CB"/><Setter Property="FontSize" Value="14"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+</Window.Resources>
+<ScrollViewer VerticalScrollBarVisibility="Auto" Background="#0E2226">
+<StackPanel Margin="32,16,32,16" MaxWidth="1350">
+<DockPanel Margin="0,0,0,18">
+<Button Name="Options" DockPanel.Dock="Right" Content="⚙  Quản lý" FontSize="15"/>
+<CheckBox Name="Auto" DockPanel.Dock="Right" IsChecked="True" VerticalAlignment="Center" VerticalContentAlignment="Center" Foreground="#CBE6D7" Margin="0,0,22,0" Content="Tự động cập nhật" FontSize="15"/>
+<Image Name="Logo" Width="40" Height="40" Margin="0,0,13,0" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+<TextBlock Text="Góc phố nhỏ" VerticalAlignment="Center" FontSize="25" FontWeight="Bold"/>
+</DockPanel>
+<Border Background="#163337" CornerRadius="16" BorderThickness="1" BorderBrush="#456064">
+<Grid Height="346">
+<Image Name="Town" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="NearestNeighbor" Margin="190,0,0,0" ClipToBounds="True"/>
+<Border><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#163337" Offset=".32"/><GradientStop Color="#EE163337" Offset=".40"/><GradientStop Color="#00163337" Offset=".72"/></LinearGradientBrush></Border.Background></Border>
+<StackPanel HorizontalAlignment="Left" Margin="32,24" Width="395" VerticalAlignment="Center">
+<TextBlock Foreground="#FFCD76" FontSize="14" FontWeight="Bold" Text="NHẬP VAI ĐỜI THƯỜNG"/>
+<TextBlock Margin="0,5,0,9" FontFamily="Georgia" FontSize="49" FontWeight="Bold" Text="Phố Nhà Mình"/>
+<TextBlock TextWrapping="Wrap" Width="338" HorizontalAlignment="Left" LineHeight="24" Text="Giao bánh mì cho Cô Lan, tìm mèo lạc giúp Bác Tư và đón Trung thu cùng cả xóm."/>
+<StackPanel Orientation="Horizontal" Margin="0,23,0,0">
+<Button Name="Go" Background="#FFCA70" Foreground="#152E2C" FontSize="18" FontWeight="Bold" Padding="24,11"/>
+<Button Name="Extra" Margin="10,0,0,0" Visibility="Collapsed"/>
+</StackPanel>
+<ProgressBar Name="Bar" Visibility="Collapsed" Margin="0,12,30,0" Height="8" Foreground="#FFCA70" Background="#395859"/>
+<TextBlock Name="Message" Margin="0,12,0,0" Style="{StaticResource Note}" MinHeight="22" AutomationProperties.LiveSetting="Polite"/>
+</StackPanel>
+</Grid></Border>
+<DockPanel Margin="0,18,0,13"><TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource Note}" Text="1 game khả dụng"/><TextBlock FontSize="22" FontWeight="SemiBold" Text="Thư viện game"/></DockPanel>
+<UniformGrid Name="Cards" Columns="5" Rows="1" Margin="-6,0" Height="162"/>
+<DockPanel Margin="0,19,0,0"><TextBlock DockPanel.Dock="Right" Style="{StaticResource Note}" Text="Nguồn tải · GitHub Releases"/><TextBlock Style="{StaticResource Note}" Text="Windows 64-bit   ·   Góc phố nhỏ 1.0"/></DockPanel>
+</StackPanel>
+</ScrollViewer>
+</Window>

@@ -88,26 +88,32 @@ static func choose(region: String, minute: int, rain: bool, roll: int) -> int:
 	return 2 if roll < carp else (1 if roll < carp + snake else 0)
 
 
-func cast() -> void:
-	if phase != "" or life._interaction.is_gameplay_input_locked() or not InventoryManager.has_item(InventoryManager.ROD):
-		return
+func blocked_reason() -> String:
 	var fish: STATE = life.state.fishing
 	if fish.size() >= STATE.LIMIT:
-		life._panel.notify("Giỏ cá đầy. Gặp Chú Bảy để bán cá.")
-		return
+		return "Giỏ cá đầy. Gặp Chú Bảy để bán cá."
 	if life.state.energy < COST:
-		life._panel.notify("Cần 2 năng lượng để câu cá.")
-		return
+		return "Cần 2 năng lượng để câu cá."
 	var region: String = life._area.get_current_area_id()
 	var first := fish.caught == [0, 0, 0]
 	if first and (region != "bo_song" or not PIER_ZONE.has_point(global_position - life._area.region_origin(region))):
-		life._panel.notify("Lần đầu hãy ra đầu cầu gỗ ở Bờ sông. Nhấn L để ghim.")
-		return
+		return "Ra đầu cầu gỗ ở Bờ sông. Nhấn {life} để ghim."
 	var point := water(region)
 	if not point.is_finite() or point.distance_to(global_position) < 20:
-		life._panel.notify("Đứng sát bờ sông hoặc cạnh mương ở Bàu Sen.")
+		return "Đứng sát bờ sông hoặc cạnh mương ở Bàu Sen."
+	return ""
+
+
+func cast() -> void:
+	if phase != "" or life._interaction.is_gameplay_input_locked() or not InventoryManager.has_item(InventoryManager.ROD):
 		return
-	target = to_local(point)
+	var reason := blocked_reason()
+	if not reason.is_empty():
+		life._panel.notify(reason)
+		return
+	var region: String = life._area.get_current_area_id()
+	var first: bool = life.state.fishing.caught == [0,0,0]
+	target = to_local(water(region))
 	var side := "left" if target.x < 0 else "right"
 	life._player.set_facing(side if absf(target.x) > absf(target.y) else ("up" if target.y < 0 else "down"))
 	species = 0 if first else choose(region, life._clock.get_minutes(), life._area.quest_rain_active(), rng.randi_range(0, 99))
@@ -127,6 +133,12 @@ func cast() -> void:
 
 
 func _switch(next: String) -> void:
+	if phase == "pull" or phase == "bite":
+		PadControls.stop()
+	if next == "bite":
+		PadControls.pulse(0.45,0.075,true)
+	elif next == "land":
+		PadControls.pulse(0.65,0.25)
 	phase = next
 	elapsed = 0
 	sprite.visible = phase not in ["wait", "bite", "pull"]
@@ -142,6 +154,7 @@ func _finish() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	PadControls.observe(event)
 	if event.is_echo():
 		return
 	if event.is_action_pressed("ui_cancel"):
@@ -190,6 +203,8 @@ func _process(delta: float) -> void:
 			if elapsed >= WINDOW:
 				_switch("miss")
 		"pull":
+			if floori(elapsed*10) != floori((elapsed-delta)*10):
+				PadControls.pulse(0.18+0.55*tension,0.115)
 			tension += delta * (0.55 if _held else -0.43)
 			if absf(tension - 0.5) <= GREEN:
 				progress += delta

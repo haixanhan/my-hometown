@@ -188,7 +188,7 @@ func display_current_line() -> void:
 
 
 func _refresh_continue_hint() -> void:
-	var key: String = "A" if interaction_manager != null and interaction_manager.using_gamepad else "E"
+	var key: String = PadControls.label(0) if interaction_manager != null and interaction_manager.using_gamepad else "E"
 	if dialogue_text.visible_ratio < 1.0:
 		continue_hint.text = key + "  ·  Hiện hết"
 	elif current_line_index == dialogue_lines.size() - 1:

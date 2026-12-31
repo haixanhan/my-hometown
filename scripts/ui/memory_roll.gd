@@ -21,6 +21,7 @@ var _strip := Control.new()
 var _toggle: Button
 var _restart: Button
 var _pad := false
+var _back: Button
 const VIEW = preload("res://scripts/ui/portrait_view.gd")
 var _view: VIEW
 
@@ -94,8 +95,8 @@ func _controls() -> void:
 		_toggle = _button(buttons, "", _pause)
 		_button(buttons, "↑  Ảnh trước", _step.bind(-1))
 		_button(buttons, "↓  Ảnh sau", _step.bind(1))
-		_restart = _button(buttons, "X  Từ đầu" if _pad else "Home  Từ đầu", _begin)
-	_button(buttons, "B  Đóng" if _pad else "Esc  Đóng", _dismiss)
+		_restart = _button(buttons, PadControls.label(2)+"  Từ đầu" if _pad else "Home  Từ đầu", _begin)
+	_back = _button(buttons, PadControls.label(1)+"  Đóng" if _pad else "Esc  Đóng", _dismiss)
 
 
 func _button(parent: Control, title: String, action: Callable) -> Button:
@@ -136,7 +137,7 @@ func _seek(value: float, autoplay: bool) -> void:
 	offset = clampf(value, 0, limit)
 	playing = autoplay and offset < limit
 	if _toggle:
-		_toggle.text = ("A  " if _pad else "Space  ") + ("Xem lại" if offset == limit else ("Tạm dừng" if playing else "Tiếp tục"))
+		_toggle.text = (PadControls.label(0)+"  " if _pad else "Space  ") + ("Xem lại" if offset == limit else ("Tạm dừng" if playing else "Tiếp tục"))
 		_restart.visible = offset < limit
 	_strip.position.y = -roundf(offset)
 	_load_nearby()
@@ -165,7 +166,7 @@ func _load_picture(page: Dictionary) -> Texture2D:
 					image = decoded
 	if image != null:
 		if page.get("key") == "group_photo":
-			page.note.text = "Y  Xem ảnh và xuất PNG" if _pad else "F  Xem ảnh và xuất PNG"
+			page.note.text = PadControls.label(3)+"  Xem ảnh và xuất PNG" if _pad else "F  Xem ảnh và xuất PNG"
 		return ImageTexture.create_from_image(image)
 	page.note.text = "Minh họa" if page.fallback >= 0 else "Ảnh không còn trên máy"
 	if page.fallback < 0:
@@ -200,6 +201,16 @@ func _advance(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not visible or not event.is_pressed() or event.is_echo():
 		return
+	PadControls.observe(event)
+	if _pad != PadControls.active:
+		_pad = PadControls.active
+		_back.text = PadControls.label(1)+"  Đóng" if _pad else "Esc  Đóng"
+		if _restart:
+			_restart.text = PadControls.label(2)+"  Từ đầu" if _pad else "Home  Từ đầu"
+		for page: Dictionary in pages:
+			if page.get("key") == "group_photo" and page.has("note"):
+				page.note.text = PadControls.label(3)+"  Xem ảnh và xuất PNG" if _pad else "F  Xem ảnh và xuất PNG"
+		_seek(offset,playing)
 	if is_instance_valid(_view):
 		_view.control(event)
 	elif (event is InputEventKey and event.keycode == KEY_F) or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_Y):

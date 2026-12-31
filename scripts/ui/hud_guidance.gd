@@ -1,7 +1,11 @@
 extends Node
 ## Tutorial progress belongs to this playthrough. Observe opened screens, not raw key presses.
 const KEYBOARD := {"move":"WASD  Đi", "sprint":"Shift  Chạy", "interact":"E  Tương tác", "journal":"J  Nhiệm vụ", "collection":"K  Sổ tay", "life":"L  Sinh hoạt", "map":"M  Bản đồ", "bag":"I  Túi ở nhà", "item":"1–5  Dùng đồ"}
-const PAD := {"move":"Cần trái  Đi", "interact":"A  Tương tác", "journal":"LB  Nhiệm vụ", "collection":"RB  Sổ tay", "life":"R3  Sinh hoạt", "map":"Back  Bản đồ", "bag":"Y  Túi ở nhà"}
+func _pad_hints() -> Dictionary:
+	return {"move":"Cần trái  Đi", "sprint":PadControls.key("sprint")+"  Chạy", "interact":PadControls.label(0)+"  Tương tác",
+		"item":"← →  Chọn  ·  "+PadControls.key("use")+"  Dùng đồ", "bag":PadControls.key("bag")+"  Túi ở nhà",
+		"journal":PadControls.key("journal")+"  Nhiệm vụ", "collection":PadControls.key("collection")+"  Sổ tay",
+		"life":PadControls.key("life")+"  Sinh hoạt", "map":PadControls.key("map")+"  Bản đồ"}
 var game: Node
 var manager: Node
 var activities: Node
@@ -34,11 +38,15 @@ func setup(root: Node, quests: Node) -> void:
 
 func _quest(_id: String, status: int) -> void:
 	if status == QuestManager.QuestStatus.COMPLETED:
+		if not _id.is_empty():
+			PadControls.pulse(0.4,0.15)
 		_chapter()
 
 
 func _chapter(_id := "") -> void:
 	var active: Dictionary = QuestManager.story.current()
+	if not _id.is_empty() and _id != active.get("quest",{}).get("id",""):
+		PadControls.pulse(0.4,0.15)
 	if active.is_empty():
 		return
 	var number := int(active.quest.chapter)
@@ -57,7 +65,7 @@ func learn(key: String) -> void:
 	state.learned[key] = int(state.learned.get(key,0))+1
 	if learned(key):
 		if key == "journal":
-			game.quest_hud.quest_title.text = game.quest_hud.quest_title.text.trim_suffix(" · J").trim_suffix(" · LB")
+			game.quest_hud.refresh_quest_display()
 		if panel._strip.visible and not full:
 			if fade:
 				fade.kill()
@@ -77,11 +85,13 @@ func _device(_pad: bool) -> void:
 
 func _refresh() -> void:
 	var hints := PackedStringArray()
-	var keys: Dictionary = PAD if manager.using_gamepad else KEYBOARD
+	var keys: Dictionary = _pad_hints() if manager.using_gamepad else KEYBOARD
 	for key: String in keys:
 		if full or not learned(key):
 			hints.append(keys[key])
 	var strip: Control = panel._strip
+	if manager.using_gamepad:
+		hints.insert(0,"↓  Điều khiển")
 	if hints.is_empty():
 		strip.hide()
 		return

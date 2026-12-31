@@ -52,12 +52,17 @@ func _ready() -> void:
 
 func _update_panel_hints(gamepad: bool) -> void:
 	_navigation.text = shortcut_text(gamepad)
-	_close.text = "Đóng  ·  B" if gamepad else "Đóng  ·  Esc"
+	_close.text = "Đóng  ·  " + (PadControls.label(1) if gamepad else "Esc")
 	_bindings = {
-		"journal": "LB" if gamepad else "J",
-		"map": "Back" if gamepad else "M",
-		"notebook": "RB" if gamepad else "K",
-		"interact": "A" if gamepad else "E",
+		"journal": PadControls.key("journal") if gamepad else "J",
+		"map": PadControls.key("map") if gamepad else "M",
+		"notebook": PadControls.key("collection") if gamepad else "K",
+		"interact": PadControls.label(0) if gamepad else "E",
+		"life": PadControls.key("life") if gamepad else "L",
+		"item": "← → và "+PadControls.key("use") if gamepad else "1–5",
+		"bag": PadControls.key("bag") if gamepad else "I",
+		"sprint": PadControls.key("sprint") if gamepad else "Shift",
+		"strike": PadControls.label(0) if gamepad else "Space",
 	}
 	_description.text = _detail_text.format(_bindings)
 	_update_pages.call_deferred()
@@ -427,7 +432,7 @@ func _update_shortcuts(gamepad: bool, shortcut: Label) -> void:
 
 static func shortcut_text(gamepad: bool) -> String:
 	return (
-		"LB  Nhiệm vụ   RB  Sổ tay   R3  Sinh hoạt"
+		"%s  Nhiệm vụ   %s  Sổ tay   %s  Sinh hoạt" % [PadControls.key("journal"), PadControls.key("collection"), PadControls.key("life")]
 		if gamepad else "J  Nhiệm vụ   K  Sổ tay   L  Sinh hoạt"
 	)
 

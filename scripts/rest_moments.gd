@@ -155,14 +155,14 @@ func _stop_scene() -> void:
 
 func _refresh_hint() -> void:
 	var gamepad: bool = life._interaction.using_gamepad
-	var button := "A" if gamepad else "E"
-	var text := button + " · Đứng dậy"
+	var button := PadControls.label(0) if gamepad else "E"
+	var text := (PadControls.label(1) if gamepad else button) + " · Đứng dậy"
 	if can_pet():
-		text = button + " · Vuốt mèo    " + ("B" if gamepad else "Esc") + " · Đứng dậy"
+		text = button + " · Vuốt mèo    " + (PadControls.label(1) if gamepad else "Esc") + " · Đứng dậy"
 	if _sip > 0:
 		text = DB.get_definition(_drink).display_name + "    " + text
 	elif _drink_slot() >= 0:
-		text += "    " + ("X" if gamepad else str(_drink_slot()+1)) + " · Uống nước"
+		text += "    " + (PadControls.label(2) if gamepad else str(_drink_slot()+1)) + " · Uống nước"
 	if life.action.elapsed < 4 and life.action.recovered > 0:
 		text += "    +%d NL" % life.action.recovered
 	_hint.text = text

@@ -1,5 +1,5 @@
 extends Node2D
-## Visuals only, in yard coordinates. No changes to bodies, schedules or quest time.
+## Yard visuals and synchronized impacts. No changes to bodies, schedules or quest time.
 const SHEET = preload("res://assets/festival/festival.png")
 const VISITORS: Texture2D = preload("res://assets/characters/residents/visitors.png")
 const ATLAS = preload("res://assets/festival/festival.json")
@@ -19,6 +19,8 @@ var march := 0.0
 var blocked := false
 var procession := false
 var beat_period := 0.4
+var _impact: AudioStreamPlayer
+static var _samples: Dictionary = {}
 var afternoon := false
 var clock: Node
 var tuan: Node2D
@@ -137,7 +139,30 @@ func _foot(i: int, clock: float) -> Vector2:
 	return route.sample_baked(float(START[i]) + distance * progress).round()
 
 
+func _play_impact(kind: String, pitch: float) -> void:
+	if not _samples.has(kind):
+		_samples[kind] = preload("res://scripts/street_play_fx.gd").impact(kind)
+	if not is_instance_valid(_impact):
+		_impact = AudioStreamPlayer.new()
+		_impact.bus = &"SFX"
+		_impact.max_polyphony = 3
+		add_child(_impact)
+	if _impact.stream != _samples[kind]:
+		_impact.stream = _samples[kind]
+	_impact.pitch_scale = pitch
+	_impact.volume_db = -10 if kind == "drum" else -8
+	_impact.play()
+
+
 func _process(delta: float) -> void:
+	if phase == "lion_dance" and (time == 0 or floori(time / beat_period) != floori((time + delta) / beat_period)):
+		_play_impact("drum", 1.0 if floori((time + delta) / beat_period) % 2 == 0 else 1.06)
+	if phase == "fireworks":
+		for i in (1 if reduced else 3):
+			var age := fmod(time+i*0.33,3.2)
+			if age < 0.55 and age+delta >= 0.55:
+				PadControls.pulse(0.35,0.10)
+				_play_impact("burst", 0.92 + i * 0.08)
 	if floori(time*5) != floori((time+delta)*5):
 		host.refresh_guests()
 	time += delta

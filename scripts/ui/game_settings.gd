@@ -43,7 +43,8 @@ func configure(screen: Control, interaction: Node, clock: Node) -> void:
 	_sync_actions()
 
 	_shade.color = Color("#0b101a99")
-	_shade.z_index = 80
+	# Notices pause with the world and must stay behind the settings header.
+	_shade.z_index = 100
 	_shade.hide()
 	add_child(_shade)
 	_shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -62,9 +63,18 @@ func configure(screen: Control, interaction: Node, clock: Node) -> void:
 	title.text = "Cài đặt"
 	title.size_flags_horizontal = SIZE_EXPAND_FILL
 	header.add_child(title)
+	var controls := Button.new()
+	controls.name = "Controller"
+	controls.text = "Điều khiển"
+	header.add_child(controls)
+	var open_guide := _guide.bind(controls)
+	if not controls.pressed.is_connected(open_guide):
+		controls.pressed.connect(open_guide)
 	_button(header, Icon.HOME, "Về màn hình chính", _open_confirm)
 	_button(header, Icon.CLOSE, "Tiếp tục chơi", _close)
 	_music = _volume("Music", "Nhạc nền", AudioManager.set_music_volume)
+	_music.focus_neighbor_top = _music.get_path_to(controls)
+	controls.focus_neighbor_bottom = controls.get_path_to(_music)
 	_sfx = _volume("Sfx", "Hiệu ứng", AudioManager.set_sfx_volume)
 	preload("res://scripts/ui/environment_options.gd").insert(_audio,_sfx)
 	_shortcuts.theme_type_variation = &"MutedLabel"
@@ -149,6 +159,8 @@ func _show_modal(confirm: bool) -> void:
 			return
 		_interaction.set_gameplay_input_locked(true)
 		_clock.set_activity_open(true)
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		get_tree().paused = true
 	_audio.visible = not confirm
 	_confirm.visible = confirm
 	_shade.show()
@@ -172,9 +184,16 @@ func _open_confirm() -> void:
 
 
 func _close() -> void:
+	get_tree().paused = false
+	process_mode = Node.PROCESS_MODE_INHERIT
 	_shade.hide()
 	_clock.set_activity_open(false)
 	_interaction.set_gameplay_input_locked(false)
+
+
+func _exit_tree() -> void:
+	if _shade.visible:
+		get_tree().paused = false
 
 
 func _return_home() -> void:
@@ -185,11 +204,17 @@ func _return_home() -> void:
 		_message.text = "Không mở được màn hình chính."
 
 
+func _guide(opener: Control = null) -> void:
+	preload("res://scripts/ui/pad_guide.gd").show_over(self, opener)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
 		return
 	var start: bool = event is InputEventJoypadButton and event.button_index == JOY_BUTTON_START
-	if _shade.visible and (event.is_action_pressed("ui_cancel") or start):
+	if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_DPAD_DOWN and _actions.is_visible_in_tree() and not _interaction.is_gameplay_input_locked() and not _interaction.dialogue_open:
+		_guide()
+	elif _shade.visible and (event.is_action_pressed("ui_cancel") or start):
 		_close()
 	elif _actions.is_visible_in_tree() and (start or (event is InputEventKey and event.is_action_pressed("ui_cancel"))):
 		_open_audio()

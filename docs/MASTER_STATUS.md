@@ -2,6 +2,10 @@
 
 ## EXECUTION STATE
 
+- [Góc phố nhỏ · Launcher Windows](../launcher/README.md) đã cài và mở được D10 trong kiểm thử. Luồng cập nhật đã thử với danh mục mô phỏng. Trang tải dùng launcher beta chưa ký Windows và giữ ZIP D10 dự phòng.
+
+- [Điều khiển bằng tay cầm](ui/CONTROLLER.md) · Nhấn ↓ khi đi trong phố để xem sơ đồ, đổi nút hoặc thử rung. Có biểu tượng [Xbox](screenshots/controller/xbox.png) và [PlayStation](screenshots/controller/playstation.png). Cần thử độ rung và độ nhạy trên thiết bị thật.
+
 - [D10 · Thử nghiệm kín trên Windows](ui/UI_D10.md) · Bản thử có hồ sơ riêng. [Sổ quan sát ngoại tuyến](ui/closed_beta.html) dành cho năm người mới. Chưa duyệt 1.0. Xem [điều kiện phát hành](../RELEASE_READINESS.md).
 
 - [Nhà của bạn](world/INTERIORS.md) có sẵn nội thất cho cả lượt chơi mới và bản lưu cũ. Xem toàn cảnh [ban ngày](screenshots/home/day.png) và [buổi tối](screenshots/home/night.png).

@@ -43,6 +43,9 @@ var drift: Tween
 
 
 func _ready() -> void:
+	if not PadControls.labels_changed.is_connected(_control_hints):
+		PadControls.labels_changed.connect(_control_hints)
+	_control_hints()
 	texture_filter = TEXTURE_FILTER_NEAREST
 	play_intro = get_tree().get_script() == null or OS.get_cmdline_user_args().has("--intro")
 	replay.text = "Xem lại mở đầu"
@@ -102,6 +105,10 @@ func _ready() -> void:
 	_add_marker_setting()
 	_prepare_game()
 	_focus_main_action()
+
+
+func _control_hints() -> void:
+	settings_back_button.text = "Quay lại  ·  " + (PadControls.label(1) if PadControls.active else "Esc")
 
 
 func _quit_game() -> void:
@@ -201,6 +208,17 @@ func _add_marker_setting() -> void:
 	sfx_volume_slider.focus_neighbor_bottom = sfx_volume_slider.get_path_to(options)
 	options.focus_neighbor_top = options.get_path_to(sfx_volume_slider)
 	preload("res://scripts/ui/environment_options.gd").insert(contents,options,settings_back_button)
+	var controls := Button.new()
+	controls.name = "Controller"
+	controls.text = "Điều khiển"
+	row.add_child(controls)
+	options.focus_neighbor_right = options.get_path_to(controls)
+	controls.focus_neighbor_left = controls.get_path_to(options)
+	controls.focus_neighbor_top = controls.get_path_to(sfx_volume_slider)
+	controls.focus_neighbor_bottom = options.focus_neighbor_bottom
+	var guide := preload("res://scripts/ui/pad_guide.gd").show_over.bind(self,controls)
+	if not controls.pressed.is_connected(guide):
+		controls.pressed.connect(guide)
 
 	if get_tree().has_meta(STARTUP_ERROR):
 		get_tree().remove_meta(STARTUP_ERROR)

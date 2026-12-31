@@ -45,6 +45,7 @@ var _refresh_queued: bool = false
 var _selected_hotbar_index: int = 0
 var _selected_inventory_index: int = 0
 var _hotbar_timer := Timer.new()
+var pad_hints := preload("res://scripts/ui/pad_hotbar.gd").new()
 
 
 func _ready() -> void:
@@ -97,7 +98,7 @@ func _ready() -> void:
 	$Hotbar/HotbarBackground.hide()
 	_connect_signal(interaction_manager, &"input_device_changed", _update_hints)
 	_connect_signal(close_button, &"pressed", close_inventory)
-	_update_hints(false)
+	_update_hints(interaction_manager.using_gamepad)
 	inventory_window.hide()
 	_inventory_open = false
 
@@ -146,10 +147,14 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if event.is_echo():
 		return
-	if event.is_action_pressed("toggle_inventory"):
+	PadControls.observe(event)
+	var split_button: bool = event is InputEventJoypadButton and event.button_index == JOY_BUTTON_X
+	if event.is_action_pressed("toggle_inventory") and not (_inventory_open and split_button):
 		if _inventory_open:
 			close_inventory()
-		elif not _is_dialogue_active() and not _is_gameplay_input_locked():
+		elif _is_dialogue_active() or _is_gameplay_input_locked():
+			return
+		else:
 			open_inventory()
 		get_viewport().set_input_as_handled()
 		return
@@ -159,7 +164,7 @@ func _input(event: InputEvent) -> void:
 		elif event is InputEventKey:
 			_update_hints(false)
 		var split: bool = event.is_pressed() and (
-			(event is InputEventJoypadButton and event.button_index == JOY_BUTTON_X)
+			split_button
 			or (event is InputEventKey and event.keycode == KEY_T)
 		)
 		if event.is_action_pressed("ui_cancel"):
@@ -187,7 +192,17 @@ func _input(event: InputEvent) -> void:
 		return
 	if _is_gameplay_input_locked() or _is_dialogue_active() or not event.is_pressed():
 		return
-	if event is InputEventKey:
+	if event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
+		_cycle_carried(1 if event.button_index == JOY_BUTTON_DPAD_RIGHT else -1)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("pad_use"):
+		if get_selected_item_id().is_empty():
+			_cycle_carried(1)
+		else:
+			pad_hints.describe()
+			_use(_selected_hotbar_index)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventKey:
 		var key: int = event.physical_keycode if event.physical_keycode else event.keycode
 		if key >= KEY_1 and key <= KEY_5:
 			_use(key - KEY_1)
@@ -195,6 +210,15 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		select_hotbar_slot(posmod(_selected_hotbar_index + (-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1), HOTBAR_SLOT_COUNT))
 		get_viewport().set_input_as_handled()
+
+
+func _cycle_carried(step: int) -> void:
+	for offset in range(1,HOTBAR_SLOT_COUNT+1):
+		var index := posmod(_selected_hotbar_index+offset*step,HOTBAR_SLOT_COUNT)
+		if not InventoryManager.slots[index].is_empty():
+			select_hotbar_slot(index)
+			pad_hints.describe()
+			return
 
 
 func _use(index: int) -> void:
@@ -345,7 +369,8 @@ func _refresh_inventory() -> void:
 			if not id.is_empty():
 				used += 1
 		for slot in targets:
-			slot.set_slot_data(id, entry.get("quantity", 0), number, item.get("icon_path", ""))
+			var hotkey := "" if interaction_manager.using_gamepad else number
+			slot.set_slot_data(id, entry.get("quantity", 0), hotkey, item.get("icon_path", ""))
 			var spent := id == InventoryManager.TICKET and ticket_used
 			slot.modulate = Color(0.58, 0.58, 0.58) if spent else Color.WHITE
 			slot.tooltip_text = "Đã dùng hôm nay" if spent else item.get("display_name", id)
@@ -377,7 +402,9 @@ func _inspect(index: int) -> void:
 	var id: String = entry.get("item_id", "")
 	var item: Dictionary = ITEM_DATABASE.get_definition(id)
 	item_name_label.text = item.get("display_name", "Ô trống" if id.is_empty() else id)
-	item_description_label.text = item.get("description", "Kéo vật phẩm vào hàng 1–5 để mang theo.")
+	item_description_label.text = item.get("description", "Chuyển vật phẩm vào hàng mang theo.")
+	if interaction_manager.using_gamepad and id == InventoryManager.ROD:
+		item_description_label.text = "Thả câu bằng %s ở mép nước. Nhấn %s khi phao chìm. Tốn 2 năng lượng." % [PadControls.key("use"), PadControls.label(0)]
 	selected_quantity_label.text = "" if entry.is_empty() else "× %d" % entry.quantity
 
 
@@ -405,10 +432,12 @@ func _is_dialogue_active() -> bool:
 
 
 func _update_hints(gamepad: bool) -> void:
-	close_button.text = "Đóng  ·  B" if gamepad else "Đóng  ·  Esc"
+	close_button.text = "Đóng  ·  "+(PadControls.label(1) if gamepad else "Esc")
 	$InventoryWindow/WindowPanel/ControlHint.text = (
-		"A chuyển · X tách đôi" if gamepad else "Enter chuyển · T tách đôi"
+		"%s chuyển · %s tách đôi" % [PadControls.label(0),PadControls.label(2)] if gamepad else "Enter chuyển · T tách đôi"
 	)
+	if _hotbar_slots.size() == HOTBAR_SLOT_COUNT:
+		_refresh_inventory()
 
 
 func _connect_signal(

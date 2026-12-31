@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Góc phố nhỏ · Bản phác thảo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0e2226;color:#fff2cf;font:16px/1.45 "Segoe UI",sans-serif}
+main,nav{width:min(1136px,92%);margin:auto}
+header,footer,nav,.actions,.row{display:flex;align-items:center;gap:16px}
+header{height:84px;border-bottom:1px solid #345054;margin-bottom:26px}
+.logo{width:43px;height:43px}
+strong{font-size:24px;letter-spacing:-.7px}
+.right{margin-left:auto}
+small,footer{font-size:14px;color:#b0c8bf}
+.auto{display:flex;gap:10px;align-items:center}
+.auto:before{content:"✓";font-weight:bold;text-align:center;background:#9ce1ba;color:#163e35;width:20px;height:20px;border-radius:50%}
+.hero{display:flex;position:relative;isolation:isolate;background:#183438;overflow:hidden;border-radius:20px;border:1px solid #436063}
+.scene{position:absolute;inset:0 0 0 auto;width:70%;height:100%;object-fit:cover;image-rendering:pixelated;z-index:-2}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#163337 28%,#163337ec 35%,#16333700 66%);z-index:-1}
+.copy{padding:38px 40px;width:49%;min-height:364px}
+.tag{color:#ffcd76;font-weight:700;font-size:13px;letter-spacing:2px}
+h1{font:700 clamp(40px,4.2vw,60px)/1.14 Georgia,serif;letter-spacing:-2px;margin:14px 0}
+p{max-width:355px;color:#e1e8d8;margin:0 0 26px;line-height:1.55}
+button{font:inherit;cursor:pointer;border:none;color:inherit;background:none}
+button:focus-visible{outline:3px solid white;outline-offset:4px}
+#cta{background:#ffca70;color:#172c2c;font-weight:750;padding:13px 27px;border-radius:9px;box-shadow:0 4px #bb7840;font-size:18px;display:flex;align-items:center;gap:12px}
+#cta:hover{background:#ffdf92}
+#status{display:block;margin-top:15px;color:#d2e2d9}
+progress{accent-color:#ffc86b;width:215px;height:18px}
+h2{font-size:21px;margin:23px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:15px}
+.card{background:#1a3237;border:1px dashed #456064;overflow:hidden;border-radius:12px;padding:0 0 13px;text-align:center;color:#c3d2cd}
+.cover{display:grid;place-items:center;height:96px;margin-bottom:10px;background:repeating-linear-gradient(135deg,#213b40 0 8px,#20383e 8px 16px)}
+.active{border:2px solid #ffcc75;color:#ffe0a4}
+.active .cover{background:center 35%/cover url(../../../assets/ui/menu_neighborhood.png);image-rendering:pixelated}
+.tet .cover{background:linear-gradient(135deg,#583438,#8b443c)}
+.tet svg{height:90px}
+.card small{display:block;margin-top:3px}
+.lock{width:32px;fill:#789196}
+footer{margin:20px 0 26px}
+nav{border-top:1px solid #365154;padding:16px 0;flex-wrap:wrap;gap:9px}
+nav button{font-size:14px;border:1px solid #476265;padding:7px 13px;border-radius:7px}
+nav button[aria-pressed=true]{background:#cee6d8;color:#143536}
+@media(max-width:930px){.copy{width:65%;padding:30px}.grid{gap:8px}.hero:after{background:linear-gradient(90deg,#163337 30%,transparent 95%)}}
+@media(max-width:720px){.grid{grid-template-columns:repeat(2,1fr)}.active{grid-column:span 2}.copy{width:100%;padding:160px 20px 24px}.scene{width:100%;height:230px}.hero:after{background:linear-gradient(0deg,#163337 calc(100% - 226px),transparent calc(100% - 60px))}header{gap:8px}.auto{font-size:12px}strong{font-size:19px}.actions{flex-wrap:wrap}footer{flex-wrap:wrap}}
+</style>
+<svg width="0" height="0" style="position:absolute"><symbol id="lock" viewBox="0 0 32 32"><path fill-rule="evenodd" d="M8 14V7h3V4h10v3h3v7h4v15H4V14zm4 0h8V8h-8zm2 5v5h4v-5z"/></symbol></svg>
+<main>
+<header>
+<svg class="logo" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#f8a357" d="M0 7h2V5h2V3h2V1h4v2h2v2h2v2h2v2H0z"/><path fill="#ffda8d" d="M2 9h12v6H2z"/><path fill="#193539" d="M4 11h3v1H4zm1-1h1v3H5zm5 2h1v1h-1zm1-2h1v1h-1z"/></svg>
+<strong>Góc phố nhỏ</strong><small class="right auto">Tự động cập nhật</small>
+</header>
+<section class="hero">
+<img class="scene" alt="Khu phố Việt trong game" src="../../../assets/ui/menu_neighborhood.png">
+<div class="copy">
+<span class="tag">NHẬP VAI ĐỜI THƯỜNG</span>
+<h1>Phố Nhà Mình</h1>
+<p>Giao bánh mì cho Cô Lan, tìm mèo lạc giúp Bác Tư và đón Trung thu cùng cả xóm.</p>
+<div class="actions"><button id="cta"></button><progress hidden max="100" value="64" aria-label="Tiến độ cập nhật"></progress></div>
+<small id="status" aria-live="polite"></small>
+</div></section>
+<div class="row"><h2>Thư viện game</h2><small class="right">1 game khả dụng</small></div>
+<div class="grid">
+<div class="card active" aria-current="true"><div class="cover"></div><b>Phố Nhà Mình</b><small id="version"></small></div>
+<div class="card tet" aria-disabled="true"><div class="cover">
+<svg viewBox="0 0 120 60" shape-rendering="crispEdges" aria-hidden="true">
+<defs><g id="mai"><path fill="#ffca44" d="M-2-6h4v4h4v4H3v4H0V4h-2v2h-3V2h-2v-4h5z"/><path fill="#df652b" d="M-2-2h4v4h-4z"/></g></defs>
+<path fill="#3e2227" d="M4 52h8v-7h7v-9h7V25h5V14h4v13h7v4H31v9h-7v9h-8v6H4z"/>
+<use href="#mai" x="18" y="35"/><use href="#mai" x="33" y="14"/><use href="#mai" x="41" y="28"/>
+<path fill="#c94732" stroke="#ffb553" stroke-width="2" d="M78 9h22v36H78z"/><path fill="#ffce62" d="M89 16l7 7-7 7-7-7z"/>
+<path fill="#233f30" d="M44 25h39v30H44z"/><path fill="#659b53" d="M44 19h39v29H44z"/><path fill="#427748" d="M47 22h33v23H47z"/>
+<path fill="#ffe392" d="M54 19h3v36h-3zm15 0h3v36h-3zM44 26h39v3H44zm0 12h39v3H44z"/>
+<use href="#mai" x="98" y="42"/><use href="#mai" x="108" y="31"/>
+</svg></div><b>Game Tết</b><small>Coming soon</small></div>
+</div>
+<footer>Windows 64-bit <span class="right">Nguồn tải · GitHub Releases</span></footer>
+</main>
+<nav aria-label="Duyệt thiết kế"><small>BẢN PHÁC THẢO · Chọn trạng thái</small></nav>
+<script>
+const grid=document.querySelector('.grid')
+for(let i=3;i<=5;i++)grid.insertAdjacentHTML('beforeend','<div class="card" aria-disabled="true"><div class="cover"><svg class="lock" aria-hidden="true"><use href="#lock"/></svg></div><b>Game '+String(i).padStart(2,'0')+'</b><small>Coming soon</small></div>')
+const states=[
+ ['Chưa cài','⇩　Cài đặt','D10 · Tải về 46,4 MB','Chưa cài đặt'],
+ ['Đang cập nhật','Tạm dừng','Đang cập nhật · 64%','Đang cập nhật'],
+ ['Sẵn sàng','▶　Chơi ngay','D10 · Đã cập nhật','Đang chọn · D10'],
+ ['Ngoại tuyến','▶　Chơi ngay','D10 · Sẽ kiểm tra khi có mạng','Đã cài · D10'],
+ ['Lỗi cập nhật','Thử lại','Bản tải không hợp lệ. Đã giữ bản D10.','Đã giữ bản cũ'],
+ ['Đang cài','Tạm dừng','Đang cài D10 · 64%','Đang cài đặt']]
+const cta=document.querySelector('#cta'),bar=document.querySelector('progress')
+function show(i){
+ const [,label,msg,version]=states[i]
+ cta.textContent=label
+ document.querySelector('#status').textContent=msg
+ document.querySelector('#version').textContent=version
+ bar.hidden=i!==1&&i!==5
+ document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+ cta.onclick=()=>{
+ if(i===1||i===5){
+ const paused=cta.textContent==='Tạm dừng'
+ cta.textContent=paused?'Tiếp tục':'Tạm dừng'
+ document.querySelector('#status').textContent=paused?'Đã tạm dừng · 64%':msg
+ return
+ }
+ if(i===0||i===4)show(i===0?5:1)
+ else document.querySelector('#status').textContent='Bản phác thảo · Không mở game thật'
+ }
+}
+states.forEach(([name],i)=>{let b=document.createElement('button');b.textContent=name;b.onclick=()=>show(i);document.querySelector('nav').append(b)})
+show(Number(location.hash.slice(1))||0)
+</script></html>

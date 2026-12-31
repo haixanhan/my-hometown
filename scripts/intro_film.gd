@@ -139,7 +139,7 @@ func start(view_only: bool,matched: bool,saved: Dictionary) -> void:
 	field.max_length = 16
 	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	form.add_child(field)
-	_name_hint.text = "←  Chọn tên  →     ·     A xác nhận"
+	_name_hint.text = "←  Chọn tên  →     ·     "+PadControls.label(0)+" xác nhận"
 	_name_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_name_hint.theme_type_variation = &"StatusLabel"
 	_name_hint.hide()
@@ -165,7 +165,9 @@ func start(view_only: bool,matched: bool,saved: Dictionary) -> void:
 		b.hide()
 		answers.append(b)
 	add_child(skip)
-	skip.text = "Bỏ qua  ·  Esc"
+	gamepad = PadControls.active
+	skip.text = "Bỏ qua  ·  " + (PadControls.label(1) if gamepad else "Esc")
+	_name_hint.visible = gamepad
 	skip.position = Vector2(513,9)
 	skip.size = Vector2(114,31)
 	skip.focus_mode = FOCUS_NONE
@@ -178,8 +180,10 @@ func _input(event: InputEvent) -> void:
 	if done:
 		return
 	if event is InputEventJoypadButton or event is InputEventKey:
+		PadControls.observe(event)
+		_name_hint.text = "←  Chọn tên  →     ·     "+PadControls.label(0)+" xác nhận"
 		gamepad = event is InputEventJoypadButton
-		skip.text = "Bỏ qua  ·  B" if gamepad else "Bỏ qua  ·  Esc"
+		skip.text = "Bỏ qua  ·  "+PadControls.label(1) if gamepad else "Bỏ qua  ·  Esc"
 		_name_hint.visible = gamepad
 	if waiting == "name" and event is InputEventJoypadButton and event.pressed:
 		if event.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:

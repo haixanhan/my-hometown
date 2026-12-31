@@ -106,7 +106,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	if mode in ["pick", "herbs", "sit"] and not Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down").is_zero_approx():
+	if mode in ["pick", "herbs", "sit"] and not PadControls.movement().is_zero_approx():
 		_end()
 		return
 	elapsed += delta

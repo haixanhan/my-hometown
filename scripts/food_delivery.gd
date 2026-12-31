@@ -217,7 +217,7 @@ func _process(delta: float) -> void:
 			_facing = (2 if across.x>0 else 1) if absf(across.x)>absf(across.y) else (0 if across.y>0 else 3)
 		if _route.is_empty() and order.remaining <= 0:
 			_arrived = true
-			life._panel.notify("Shipper chờ ngoài cửa." if life._area.is_player_indoors() else "Shipper đã đến! Nhấn E nhận món.")
+			life._panel.notify("Shipper chờ ngoài cửa." if life._area.is_player_indoors() else "Shipper đã đến! Nhấn {interact} nhận món.")
 	life._area.track_courier(global_position)
 	queue_redraw()
 

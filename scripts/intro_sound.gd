@@ -23,10 +23,11 @@ func _ready() -> void:
 		player.bus = &"SFX"
 	score.bus = &"Music"
 	score.stream = preload("res://assets/intro/home.wav")
-	score.volume_db = -8
+	score.volume_db = -4
 	score.pitch_scale = 0.94
 	score.play()
-	voice.volume_db = -1
+	voice.bus = &"Voice" if AudioServer.get_bus_index(&"Voice") >= 0 else &"SFX"
+	voice.volume_db = -3
 	ambience.volume_db = -18
 	effect.volume_db = -10
 	motor.volume_db = -21
@@ -88,7 +89,8 @@ func advance(t: float, special: bool) -> void:
 
 
 func hold(paused: bool) -> void:
-	score.stream_paused = paused
+	for player: AudioStreamPlayer in [score, voice, effect, motor]:
+		player.stream_paused = paused
 
 
 func stop() -> void:

@@ -28,6 +28,7 @@ InventoryManager="*res://scripts/inventory_manager.gd"
 WalletManager="*res://scripts/wallet_manager.gd"
 SaveManager="*res://scripts/save_manager.gd"
 AudioManager="*res://scripts/audio_manager.gd"
+PadControls="*res://scripts/pad_controls.gd"
 
 [display]
 

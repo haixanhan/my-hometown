@@ -171,7 +171,7 @@ func _process(delta: float) -> void:
 	var first := "" if choices.is_empty() else String(choices.keys()[0])
 	if first != last_hint and first != "" and not hinted.has(first):
 		hinted[first] = true
-		think(("[RB] " if host._interaction.using_gamepad else "[K] ") + first,2.6)
+		think(("["+PadControls.key("collection")+"] " if host._interaction.using_gamepad else "[K] ") + first,2.6)
 	last_hint = first
 
 

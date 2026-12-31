@@ -81,6 +81,7 @@ func configure(player: CharacterBody2D, area: Node, clock: Node, interaction: No
 	_player.add_child(action)
 	_player.add_child(fishing)
 	fishing.setup(self)
+	screen.pad_hints.setup(screen,self)
 	delivery.setup(self)
 	_outdoors.add_child(delivery)
 	if not screen.use_requested.is_connected(action.use):
@@ -287,7 +288,7 @@ func _render_panel() -> void:
 
 
 func _render_journal() -> void:
-	var details: String = "Ngày %d  ·  Danh tiếng %d  ·  Năng lượng %d/100\n%s\nChợ phiên ngày 2 mỗi tuần.\n1–5 dùng đồ · I mở túi ở nhà · Giữ Shift để chạy nhanh." % [
+	var details: String = "Ngày %d  ·  Danh tiếng %d  ·  Năng lượng %d/100\n%s\nChợ phiên ngày 2 mỗi tuần.\n{item} dùng đồ · {bag} mở túi ở nhà · Giữ {sprint} để chạy nhanh." % [
 		_clock.get_day(), reputation(), state.energy, _job_summary(),
 	]
 	var gifted := PackedStringArray()

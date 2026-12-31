@@ -26,16 +26,11 @@ func _physics_process(delta: float) -> void:
 		AudioManager.update_footsteps(delta, false)
 		return
 
-	var direction := Input.get_vector(
-		"ui_left",
-		"ui_right",
-		"ui_up",
-		"ui_down"
-	)
+	var direction := PadControls.movement()
 
 	var sprinting: bool = (
 		not direction.is_zero_approx() and life_rpg != null
-		and life_rpg.can_sprint() and Input.is_physical_key_pressed(KEY_SHIFT)
+		and life_rpg.can_sprint() and (Input.is_physical_key_pressed(KEY_SHIFT) or Input.is_action_pressed("pad_run"))
 	)
 	velocity = direction * (SPRINT_SPEED if sprinting else SPEED)
 	if (
@@ -47,7 +42,7 @@ func _physics_process(delta: float) -> void:
 	if sprinting:
 		life_rpg.record_sprint(get_position_delta().length())
 	_update_animation(velocity, sprinting)
-	AudioManager.update_footsteps(delta, not get_real_velocity().is_zero_approx())
+	AudioManager.update_footsteps(delta, not get_real_velocity().is_zero_approx(), sprinting)
 
 
 func _gameplay_input_locked() -> bool:

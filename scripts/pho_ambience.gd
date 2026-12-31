@@ -23,7 +23,11 @@ func _source() -> AudioStreamPlayer2D:
 func _ready() -> void:
 	for sample: AudioStreamWAV in LOOPS:
 		var sound := _source()
-		sound.stream = sample
+		var loop := sample.duplicate() as AudioStreamWAV
+		loop.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		loop.loop_end = roundi(loop.get_length() * loop.mix_rate)
+		sound.stream = loop
+		sound.volume_linear = 0.0
 		loops.append(sound)
 	for i in 3:
 		effects.append(_source())
@@ -31,7 +35,7 @@ func _ready() -> void:
 
 func mix(delta: float, diners: int, rain: bool) -> void:
 	cooldown = maxf(0,cooldown-delta)
-	var gains := [0.21,0.025*diners,0.24 if rain else 0.0]
+	var gains := [0.15, minf(0.32, 0.045 * diners), 0.19 if rain else 0.0]
 	for i in loops.size():
 		var sound := loops[i]
 		var level := move_toward(sound.volume_linear,gains[i],delta*.35)

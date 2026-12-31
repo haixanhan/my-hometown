@@ -1,6 +1,16 @@
 # Chia sẻ Phố Nhà Mình trên Windows
 
-## Đăng bản D10
+Nút tải chính trên [trang giới thiệu](https://haixanhan.github.io/my-hometown/) tải [Góc phố nhỏ 1.0 beta](https://github.com/haixanhan/my-hometown/releases/download/launcher-v1.0-beta/GocPhoNho-Setup.exe). Bộ cài thử nghiệm chưa ký Windows. Chọn Cài đặt trong launcher để tải game D10. Các hướng dẫn ZIP dưới đây dành cho phương án dự phòng.
+
+## Bản D10 đã đăng
+
+- [Trang giới thiệu cho người chơi](https://haixanhan.github.io/my-hometown/)
+- [Tải ZIP Windows 64-bit](https://github.com/haixanhan/my-hometown/releases/download/d10-beta/PhoNhaMinh-D10-Windows.zip)
+- [GitHub Release](https://github.com/haixanhan/my-hometown/releases/tag/d10-beta)
+
+GitHub Pages lấy nội dung ở thư mục gốc nhánh `d10-landing`. Bản sao trong dự án nằm ở `landing/`. Khi cập nhật trang, đưa `index.html` và `pho.png` lên nhánh đó. Bản D10 hiện có đã được kiểm tra bằng cách tải xuống không đăng nhập và so khớp SHA-256.
+
+## Quy trình đăng bản mới (ví dụ D10)
 
 1. Kiểm tra quyền truy cập kho. Nếu kho riêng tư và người chơi chưa có quyền đọc, dùng Google Drive với quyền xem dành cho người được mời hoặc một kho công khai riêng chỉ chứa bản phát hành. Giữ nguyên quyền riêng tư của mã nguồn.
 2. Mở [tạo GitHub Release](https://github.com/haixanhan/my-hometown/releases/new). Tạo tag `d10-beta` tại commit tương ứng với bản dựng. Đặt tên **Phố Nhà Mình · D10 Windows**.

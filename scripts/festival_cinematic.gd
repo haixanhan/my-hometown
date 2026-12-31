@@ -139,7 +139,7 @@ func _next() -> void:
 		3:
 			_beat = 0.32 if fest.response("lion_practice") == "fast" else 0.4
 			yard.show.beat_period = _beat
-			_line.text = "E / A  ·  Gõ theo trống      Esc / B  ·  Chỉ xem"
+			_drum_hint()
 		4:
 			_wish_text()
 		5:
@@ -153,11 +153,20 @@ func _next() -> void:
 	_game.area_manager.set_festival_lanterns(yard.lighting)
 
 
+func _drum_hint() -> void:
+	var key := PadControls.label(0) if PadControls.active else "E"
+	var cancel := PadControls.label(1) if PadControls.active else "Esc"
+	var action := key + "  ·  Gõ theo trống" if hits == 0 else "Theo nhịp trống   ·   %d nhịp đúng" % hits
+	_line.text = action + "      " + cancel + "  ·  Chỉ xem"
+
+
 func _wish_text() -> void:
-	_line.text = REPLIES[choice] if _confirmed else "◀    %s    ▶      E / A  ·  Gửi lời ước" % WISHES[choice]
+	var key := PadControls.label(0) if PadControls.active else "E"
+	_line.text = REPLIES[choice] if _confirmed else "◀    %s    ▶      %s  ·  Gửi lời ước" % [WISHES[choice],key]
 
 
 func _input(event: InputEvent) -> void:
+	PadControls.observe(event)
 	if stage == 5 and not _done and event.is_pressed():
 		photo.control(event)
 		get_viewport().set_input_as_handled()
@@ -174,7 +183,8 @@ func _input(event: InputEvent) -> void:
 			if beat != _last_beat and absf(elapsed - beat * _beat) <= 0.13:
 				_last_beat = beat
 				hits += 1
-			_line.text = "Theo nhịp trống   ·   %d nhịp đúng      Esc / B  ·  Chỉ xem" % hits
+		if not skipped:
+			_drum_hint()
 	elif stage == 4 and not _confirmed:
 		if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
 			choice = posmod(choice + (1 if event.is_action_pressed("ui_right") else -1), 3)

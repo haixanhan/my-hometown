@@ -105,7 +105,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			close_map()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("toggle_minimap"):
+	elif event.is_action_pressed("toggle_minimap") or (not visible and event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_DPAD_UP and not _interaction.is_gameplay_input_locked() and not _interaction.dialogue_open):
 		if visible or (not _interaction.is_gameplay_input_locked() and not _interaction.get("dialogue_open")):
 			_data.toggle_minimap()
 		get_viewport().set_input_as_handled()
@@ -285,14 +285,14 @@ func _update_device(gamepad: bool) -> void:
 	if _canvas == null:
 		return
 	_update_minimap_hint(gamepad)
-	_close_button.text = "Đóng  B" if gamepad else "Đóng  Esc"
+	_close_button.text = "Đóng  "+PadControls.label(1) if gamepad else "Đóng  Esc"
 	if _return_to_journal.is_valid():
-		_close_button.text = "Về %s  %s" % [_return_label, "B" if gamepad else "Esc"]
-		_controls_hint.text = ("Xem điểm đến · B về " if gamepad else "Kéo xem · Cuộn thu phóng · Esc về ") + _return_label
+		_close_button.text = "Về %s  %s" % [_return_label, PadControls.label(1) if gamepad else "Esc"]
+		_controls_hint.text = ( "Xem điểm đến · "+PadControls.label(1)+" về " if gamepad else "Kéo xem · Cuộn thu phóng · Esc về ") + _return_label
 	elif _canvas.has_focus():
-		_controls_hint.text = "D-pad di chuyển · A xác nhận · B quay lại" if gamepad else "Phím hướng để di chuyển · Enter xác nhận · Esc quay lại"
+		_controls_hint.text = "D-pad di chuyển · %s xác nhận · %s quay lại" % [PadControls.label(0),PadControls.label(1)] if gamepad else "Phím hướng để di chuyển · Enter xác nhận · Esc quay lại"
 	else:
-		_controls_hint.text = "D-pad di chuyển · A chọn · B đóng" if gamepad else "Bấm đặt mốc · Kéo xem · Cuộn thu phóng"
+		_controls_hint.text = "D-pad di chuyển · %s chọn · %s đóng" % [PadControls.label(0),PadControls.label(1)] if gamepad else "Bấm đặt mốc · Kéo xem · Cuộn thu phóng"
 
 
 func _start_waypoint_selection() -> void:

@@ -20,7 +20,7 @@ func start(scene: String,activity: Node) -> void:
 	caption.add_theme_color_override("font_color",A.PAPER)
 	caption.add_theme_font_size_override("font_size",15)
 	add_child(caption)
-	skip.text = "Bỏ qua  ·  B" if past.host._interaction.using_gamepad else "Bỏ qua  ·  Esc"
+	skip.text = "Bỏ qua  ·  "+PadControls.label(1) if past.host._interaction.using_gamepad else "Bỏ qua  ·  Esc"
 	skip.visible = kind == "past"
 	skip.focus_mode = Control.FOCUS_NONE
 	add_child(skip)
@@ -29,6 +29,8 @@ func start(scene: String,activity: Node) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	PadControls.observe(event)
+	skip.text = "Bỏ qua  ·  " + (PadControls.label(1) if PadControls.active else "Esc")
 	if event.is_action_pressed("ui_cancel") and kind == "past":
 		finish()
 	if event is InputEventKey or event is InputEventJoypadButton:

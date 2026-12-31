@@ -368,15 +368,11 @@ func _walk_to(position: Vector2, tolerance: float) -> void:
 			var delta: Vector2 = target - _game.player.global_position
 			if delta.length() < 3.8:
 				break
-			if absf(delta.x) > 2.1:
-				Input.action_press(KEYS[0] if delta.x > 0 else KEYS[1])
-			if absf(delta.y) > 2.1:
-				Input.action_press(KEYS[2] if delta.y > 0 else KEYS[3])
+			_move_input(delta, 2.1)
 			var previous: Vector2 = _game.player.global_position
 			await physics_frame
 			_record_motion(previous)
-			for action: StringName in KEYS:
-				Input.action_release(action)
+			_move_input(Vector2.ZERO, 0)
 	if running:
 		_hold_shift(false)
 	_check(_game.player.global_position.distance_to(position) < tolerance, "Reach physical position %s (at %s)" % [position, _game.player.global_position])
@@ -437,15 +433,11 @@ func _legacy(id: String) -> void:
 		if running != sprint:
 			_hold_shift(sprint)
 			running = sprint
-		if absf(delta.x) > 4:
-			Input.action_press(KEYS[0] if delta.x > 0 else KEYS[1])
-		if absf(delta.y) > 4:
-			Input.action_press(KEYS[2] if delta.y > 0 else KEYS[3])
+		_move_input(delta, 4)
 		var previous: Vector2 = _game.player.global_position
 		await physics_frame
 		_record_motion(previous)
-		for action: StringName in KEYS:
-			Input.action_release(action)
+		_move_input(Vector2.ZERO, 0)
 	_hold_shift(false)
 	_check(cat.is_following, "Physically caught the cat.")
 	await _go(_game.get_node("NPC_BacTu").position + Vector2(0, 24))
@@ -456,6 +448,16 @@ func _legacy(id: String) -> void:
 		await physics_frame
 	_cat_wait += Time.get_ticks_msec() - waiting
 	await _talk("NPC_BacTu")
+
+
+func _move_input(delta: Vector2, margin: float) -> void:
+	if delta == Vector2.ZERO:
+		for action: StringName in KEYS:
+			Input.action_release(action)
+	if absf(delta.x) > margin:
+		Input.action_press(KEYS[0] if delta.x > 0 else KEYS[1])
+	if absf(delta.y) > margin:
+		Input.action_press(KEYS[2] if delta.y > 0 else KEYS[3])
 
 
 func _hold_shift(pressed: bool) -> void:

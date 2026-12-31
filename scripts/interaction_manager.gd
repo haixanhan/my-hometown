@@ -23,9 +23,18 @@ var _player: CharacterBody2D
 var _shown_target: Area2D
 var notices: Label
 var guidance: Node
+var _pad_icon := Control.new()
 
 
 func _ready() -> void:
+	_pad_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	key_label.add_child(_pad_icon)
+	_pad_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if not _pad_icon.draw.is_connected(_draw_accept):
+		_pad_icon.draw.connect(_draw_accept)
+	if not PadControls.labels_changed.is_connected(_refresh_device):
+		PadControls.labels_changed.connect(_refresh_device)
+	_refresh_device()
 	interaction_prompt.hide()
 	set_physics_process(false)
 	prompt_rest_position = interaction_prompt.position
@@ -64,21 +73,26 @@ func configure_markers(activities: Node) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventJoypadMotion and absf(event.axis_value) > 0.55:
-		_set_input_device(true)
-	elif event.is_pressed() and not event.is_echo():
-		if event is InputEventJoypadButton:
-			_set_input_device(true)
-		elif event is InputEventKey or event is InputEventMouseButton:
-			_set_input_device(false)
+	PadControls.observe(event)
 
 
-func _set_input_device(gamepad: bool) -> void:
-	if using_gamepad == gamepad:
+func _refresh_device() -> void:
+	_set_input_device(PadControls.active, true)
+
+
+func _set_input_device(gamepad: bool, force := false) -> void:
+	if using_gamepad == gamepad and not force:
 		return
 	using_gamepad = gamepad
-	key_label.text = "A" if gamepad else "E"
+	key_label.text = PadControls.label(0) if gamepad else "E"
+	key_label.self_modulate.a = 0.0 if gamepad else 1.0
+	_pad_icon.visible = gamepad
+	_pad_icon.queue_redraw()
 	input_device_changed.emit(gamepad)
+
+
+func _draw_accept() -> void:
+	preload("res://scripts/ui/pad_art.gd").badge(_pad_icon,(_pad_icon.size/2).round(),0)
 
 
 func _physics_process(_delta: float) -> void:

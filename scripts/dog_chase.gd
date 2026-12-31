@@ -235,6 +235,8 @@ func tick(delta: float) -> void:
 				phase = "run"
 				age = 0
 		"run":
+			if floori(age*3) != floori((age-delta)*3) and lead.at.distance_to(hero.global_position) < 64:
+				PadControls.pulse(0.42,0.11)
 			var before := lead.stride
 			lead.follow(point,delta,165 if age<.45 else 151,38 if kind in ["H20","D06"] else 30)
 			if int(before/36)!=int(lead.stride/36):

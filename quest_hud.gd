@@ -54,7 +54,7 @@ func refresh_quest_display() -> void:
 			return
 	quest_title.text = chapter["quest"]["title"]
 	if _interaction.guidance == null or not _interaction.guidance.learned("journal"):
-		quest_title.text += " · LB" if _interaction.using_gamepad else " · J"
+		quest_title.text += " · "+PadControls.key("journal") if _interaction.using_gamepad else " · J"
 	_set_objective_text(QuestManager.get_story_objective(chapter))
 	_show_with_slide_if_hidden()
 
@@ -104,21 +104,15 @@ func _set_objective_text(new_text: String) -> void:
 		_highlight_objective()
 
 
-func _update_bindings(gamepad: bool) -> void:
-	var old := " · J" if gamepad else " · LB"
-	if quest_title.text.ends_with(old):
-		quest_title.text = quest_title.text.trim_suffix(old) + (" · LB" if gamepad else " · J")
-	quest_objective.text = _objective_hint(quest_objective.text, gamepad)
-	_fit_objective()
+func _update_bindings(_gamepad: bool) -> void:
+	refresh_quest_display()
 
 
 func _objective_hint(text: String, gamepad: bool) -> String:
-	var key := " · E" if gamepad else " · A"
-	var journal := "Xem J" if gamepad else "Xem LB"
-	if text.ends_with(key):
-		return text.trim_suffix(key) + (" · A" if gamepad else " · E")
-	if text.ends_with(journal):
-		return text.trim_suffix(journal) + ("Xem LB" if gamepad else "Xem J")
+	if gamepad and text.ends_with(" · E"):
+		return text.trim_suffix(" · E") + " · " + PadControls.label(0)
+	if gamepad and text.ends_with("Xem J"):
+		return text.trim_suffix("Xem J") + "Xem " + PadControls.key("journal")
 	return text
 
 

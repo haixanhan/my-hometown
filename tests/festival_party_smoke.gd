@@ -288,7 +288,7 @@ func _check_program_panel(rep: int) -> void:
 
 
 func _verify_print() -> void:
-	var roll := preload("res://scripts/ui/memory_roll.gd").new()
+	var roll: Control = load("res://scripts/ui/memory_roll.gd").new()
 	root.add_child(roll)
 	roll.present(_activities.memories.pages(),false,false)
 	var found := false

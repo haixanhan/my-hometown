@@ -101,8 +101,8 @@ static func draw_cast(c: Node2D) -> void:
 
 static func draw_hud(c: Node2D) -> void:
 	var h: Control = c.hud
-	var key := "A" if c.life._interaction.using_gamepad else "Space"
-	var cancel := "B" if c.life._interaction.using_gamepad else "Esc"
+	var key := PadControls.label(0) if c.life._interaction.using_gamepad else "Space"
+	var cancel := PadControls.label(1) if c.life._interaction.using_gamepad else "Esc"
 	var text := "Chờ phao chìm    ·    %s thu cần" % cancel
 	var color := IVORY
 	var fraction := 0.0
