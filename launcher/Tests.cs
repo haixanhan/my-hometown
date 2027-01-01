@@ -11,21 +11,24 @@ using System.Diagnostics;
 using System.Net;
 
 class Tests {
-    static void Automatic(string home,string key,string first,string next,string zip,Release m){
+    static void Automatic(string home,string key,string first,string next,string zip,Release m,string updateZip=null){
         var lib=new Library(Path.Combine(home,"Games","PhoNhaMinh"),key);
         lib.Install(first,zip,false);
         // Simulate a fully downloaded update after a restart. No fixture is published.
-        File.Copy(zip,Path.Combine(home,m.sha256+".part"));
+        File.Copy(updateZip??zip,Path.Combine(home,m.sha256+".part"));
         var ui=new Launcher(home,key,first,()=>next);
         var w=ui.Window;w.ShowActivated=false;w.ShowInTaskbar=false;w.Left=-5000;
         ui.Start();w.Show();
         var limit=Stopwatch.StartNew();
         var message=(TextBlock)w.FindName("Message");
-        while(!message.Text.Contains("Fixture11 thành công") && limit.Elapsed.TotalSeconds<60){
+        while(!message.Text.Contains(m.version+" thành công") && limit.Elapsed.TotalSeconds<60){
             System.Windows.Forms.Application.DoEvents();
             Thread.Sleep(30);
         }
-        Expect(lib.Read(lib.Slots()[0]).sequence==11 && lib.Slots().Length==2,"WPF automatic update");
+        Expect(lib.Read(lib.Slots()[0]).sequence==m.sequence && lib.Slots().Length==2 &&
+            Files.Matches(lib.DirectoryOf(lib.Slots()[0]),m),"WPF automatic update "+m.version);
+        lib.Rollback();
+        Expect(lib.Read(lib.Slots()[0]).sequence==Release.Verify(first,key).sequence,"restore previous build");
         w.Close();lib.Remove();
     }
     static void Expect(bool ok,string name){
@@ -56,6 +59,20 @@ class Tests {
             Directory.CreateDirectory(root);Console.WriteLine(root);
             var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
             var build=AppDomain.CurrentDomain.BaseDirectory;
+            if(args.Length==3){
+                var pub=Program.Text("key");
+                var initial=Program.Text("d10");
+                var candidate=File.ReadAllText(args[1]);
+                var release=Release.Verify(candidate,pub);
+                if(args[2]=="live"){
+                    ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
+                    Expect(Release.Verify(Network.Fetch(),pub).sha256==release.sha256,"published channel");
+                    args[2]=Path.Combine(root,"online.zip");
+                    Network.Download(release,args[2],p=>{},new ManualResetEventSlim(true),CancellationToken.None);
+                }
+                Automatic(Path.Combine(root,"upgrade"),pub,initial,candidate,args[0],release,args[2]);
+                return 0;
+            }
             var setup=Path.Combine(build,"GocPhoNho-Setup.exe");
             var dest=Path.Combine(root,"GocChoi.exe");
             string startFolder=Path.Combine(root,"Start"),desktop=Path.Combine(root,"Desktop");

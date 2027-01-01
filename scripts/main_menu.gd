@@ -77,7 +77,7 @@ func _ready() -> void:
 	motif.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if OS.has_feature("closed_beta_d10"):
 		var badge := Label.new()
-		badge.text = "  BẢN THỬ · D10  "
+		badge.text = "  BẢN THỬ · D11  "
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		badge.add_theme_font_size_override("font_size", 12)
 		badge.add_theme_color_override("font_color", Color("#ffe4a4"))

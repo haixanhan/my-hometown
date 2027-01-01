@@ -32,7 +32,7 @@ def check_beta_text(folder):
     # Sample the solid fill and glyph interiors, excluding text antialiasing.
     regions = {
         "menu-640x360": [
-            ("D10", (535, 336, 633, 353), "103b38", "ffe4a4"),
+            ("Beta", (535, 336, 633, 353), "103b38", "ffe4a4"),
             ("New", (31, 137, 120, 161), "f5c574", "182825"),
             ("Continue disabled", (31, 176, 116, 195), "293b3e", "b2c2b8"),
         ],

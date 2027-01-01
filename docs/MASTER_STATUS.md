@@ -2,6 +2,8 @@
 
 ## EXECUTION STATE
 
+- D11 · Cập nhật âm thanh và tay cầm qua Góc phố nhỏ. Dùng tiếp hồ sơ beta D10. [Quy trình phát hành](../PLAYTEST.md) và [danh mục hiện hành](../landing/channel.json).
+
 - [Góc phố nhỏ · Launcher Windows](../launcher/README.md) đã cài và mở được D10 trong kiểm thử. Luồng cập nhật đã thử với danh mục mô phỏng. Trang tải dùng launcher beta chưa ký Windows và giữ ZIP D10 dự phòng.
 
 - [Điều khiển bằng tay cầm](ui/CONTROLLER.md) · Nhấn ↓ khi đi trong phố để xem sơ đồ, đổi nút hoặc thử rung. Có biểu tượng [Xbox](screenshots/controller/xbox.png) và [PlayStation](screenshots/controller/playstation.png). Cần thử độ rung và độ nhạy trên thiết bị thật.

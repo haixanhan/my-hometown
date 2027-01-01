@@ -1,4 +1,4 @@
-param([switch]$Test, [switch]$Init, [switch]$Online, [switch]$BuildOnly, [switch]$CatalogOnly, [string]$Zip, [string]$Tag="d10-beta", [int]$Sequence=10, [string]$Version="D10")
+param([switch]$Test, [switch]$Init, [switch]$Online, [switch]$BuildOnly, [switch]$CatalogOnly, [string]$Zip, [string]$Tag="d10-beta", [int]$Sequence=10, [string]$Version="D10", [string]$UpgradeFolder)
 $ErrorActionPreference='Stop'
 if ($BuildOnly -and ($CatalogOnly -or $Init)) {throw "Conflicting build modes"}
 if ($Zip) {$Zip=(Resolve-Path -LiteralPath $Zip).Path}
@@ -29,11 +29,18 @@ Invoke-Compiler @('/target:exe',"/out:$out\IconArt.exe",'/r:System.Drawing.dll',
 & "$out\IconArt.exe"
 if ($LASTEXITCODE) {throw "Icon generation failed"}
 $assets=@('/resource:GocPhoNho.png,logo','/win32icon:GocPhoNho.ico','/resource:publisher.xml,key','/resource:d10.json,d10','/resource:..\assets\ui\menu_neighborhood.png,town','/resource:Main.xaml,ui')
-Invoke-Compiler (@('/target:winexe',"/out:$out\GocPhoNho-Setup.exe",'/win32manifest:app.manifest','Core.cs','Main.cs')+$assets)
-if ($Test) {
+if (!$UpgradeFolder) {
+    Invoke-Compiler (@('/target:winexe',"/out:$out\GocPhoNho-Setup.exe",'/win32manifest:app.manifest','Core.cs','Main.cs')+$assets)
+}
+if ($Test -or $UpgradeFolder) {
     Invoke-Compiler (@('/target:exe',"/out:$out\Tests.exe",'/main:Tests','Core.cs','Main.cs','Tests.cs')+$assets)
     $fixture="$PSScriptRoot\..\build\playtest\PhoNhaMinh-D10-Windows.zip"
-    if ($Online) { & "$out\Tests.exe" $fixture download }
+    if ($UpgradeFolder) {
+        $update=(Get-Item "$UpgradeFolder\PhoNhaMinh-*-Windows.zip").FullName
+        if ($Online) {$update="live"}
+        & "$out\Tests.exe" $fixture "$UpgradeFolder\channel.json" $update
+    }
+    elseif ($Online) { & "$out\Tests.exe" $fixture download }
     else { & "$out\Tests.exe" $fixture }
     if ($LASTEXITCODE) {throw "Test failed"}
 }

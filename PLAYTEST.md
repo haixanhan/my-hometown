@@ -1,5 +1,17 @@
 # Chia sẻ Phố Nhà Mình trên Windows
 
+## Phát hành bản tiếp theo
+
+Xem [trang tải](https://haixanhan.github.io/my-hometown/) và [kênh đã ký](https://haixanhan.github.io/my-hometown/channel.json) để biết bản hiện hành. Các bước D10 bên dưới là tài liệu cũ. Launcher tự tải bản mới khi mở nếu bật cập nhật và kết nối được kênh. Người dùng ZIP độc lập cần tải lại hoặc cài launcher.
+
+Trên máy Windows giữ khóa ký, dùng nhánh main sạch đã push, Godot 4.7.2 console, Python có Pillow và Git Credential Manager. Lệnh sau thực hiện phát hành thật, bao gồm tạo commit và đẩy GitHub. Thay đường dẫn Godot và nội dung thông báo trước khi chạy.
+
+```powershell
+rtk proxy python -X utf8 -B tools/ship_beta.py --godot "C:\duong-dan\godot_console.exe" --notes "Mô tả các thay đổi cho người chơi"
+```
+
+Lệnh tăng phiên bản, export, chạy năm bài kiểm thử và kiểm tra EXE, tạo ZIP, ký trên máy, đẩy main, kiểm tra nâng cấp từ D10 và khôi phục. Sau khi tải lại ZIP từ Releases và đối chiếu SHA-256, công cụ đẩy đồng thời release và d10-landing. Không chạy lại lệnh tăng phiên bản nếu bước công bố lỗi. Khi đã có commit trên main, kiểm tra nguyên nhân rồi dùng `tools/publish_beta.py <thư-mục-build> --notes "Nội dung"` với đúng ZIP và channel.json. Không thay ZIP đã công bố. Push main thông thường không kích hoạt phát hành.
+
 Nút tải chính trên [trang giới thiệu](https://haixanhan.github.io/my-hometown/) tải [Góc phố nhỏ 1.0 beta](https://github.com/haixanhan/my-hometown/releases/download/launcher-v1.0-beta/GocPhoNho-Setup.exe). Bộ cài thử nghiệm chưa ký Windows. Chọn Cài đặt trong launcher để tải game D10. Các hướng dẫn ZIP dưới đây dành cho phương án dự phòng.
 
 ## Bản D10 đã đăng

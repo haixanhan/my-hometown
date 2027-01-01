@@ -1,6 +1,9 @@
 # Godot editor cache and local export credentials
 .godot/
 .import/
+docs/planning/AUDIO_BASELINE.*.translation
+docs/planning/AUDIO_BASELINE.csv.import
+docs/screenshots/controller/*.png.import
 export_credentials.cfg
 
 # Game builds and exported resource packs
